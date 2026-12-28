@@ -8,9 +8,9 @@ import { choiceShot } from '../film/script/home';
 import { setBeds, useScore } from '../lib/score';
 
 const WORDS = {
-  ask: 'He killed my father. Now he was on his knees in front of me.',
-  kill: 'Blood answers blood. It is what I came for, and his son will see me do it.',
-  banish: 'My father died so that this would stop. I could be the one who stops it.',
+  ask: 'He killed my father. Now his life was in my hand.',
+  kill: 'I could close my hand. It is what I came for, and his son will see me do it.',
+  banish: 'I could open my hand. My father did, and it cost him everything.',
 };
 
 /** The final choice: Yorrun is beaten and kneeling, and everyone is watching to see who Mahery

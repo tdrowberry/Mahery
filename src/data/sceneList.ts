@@ -15,7 +15,7 @@ export const REELS: Reel[] = [
   { over: 'Chapter Three', name: 'The River’s Share', image: '/art/movie/c3i.webp', scenes: four('ch3', 'My Father’s Best Friend', 'Boots', 'Drevik', 'Why Did You Pull Me Out?') },
   { over: 'Chapter Four', name: 'White Ground', image: '/art/movie/c4a.webp', scenes: four('ch4', 'Ten Days', 'Lucky Me', 'Half My Food', 'What I Was Turning Into') },
   { over: 'Chapter Five', name: 'The Black Canopy', image: '/art/movie/c5a.webp', scenes: four('ch5', 'The Man He Let Live', 'He Is Going to Pay Too', 'Corvath', 'Why He Did It') },
-  { over: 'Chapter Six', name: 'Blood Answers Blood', image: '/art/movie/f13.webp', scenes: [...four('final', 'Home', 'Everyone I Let Live', 'Yorrun', 'On His Knees'), { id: 'ending.kill', name: 'Kill Him' }, { id: 'ending.banish', name: 'Let Him Go' }] },
+  { over: 'Chapter Six', name: 'The Open Hand', image: '/art/movie/f13.webp', scenes: [...four('final', 'Home', 'Everyone I Let Live', 'Yorrun', 'On His Knees'), { id: 'ending.kill', name: 'Kill Him' }, { id: 'ending.banish', name: 'Let Him Go' }] },
 ];
 
 /** Whether this game has got as far as a scene. */

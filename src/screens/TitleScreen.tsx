@@ -68,7 +68,7 @@ export function TitleScreen() {
       <Reel shots={reel} />
       <header className="title-name">
         <h1>Mahery</h1>
-        <p>Blood answers blood.</p>
+        <p>Mercy killed my father.</p>
       </header>
       {!open && <button className="title-press" data-testid="title-begin">{matchMedia('(pointer: coarse)').matches ? 'Touch to begin' : 'Press any key'}</button>}
       {open && view === 'main' && (

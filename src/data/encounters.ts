@@ -191,7 +191,7 @@ export const CHAPTERS: ChapterDef[] = [
   { number: 3, name: 'Chapter 3: The River’s Share', encounterIds: ['ch3-s1', 'ch3-s2', 'ch3-s3', 'ch3-s4', 'ch3-s5'] },
   { number: 4, name: 'Chapter 4: White Ground', encounterIds: ['ch4-s1', 'ch4-s2', 'ch4-s3', 'ch4-s4', 'ch4-s5'] },
   { number: 5, name: 'Chapter 5: The Black Canopy', encounterIds: ['ch5-s1', 'ch5-s2', 'ch5-s3', 'ch5-s4', 'ch5-s5'] },
-  { number: 6, name: 'Final Chapter: Blood Answers Blood', encounterIds: ['final-s1', 'final-s2'] },
+  { number: 6, name: 'Final Chapter: The Open Hand', encounterIds: ['final-s1', 'final-s2'] },
 ];
 
 export function getChapter(number: number): ChapterDef {

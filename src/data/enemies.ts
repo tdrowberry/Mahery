@@ -379,7 +379,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'clanWarrior', ch: 6, role: 'guardian', name: 'Clan Warrior', color: '#8b3a2f', art: 'clanWarrior', corrupted: true, scale: 1.05,
-    description: "One of the old chief's own. He does not hate Mahery. He is just following the code, the same as always.",
+    description: "One of the old chief's own. He does not hate Mahery. He is only more afraid of Yorrun.",
     hp: 1, footing: 6, speed: 11, armor: 0.12, loot: drops('vitality4', 'guard4'),
     moves: {
       spear: m('Spear Thrust', BITE, [hit(1.1)], { w: 3 }),
@@ -399,7 +399,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'yorrun', ch: 6, role: 'boss', name: 'Yorrun', title: 'the Old Chief', color: '#6e2620', art: 'oldChief', corrupted: true, scale: 1.25,
-    description: 'Direwolf-bonded, and chief for longer than Mahery has been alive. He killed Mahery’s father for letting an enemy live.',
+    description: 'Direwolf-bonded, and chief for longer than Mahery has been alive. He has never spared an enemy, and he killed Mahery’s father for sparing one.',
     hp: 3.4, str: 0.98, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
     moves: {
       bite: m('Direwolf Bite', BITE, [hit(0.9), bleed(0.22)]),

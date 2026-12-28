@@ -63,13 +63,15 @@ This is also where the blood oath theme pays off. His father died for choosing m
 ## The story as it is filmed
 What the scenes in `src/film/script` settled. Where this differs from the notes above, this is what the game does. It is told plainly: a player who skips half of it should still know who Mahery is after, and why.
 
-- **One night.** The clan is at war. Mahery's father, **Orren**, beats an enemy warrior and lets him live. The clan has a law, "Blood answers blood": let an enemy live and you die in his place. Chief **Yorrun** kills Orren himself, makes Mahery watch, and banishes him.
+- **One night.** The clan is at war. Mahery's father, **Orren**, beats an enemy warrior, then gives him his hand and pulls him up, because he has more heart than the rest of them put together. Chief **Yorrun** has never spared anyone and does not forgive men who do. No law tells him to kill Orren. He does it because he is merciless, makes Mahery watch, and drives him out.
+- **What it did to Mahery.** "Yorrun killed two people that night. I was only the one who could still walk." The good in him stayed by that fire, and what was left wanted revenge. The good ending takes that line back.
 - **The promise.** One day Mahery will go back and kill Yorrun. He is sixteen. The animal finds him three nights later, and the game starts seven years after that.
+- **Three things are put down early and picked up at the end.** Orren's last words, cut off by the fire ("Do not hate him for this, Mahery. He is..."); Sessik's question, why a chief who never spared anyone left Mahery breathing; and the open hand. In the last scene Yorrun answers both: he stood half the night with the knife and could not kill a boy, and the end of the sentence was "only afraid".
 - **Yorrun was his father's best friend.** Mahery called him uncle. That is told in chapter three.
 - **The Broken Pack** hold the only road home. They were all banished too. They have five leaders: Sessik, Vethra, Drevik, Skarrow and Corvath.
 - **Each leader moves him a step.** He leaves Sessik alive because Sessik did not kill his father. He tears down Vethra's webs, pulls Drevik out of the river, and frightens himself with Skarrow. **Rill** eats half his food in chapter four and sells him.
 - **Corvath is the man Orren let live.** He knows why: "I have a boy asleep in that camp. I want this to stop before it gets to him." When he came back to say thank you, he found a grave, and he burned nine of Yorrun's camps.
-- **The end.** Yorrun is on his knees where Orren once stood, and Yorrun's son is watching. Kill him, and twenty years later the son comes to Mahery's fire with a knife. Let him go, and it stops.
+- **The end.** Yorrun is on his knees where Orren once stood, and Yorrun's son is watching. Kill him, and twenty years later the son comes to Mahery's fire with a knife. Hold out a hand to him, the way Orren did, and it stops. The choice is between becoming Yorrun and having his father's heart.
 - **After the ending**, a line for each of them says what became of everyone, and it depends on the choice.
 - **Pacing.** Full scenes open and close a chapter. Between the fights there is a moment at most.
 - Vethra is "he", to match the drawing.
