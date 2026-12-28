@@ -53,7 +53,7 @@ export function clan(n: number, from: number, to: number, o: Extra = {}, back = 
 }
 
 export const say = (speaker: string, text: string, d: Direction = {}): Beat => ({ speaker, text, ...d });
-/** The older Mahery, telling this at a fire. */
+/** Mahery, looking back on it. */
 export const tell = (text: string, d: Direction = {}): Beat => ({ speaker: 'Narrator', text, voice: 'over', ...d });
 /** Nothing is said. */
 export const hush = (hold: number, d: Direction): Beat => ({ speaker: '', text: '', hold, ...d });

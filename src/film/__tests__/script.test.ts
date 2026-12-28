@@ -42,7 +42,7 @@ describe('the film can be shown', () => {
     expect([...wrong]).toEqual([]);
   });
   it('every line is said by someone who exists, and is written out in full', () => {
-    const known = new Set(['', 'Narrator', 'Mahery', 'Rill', 'Clan Warrior', ...Object.values(ENEMIES).flatMap((e) => [e.name, `${e.name} ${e.title ?? ''}`.trim()]), ...ANIMAL_ORDER.map((a) => getAnimal(a).name)]);
+    const known = new Set(['', 'Narrator', 'Mahery', 'Rill', 'Clan Warrior', 'Orren', 'Chief Yorrun', 'Yorrun’s son', ...Object.values(ENEMIES).flatMap((e) => [e.name, `${e.name} ${e.title ?? ''}`.trim()]), ...ANIMAL_ORDER.map((a) => getAnimal(a).name)]);
     for (const [id, beats] of everyScene()) for (const b of beats) {
       expect(known, id).toContain(b.speaker);
       expect(!!b.text, `${id}: a voice with nothing to say`).toBe(!!b.speaker);

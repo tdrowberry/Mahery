@@ -123,7 +123,7 @@ export function HubScreen() {
             <div><b>The Hunt</b><span>A random fight off the road, for Marks and a little XP.</span></div>
             <button className="btn" onClick={startRoamingEncounter} data-testid="hunt-btn">Hunt</button>
           </div>
-          {ending && <p className="ending-note"><b>Mahery's story is complete.</b> {ending === 'kill' ? 'He took both clans by right of conquest and blood.' : 'He chose mercy, and proved his father right.'} Every stage can still be replayed.</p>}
+          {ending && <p className="ending-note"><b>Mahery's story is complete.</b> {ending === 'kill' ? 'He killed Yorrun, and the law made him chief.' : 'He let Yorrun go, and the law ended with him.'} Every stage can still be replayed.</p>}
         </aside>
       </div>
       <MenuStrip current="hub" />

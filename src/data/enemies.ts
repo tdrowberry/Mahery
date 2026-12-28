@@ -352,7 +352,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'corvath', ch: 5, role: 'boss', name: 'Corvath', title: 'the Unbound', color: '#1c1a2e', art: 'enemy-raven',
-    description: 'Leader of the Broken Pack. Once exiled like all the rest of them; now the reason the road has a name worth fearing.',
+    description: 'Leader of the whole Broken Pack. He is the enemy Mahery’s father let live.',
     hp: 3.55, str: 1.06, footing: 10, speed: 18, marks: 100, guaranteedLoot: 'strength5', loot: [{ itemId: 'strength4', chance: 0.16 }, { itemId: 'speed4', chance: 0.12 }],
     moves: {
       storm: m('Feather Storm', ['feather', 'aoe'], [hit(0.6), put('marked', 2, 0.25)], { on: 'allEnemies' }),
@@ -399,7 +399,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'yorrun', ch: 6, role: 'boss', name: 'Yorrun', title: 'the Old Chief', color: '#6e2620', art: 'oldChief', corrupted: true, scale: 1.25,
-    description: 'Direwolf-bonded, and chief for longer than Mahery has been alive. He killed a father for mercy and has never once lost sleep over it.',
+    description: 'Direwolf-bonded, and chief for longer than Mahery has been alive. He killed Mahery’s father for letting an enemy live.',
     hp: 3.4, str: 0.98, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
     moves: {
       bite: m('Direwolf Bite', BITE, [hit(0.9), bleed(0.22)]),
