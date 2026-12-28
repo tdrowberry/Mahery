@@ -32,14 +32,15 @@ Eleven bonds, six chapters (27 fights), a story told in 28 filmed scenes (two of
 
 ## How the story is told
 
-Scenes are played by a film camera (`src/film`), not shown as text boxes. It shares the battle stage's bodies and light, and adds a lens that can go anywhere, weather, fires, focus, blinking and speaking faces, and its own sound and music cues.
+The story is a hand-drawn cartoon film: every shot is a short animated clip in `public/art/movie`, painted from the game's own characters. The film camera (`src/film`) plays them, and adds slow camera moves, dissolves, light, a little weather, and sound and music cues.
 
-- A scene is a list of **beats** in `src/film/script`: a line (or a silence), the shot it is said over, and what happens in front of the camera. `src/film/types.ts` is the whole language.
+- A scene is a list of **beats** in `src/film/script`: a line (or a silence), the clip it is said over, and what is heard and seen with it. `src/film/types.ts` is the whole language.
 - Each chapter opens and closes with a full scene; between fights there is at most a short moment.
 - `opening.ts` is the prologue, `road.ts` chapters one to five, `home.ts` the last chapter and both endings, `after.ts` what became of everyone, `frames.ts` the shots behind menus.
 - Lines that depend on the animal are in `src/data/roadVoices.ts` and `fireVoices.ts`.
-- The title screen's **Scenes** list replays anything already seen. A browser without WebGL2 gets still pictures.
-- `npm test` checks every scene for all eleven animals: every picture exists, everyone told to act is in the shot, and no line is too long to read.
+- The title screen's **Scenes** list replays anything already seen. A browser without WebGL2 gets still pictures: each clip has its first frame beside it.
+- `src/data/footage.json` lists every clip, whether it loops, and which part of the picture a tall phone should look at. Mahery wears a cloak in the film, so the same clips serve all eleven animals; only the animal's own shots differ.
+- `npm test` checks every scene for all eleven animals: every clip exists with its first frame, and no line is too long to read.
 
 ## Where things live
 
