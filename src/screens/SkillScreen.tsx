@@ -374,7 +374,7 @@ function AbilityTreePanel({
                 <SkillIcon icon={selected.icon} color={animal.color} size={34} />
                 <div>
                   <div className="sel-name">{selected.name}</div>
-                  <div className="muted small">{(ranks[selected.id] ?? 0) === 0 ? 'Locked' : `Rank ${ranks[selected.id]} of ${maxRankOf(selected)}`}{selected.kind === 'unique' ? ' · Signature' : ''}</div>
+                  <div className="muted small">{(ranks[selected.id] ?? 0) === 0 ? 'Not learned yet' : `Rank ${ranks[selected.id]} of ${maxRankOf(selected)}`}{selected.kind === 'unique' ? ' · Signature' : ''}</div>
                 </div>
               </div>
               <div className="muted small sel-flavor">{selected.flavor}</div>
