@@ -348,6 +348,7 @@ export class Director {
         this.view().patch(e.unit, { health: e.health, guard: e.guard });
         if (e.amount > 0) this.pop(t, String(e.amount), e.crit ? 'crit' : t.side === 'player' ? 'hurt' : 'deal', 0.85 + Math.min(0.75, (e.amount / max) * 2.6));
         if (e.absorbed > 0) this.pop(t, e.amount > 0 ? `${e.absorbed} blocked` : 'Blocked', 'shield', 0.75, 0.2);
+        if (e.seen) this.pop(t, 'Seen it', 'note', 0.62, 0.36);
         await s.wait(16);
       } else if (e.t === 'miss') {
         const t = this.f(e.unit);
@@ -649,9 +650,10 @@ export class Director {
         fx.gather(f.x, f.midY, C.fire, 0.7, 26, 50);
         if (f.sheet.anims.cast) void f.clip('cast', [[1, 200], [2, 250], [3, 300], [3, 700], [5, 200]]).then(() => f.rest());
         await s.wait(780);
-        fx.shock(f.x, f.midY, C.fire, 1.6, true); fx.fire(f.x, f.y, f.height, 20); fx.crack(f.x, f.y, 1.2); s.shake(1); s.punch(1);
+        s.desatTo = 0; // the colour comes back with the fire
+        fx.shock(f.x, f.midY, C.fire, 1.2, true); fx.fire(f.x, f.y, f.height, 14); fx.crack(f.x, f.y, 1.2); s.shake(1); s.punch(1);
         await s.wait(900);
-        s.desatTo = 0; f.glowTo = [...C.fire, 0.28]; s.unfocus();
+        f.glowTo = [...C.fire, 0.28]; s.unfocus();
         break;
       case 'summon': {
         const u = state.units[e.unit];

@@ -7,8 +7,8 @@ import { useBattleView } from '../state/battleView';
 import { ROLE_INFO, TIPS } from '../data/glossary';
 import type { ActiveSkill, Stance } from '../data/types';
 import {
-  aliveEnemies, BOND_FULL, canBondStrike, checkSkillUsable, DIFFICULTY, estimate, hasStatus, isPartyId, turnOrder, validTargets,
-  type BattleState, type Estimate, type UnitId,
+  aliveEnemies, BOND_FULL, canBondStrike, canSwapNow, checkSkillUsable, DIFFICULTY, hasStatus, isPartyId, turnOrder, usual, validTargets,
+  type BattleState, type PartyId, type Unit, type UnitId,
 } from '../engine/combat';
 import { useStage } from '../battle/useStage';
 import { EnemyPlate, IntentBadge, PartyPlate, Pips, Tip } from '../battle/bits';
@@ -20,17 +20,20 @@ import { sfx } from '../lib/sfx';
 import '../styles/battle.css';
 
 const STANCES: { id: Stance; label: string; hint: string }[] = [
-  { id: 'manual', label: 'You decide', hint: 'You give both of them their orders.' },
-  { id: 'aggressive', label: 'Attack', hint: 'It looks for the most damage it can do.' },
-  { id: 'balanced', label: 'Balanced', hint: 'It weighs hurting them against keeping you both standing.' },
-  { id: 'support', label: 'Support', hint: 'It heals, shields and protects first.' },
+  { id: 'aggressive', label: 'Attack', hint: 'Goes for damage, and worries about the rest later.' },
+  { id: 'balanced', label: 'Balanced', hint: 'Weighs hurting them against keeping you both standing.' },
+  { id: 'support', label: 'Defence', hint: 'Heals, shields and weakens them first.' },
 ];
 const BOND = 'bond';
 type Armed = string | null;
 
-const describeEstimate = (e: Estimate, heal: boolean) => (heal
-  ? [e.heal > 0 && `+${e.heal}`, e.shield > 0 && `+${e.shield} shield`].filter(Boolean).join(' ')
-  : e.damage > 0 ? `≈${e.damage}` : '');
+const isAttack = (k: ActiveSkill) => k.target === 'enemy' || k.target === 'allEnemies';
+
+/** What a move usually does. What it will do to *this* target, today, is for the player to judge. */
+function usually(u: Unit, k: ActiveSkill | 'bond'): string {
+  const n = usual(u, k);
+  return [n.high > 0 && `Usually ${n.low}–${n.high}${n.hits > 1 ? ` each, ${n.hits} times` : ''}`, n.heal > 0 && `Heals about ${n.heal}`, n.shield > 0 && `Shields about ${n.shield}`].filter(Boolean).join(' · ');
+}
 
 export function BattleScreen() {
   const battle = useGame((s) => s.battle);
@@ -42,7 +45,7 @@ function Fight() {
   const battle = useGame((s) => s.battle);
   const roaming = useGame((s) => s.roamingEncounter);
   const flags = useGame((s) => s.save?.story.flags);
-  const { battleUseSkill, battleBond, battleWait, battleSetStance, retryBattle, leaveBattle, finishBattle, seeTip, setDifficulty } = useGame.getState();
+  const { battleUseSkill, battleBond, battleWait, battleSetStance, battlePlayAs, retryBattle, leaveBattle, finishBattle, seeTip, setDifficulty } = useGame.getState();
   const openSettings = useUiStore((s) => s.openSettings);
   const busy = useBattleView((s) => s.busy);
   const bond = useBattleView((s) => s.bond);
@@ -113,31 +116,30 @@ function Fight() {
     sfx.tick();
     setRing((r) => (r === id ? null : id));
   };
+  const partner = b.units[b.activeId === 'mahery' ? 'companion' : 'mahery'];
+  /** One of the pair is yours each round. If neither has moved yet the change is made on the spot. */
+  const playAs = (id: PartyId) => {
+    if (!mine || b.units[id].health <= 0 || id === b.nextId) return;
+    sfx.tick();
+    reset();
+    if (id !== b.activeId && canSwapNow(b)) useBattleView.getState().set({ busy: true });
+    battlePlayAs(id);
+  };
   const wait = () => { if (mine) { sfx.tick(); reset(); useBattleView.getState().set({ busy: true }); battleWait(); } };
 
-  // Keyboard: 1-7 for moves, Tab through targets, Space to wait, Escape to step back.
+  // Keyboard: 1-7 for moves, B for the Bond Strike, W to wait, Q to change fighters, Escape to step back.
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
     if (e.key === 'Escape') { if (armed || ring) reset(); return; }
     if (!mine || leaving || document.querySelector('.guide.block') || (e.target as HTMLElement)?.closest?.('input, .settings-panel')) return;
     if (/^[1-9]$/.test(e.key)) { const k = actor!.skills[Number(e.key) - 1]; if (k) press(k.id); } else if (e.key === 'b' || e.key === 'B') press(BOND);
     else if (e.key === 'w' || e.key === 'W') wait();
+    else if (e.key === 'q' || e.key === 'Q') playAs(b.nextId === 'mahery' ? 'companion' : 'mahery');
   };
   useEffect(() => { const on = (e: KeyboardEvent) => keys.current(e); window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on); }, []);
 
   const looking = armed ?? hovered;
   const info = looking === BOND ? null : skillOf(looking);
-  const estimates = useMemo(() => {
-    if (!actor || !looking) return {} as Record<UnitId, Estimate>;
-    const sk = looking === BOND ? 'bond' as const : actor.skills.find((k) => k?.id === looking);
-    if (!sk) return {};
-    const to = sk === 'bond' ? aliveEnemies(b).map((u) => u.id) : validTargets(b, actor.id, sk.target, sk);
-    return Object.fromEntries(to.map((id) => [id, estimate(b, actor.id, sk, id)]));
-  }, [b, actor, looking]);
-
-  /** what the move in hand would do to this fighter, counting anyone who would step in */
-  const hitOn = (id: UnitId) => Object.values(estimates).find((e) => e.targetId === id && (e.damage > 0 || e.impact > 0) && b.units[id].side === 'enemy');
-
   // Light up whoever is acting, whoever can be chosen, and whoever the pointer is on.
   const aimedIds = armed ? targetsOf(armed) : [];
   useEffect(() => {
@@ -156,13 +158,13 @@ function Fight() {
     const seen = (id: string) => flags[`tip:${id}`];
     const m = b.units.mahery;
     const want: [string, boolean][] = [
-      ['intent', true], ['windup', foes.some((u) => !!u.charged)], ['footing', b.round >= 2 || foes.some((u) => u.footing < u.maxFooting)],
+      ['partner', b.units.companion.health > 0], ['range', true], ['intent', true], ['seen', !!actor?.stale], ['windup', foes.some((u) => !!u.charged)], ['footing', b.round >= 2 || foes.some((u) => u.footing < u.maxFooting)],
       ['bond', bond >= BOND_FULL], ['guardian', foes.length > 1 && foes.some((u) => hasStatus(u, 'protect'))], ['mender', foes.some((u) => u.role === 'mender')],
       ['slow', hasStatus(m, 'speedDown') || hasStatus(b.units.companion, 'speedDown')], ['poison', (m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2],
       ['weaken', foes.some((u) => hasStatus(u, 'weaken'))], ['low', b.units.companion.health <= 0],
     ];
     return want.find(([id, on]) => on && !seen(id))?.[0] ?? null;
-  }, [mine, flags, b, bond, foes]);
+  }, [mine, flags, b, bond, foes, actor]);
 
   const order = useMemo(() => {
     const now = b.currentActor ? [b.currentActor] : [];
@@ -183,7 +185,6 @@ function Fight() {
       {/* a clear button over every fighter, moved by the stage each frame */}
       <div className={`tags ${flat ? 'flat' : ''}`}>
         {Object.values(b.units).filter((u) => u.side === 'player' || u.health > 0 || busy).map((u) => {
-          const est = estimates[u.id];
           const aimed = !!armed && targetsOf(armed).includes(u.id);
           return (
             <div key={u.id} className={`tag ${u.side} ${aimed ? 'aimed' : ''} ${ring === u.id ? 'ringed' : ''} ${actor?.id === u.id && mine ? 'acting' : ''} ${armed && !aimed ? 'faded' : ''}`} ref={(el) => { tags.current[u.id] = el; }}
@@ -195,14 +196,7 @@ function Fight() {
                   {mine && <IntentBadge battle={b} unit={u} />}
                 </div>
               )}
-              {mine && est && looking && (
-                <div className={`est ${est.kills ? 'kills' : est.breaks ? 'breaks' : ''}`}>
-                  <b>{describeEstimate(est, u.side === 'player')}</b>
-                  {est.kills ? <span>Defeats</span> : est.breaks ? <span>Staggers</span> : est.impact > 0 && est.targetId === u.id ? <span>{est.impact} Impact</span> : null}
-                  {est.targetId !== u.id && <span>{b.units[est.targetId].name} steps in</span>}
-                </div>
-              )}
-              {u.side === 'enemy' && u.health > 0 && <Footing id={u.id} taken={mine ? hitOn(u.id)?.impact : 0} />}
+              {u.side === 'enemy' && u.health > 0 && <Footing id={u.id} />}
             </div>
           );
         })}
@@ -211,8 +205,8 @@ function Fight() {
 
       <div className="hud-top" ref={top}>
         <div className="plates">
-          <PartyPlate unit={b.units.mahery} acting={b.currentActor === 'mahery'} />
-          <PartyPlate unit={b.units.companion} acting={b.currentActor === 'companion'} />
+          <PartyPlate unit={b.units.mahery} acting={b.currentActor === 'mahery'} yours={b.activeId === 'mahery'} />
+          <PartyPlate unit={b.units.companion} acting={b.currentActor === 'companion'} yours={b.activeId === 'companion'} />
         </div>
         <div className="order" aria-label="Turn order">
           <div className="order-round">Round {Math.max(1, b.round)}</div>
@@ -223,7 +217,7 @@ function Fight() {
           </div>
         </div>
         <div className="plates right">
-          {b.enemyIds.map((id) => <EnemyPlate key={id} unit={b.units[id]} acting={b.currentActor === id} onClick={() => touch(id)} est={mine ? hitOn(id) : undefined} />)}
+          {b.enemyIds.map((id) => <EnemyPlate key={id} unit={b.units[id]} acting={b.currentActor === id} onClick={() => touch(id)} />)}
         </div>
       </div>
 
@@ -249,11 +243,11 @@ function Fight() {
       <div className="dock" ref={dock}>
         <div className="dock-info" aria-live="polite">
           {info ? (
-            <><b>{info.name}</b><span className="meta">{info.spiritCost ? `${info.spiritCost} Spirit` : 'Free'}{info.cooldown ? ` · ${info.cooldown} turn cooldown` : ''}{info.free ? ' · keeps your turn' : ''}</span><p>{info.summary}</p>
-              {problemWith(info.id) ? <em className="why">{problemWith(info.id)}</em> : armed && <em>{info.target === 'enemy' ? 'Choose who to hit.' : 'Press again to use it.'}</em>}</>
+            <><b>{info.name}</b><span className="meta">{[info.spiritCost ? `${info.spiritCost} Spirit` : 'Free', info.cooldown && `${info.cooldown} turn cooldown`, isAttack(info) && info.impact && `${info.impact} Impact`, info.free && 'keeps your turn'].filter(Boolean).map((x) => String(x).replace(/ /g, '\u00a0')).join(' · ')}</span>{actor && usually(actor, info) && <span className="usual">{usually(actor, info)}</span>}<p>{info.summary}</p>
+              {problemWith(info.id) ? <em className="why">{problemWith(info.id)}</em> : armed && <em>{info.target === 'enemy' ? 'Choose who to hit.' : 'Press again to use it.'}</em>}{actor && isAttack(info) && actor.lastMoves[0] === info.id && <em className="why">They have just seen this one. It will do less.</em>}</>
           ) : looking === BOND ? (
             <><b>Bond Strike</b><span className="meta">Uses the whole Bond gauge</span><p>Mahery and {b.units.companion.name} strike together for 220% Strength each, ignoring half of any shield, with 6 Impact between them.</p>{bondProblem ? <em className="why">{bondProblem}</em> : armed && <em>Choose who to hit.</em>}</>
-          ) : mine && actor ? <><b>{actor.name}'s turn</b><p className="quiet">Pick a move, or tap a fighter to see what reaches them.</p></> : <p className="quiet">{over ? '' : 'Watch what they do.'}</p>}
+          ) : mine && actor ? <><b>{actor.name}'s turn</b><p className="quiet">Pick a move, or tap a fighter to see what reaches them. Check what they are carrying first.</p></> : <p className="quiet">{over ? '' : 'Watch what they do.'}</p>}
         </div>
         <div className="dock-row">
           <button className={`bond-orb ${bond >= BOND_FULL ? 'full' : ''} ${armed === BOND ? 'armed' : ''}`} style={{ '--p': `${bond}%` } as CSSProperties} onClick={() => press(BOND)} onMouseEnter={() => setHovered(BOND)} onMouseLeave={() => setHovered(null)} disabled={!mine} aria-label={`Bond Strike, gauge ${Math.round(bond)} of 100`} data-testid="bond-btn">
@@ -282,9 +276,20 @@ function Fight() {
             <button className="side-btn" onClick={() => setLeaving(true)} title="Leave the fight" aria-label="Leave the fight" data-testid="home-exit-btn">✕</button>
           </div>
         </div>
-        <div className="stance" role="radiogroup" aria-label={`Who commands ${b.units.companion.name}`}>
-          <span>{b.units.companion.name}</span>
-          {STANCES.map((st) => <button key={st.id} role="radio" aria-checked={b.allyStance === st.id} className={b.allyStance === st.id ? 'on' : ''} title={st.hint} disabled={!mine} onClick={() => { sfx.tick(); battleSetStance(st.id); }} data-testid={`stance-${st.id}`}>{st.label}</button>)}
+        <div className="command">
+          <div className="stance" role="radiogroup" aria-label="Who you are playing">
+            <span>You are</span>
+            {(['mahery', 'companion'] as const).map((id) => (
+              <button key={id} role="radio" aria-checked={b.nextId === id} className={b.nextId === id ? (b.activeId === id ? 'on' : 'on next') : ''} disabled={!mine || b.units[id].health <= 0} onClick={() => playAs(id)} data-testid={`play-${id}`}
+                title={b.nextId === id ? (b.activeId === id ? `You are playing ${b.units[id].name}` : 'From the next round') : canSwapNow(b) ? 'Change now (Q)' : 'Change from the next round (Q)'}>{b.units[id].name}{b.nextId === id && b.activeId !== id && <i>next round</i>}</button>
+            ))}
+          </div>
+          {partner.health > 0 && (
+            <div className="stance lean" role="radiogroup" aria-label={`How ${partner.name} should fight`}>
+              <span>{partner.name} should</span>
+              {STANCES.map((st) => <button key={st.id} role="radio" aria-checked={b.allyStance === st.id} className={b.allyStance === st.id ? 'on' : ''} title={st.hint} disabled={!mine} onClick={() => { sfx.tick(); battleSetStance(st.id); }} data-testid={`stance-${st.id}`}>{st.label}</button>)}
+            </div>
+          )}
         </div>
       </div>
 
@@ -319,10 +324,10 @@ function Fight() {
   );
 }
 
-function Footing({ id, taken }: { id: UnitId; taken?: number }) {
+function Footing({ id }: { id: UnitId }) {
   const v = useBattleView((s) => s.units[id]);
   if (!v || v.down) return null;
-  return <div className="tag-foot"><Pips left={v.footing} max={v.maxFooting} taken={taken} /></div>;
+  return <div className="tag-foot"><Pips left={v.footing} max={v.maxFooting} /></div>;
 }
 
 /** Keeps the ring centred on a fighter and inside the screen. */

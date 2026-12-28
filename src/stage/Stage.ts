@@ -1,5 +1,5 @@
 import type { ArtId } from '../data/types';
-import { BACKDROP_FS, BLOB_FS, BODY_FS, BODY_VS, BRIGHT_FS, CONTACT_FS, DOWN_FS, FIGHTER_FS, FOREGROUND_FS, FULL_VS, LIGHTS, MIX_FS, PARTICLE_FS, PARTICLE_VS, POST_FS, QUAD_VS, RAYS_FS, RING_FS, SHADOW_FS, TUFT_FS, UP_FS } from './shaders';
+import { BACKDROP_FS, BLOB_FS, BODY_FS, BODY_VS, BRIGHT_FS, CONTACT_FS, DOWN_FS, DRIFT_FS, FIGHTER_FS, FOREGROUND_FS, FULL_VS, LIGHTS, MIX_FS, PARTICLE_FS, PARTICLE_VS, POST_FS, QUAD_VS, RAYS_FS, RING_FS, SHADOW_FS, TUFT_FS, UP_FS } from './shaders';
 import { copyTarget, dropTarget, imageTexture, loadBitmap, program, target, type Program, type Target } from './gl';
 import { Effects, K, Particles } from './particles';
 import { Fighter, loadBody, sheetId, type Body } from './fighter';
@@ -70,7 +70,7 @@ export class Stage {
   /** the glow, at half size and halved again and again; and the sun's rays */
   protected levels: Target[] = []; protected rays: Target[] = [];
   /** the battlefield with nobody on it yet */
-  protected bare: Target | null = null;
+  protected bare: Target | null = null; protected drift: Target | null = null;
   protected backdrop: WebGLTexture | null = null; protected map: WebGLTexture | null = null;
   /** where a light at chest height meets the ground */
   protected floor = 0;
@@ -96,14 +96,14 @@ export class Stage {
   protected lost = (e: Event) => { e.preventDefault(); };
   protected restored = () => { this.rebuild(); };
   /** everything that lived on the graphics card is gone */
-  protected forget() { this.bodies.clear(); this.index.clear(); this.pots.clear(); this.scene = this.bare = null; this.levels = []; this.rays = []; this.backdrop = this.map = null; }
+  protected forget() { this.bodies.clear(); this.index.clear(); this.pots.clear(); this.scene = this.bare = this.drift = null; this.levels = []; this.rays = []; this.backdrop = this.map = null; }
   protected rebuild() { this.forget(); this.setup(); void this.setScene(this.look); for (const f of this.fighters.values()) { f.body = null; void this.attach(f); } this.resize(); }
 
   protected setup() {
     const gl = this.gl;
     this.prog = {
       body: program(gl, BODY_VS, BODY_FS), mix: program(gl, FULL_VS, MIX_FS), fighter: program(gl, QUAD_VS, FIGHTER_FS), shadow: program(gl, QUAD_VS, SHADOW_FS), contact: program(gl, QUAD_VS, CONTACT_FS), tuft: program(gl, QUAD_VS, TUFT_FS),
-      blob: program(gl, QUAD_VS, BLOB_FS), ring: program(gl, QUAD_VS, RING_FS), backdrop: program(gl, QUAD_VS, BACKDROP_FS), front: program(gl, QUAD_VS, FOREGROUND_FS),
+      blob: program(gl, QUAD_VS, BLOB_FS), ring: program(gl, QUAD_VS, RING_FS), drift: program(gl, QUAD_VS, DRIFT_FS), backdrop: program(gl, QUAD_VS, BACKDROP_FS), front: program(gl, QUAD_VS, FOREGROUND_FS),
       part: program(gl, PARTICLE_VS, PARTICLE_FS), bright: program(gl, FULL_VS, BRIGHT_FS), down: program(gl, FULL_VS, DOWN_FS), up: program(gl, FULL_VS, UP_FS), rays: program(gl, FULL_VS, RAYS_FS), post: program(gl, FULL_VS, POST_FS),
     };
     this.quad = gl.createBuffer()!;
@@ -217,8 +217,8 @@ export class Stage {
     const W = Math.round(this.w * this.dpr), H = Math.round(this.h * this.dpr), sw = Math.max(1, Math.round(W * pace.share)), sh = Math.max(1, Math.round(H * pace.share));
     if (this.canvas.width === W && this.canvas.height === H && this.scene?.w === sw && this.scene.h === sh) return;
     if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
-    for (const t of [this.scene, this.bare, ...this.levels, ...this.rays]) dropTarget(gl, t);
-    this.bare = null;
+    for (const t of [this.scene, this.bare, this.drift, ...this.levels, ...this.rays]) dropTarget(gl, t);
+    this.bare = this.drift = null;
     const at = (k: number) => target(gl, Math.max(2, sw >> k), Math.max(2, sh >> k), { light: true });
     this.scene = target(gl, sw, sh, { light: true });
     this.levels = [1, 2, 3, 4, 5, 6].map(at);
@@ -302,7 +302,7 @@ export class Stage {
     for (const f of this.fighters.values()) {
       if (!f.signs.size || f.hidden || f.mood === 'down') continue;
       const x = f.cx + (R() - 0.5) * f.height * 0.3, y = f.y + f.lift - f.height * (0.25 + R() * 0.55);
-      if (f.signs.has('poison') && R() < 0.55) p.add({ x, y, vy: u, size: u * (0.22 + R() * 0.3), kind: K.drop, life: 0.9, color: [0.45, 0.9, 0.22], gravity: u * 26, add: false, alpha: 0.85, floor: f.y });
+      if (f.signs.has('poison') && R() < 0.55) p.add({ x, y, vy: u, size: u * (0.13 + R() * 0.17), stretch: 1.9, align: true, kind: K.drop, life: 0.9, color: [0.3, 0.56, 0.12], gravity: u * 34, add: false, alpha: 0.8, floor: f.y });
       if (f.signs.has('bleed') && R() < 0.5) p.add({ x, y, vy: u, size: u * (0.18 + R() * 0.22), stretch: 1.6, align: true, kind: K.drop, life: 0.8, color: [0.6, 0.04, 0.04], gravity: u * 60, add: false, floor: f.y });
       if (f.signs.has('regen') && R() < 0.4) p.add({ x, y, vy: -u * 5, size: u * 0.5, stretch: 3, rot: -1.57, kind: K.spark, life: 0.9, color: [0.45, 1, 0.5], fadeIn: 0.3 });
       if (f.signs.has('strong') && R() < 0.3) p.add({ x, y: f.y - R() * f.height * 0.3, vy: -u * 9, size: u * 0.5, stretch: 3.5, rot: -1.57, kind: K.spark, life: 0.7, color: [1, 0.55, 0.2], fadeIn: 0.3 });
@@ -575,15 +575,22 @@ export class Stage {
     this.toScene();
     gl.clearColor(0.03, 0.03, 0.04, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    this.drift ??= target(gl, Math.max(2, S.w >> 2), Math.max(2, S.h >> 2));
     if (this.backdrop) {
+      const v = this.use('drift');
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.drift.fb); gl.viewport(0, 0, this.drift.w, this.drift.h);
+      gl.disable(gl.BLEND);
+      gl.uniform2fv(v.uSunAt, L.sunAt);
+      this.fullRect(v);
+      this.toScene();
       const u = this.use('backdrop');
-      this.tex(this.backdrop, u.uTex, 0); this.tex(this.map, u.uMap, 1);
+      this.tex(this.backdrop, u.uTex, 0); this.tex(this.map, u.uMap, 1); this.tex(this.drift.tex, u.uDrift, 2);
       gl.uniform1f(u.uHorizon, L.horizon); gl.uniform1f(u.uDim, L.dim); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
       gl.uniform1f(u.uShafts, L.shafts); gl.uniform1f(u.uHush, this.dimNow); gl.uniform1f(u.uWind, this.calm ? 0 : L.wind); gl.uniform1f(u.uSoft, L.soft);
       this.setLights(u, true);
       gl.disable(gl.BLEND); // its alpha is the sky, not something to see through
       this.fullRect(u);
-      this.bare ??= target(gl, S.w, S.h, { light: true });
+      this.bare ??= target(gl, S.w >> 1, S.h >> 1, { light: true });
       copyTarget(gl, S, this.bare);
       this.toScene();
       gl.enable(gl.BLEND);
@@ -597,6 +604,7 @@ export class Stage {
     this.drawParticles(true);
     {
       const u = this.use('front');
+      this.tex(this.drift.tex, u.uDrift);
       gl.uniform1f(u.uBlades, L.blades); gl.uniform3fv(u.uDark, L.dark); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
       this.fullRect(u);
     }

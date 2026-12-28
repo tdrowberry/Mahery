@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  advance, aliveEnemies, BOND_FULL, estimate, getStatus, hasStatus, isStaggered, playerBondStrike, playerSelectUnit, playerUseSkill, playerWait, turnOrder, type BattleState,
+  advance, aliveEnemies, BOND_FULL, canSwapNow, getStatus, hasStatus, isStaggered, playerBondStrike, playerSelectUnit, playerUseSkill, playerWait, turnOrder, type BattleState,
 } from '../combat';
 import { applyVariance, critChance, DAMAGE_VARIANCE, evasionChance, maxHealth, maxSpirit } from '../formulas';
 import { planTurn } from '../planner';
 import { createRng } from '../rng';
-import { dummy, fight, flat, lost, skillOf, strike, until } from './helpers';
+import { dummy, fight, flat, lost, strike, typically, until } from './helpers';
 
 const FOE = 'dummy_0';
 const mine = (s: BattleState) => flat(until(s, 'mahery'));
@@ -91,7 +91,7 @@ describe('conditions', () => {
     return s;
   };
   it('Bleed hurts every turn and stacks three times, no more', () => {
-    let s = mine(fight());
+    let s = mine(fight({ solo: true }));
     for (let i = 0; i < 5; i++) {
       s.units.mahery.cooldowns = {}; s.units.mahery.spirit = 40; s.units[FOE].statuses.forEach((x) => { x.remainingTurns = 5; });
       s = mine(playerUseSkill(s, 'bear.rendingClaw', FOE));
@@ -107,21 +107,20 @@ describe('conditions', () => {
   });
   it('Power Strike hits harder for every stack of Weaken', () => {
     const s = mine(fight());
-    const plain = estimate(s, 'mahery', skillOf(s, 'mahery', 'bear.powerStrike'), FOE).damage;
+    const plain = typically(s, 'bear.powerStrike', FOE);
     s.units[FOE].statuses.push({ id: 'weaken', remainingTurns: 3, magnitude: 0.5, stacks: 3, sourceId: 'mahery', fresh: false });
-    expect(estimate(s, 'mahery', skillOf(s, 'mahery', 'bear.powerStrike'), FOE).damage / plain).toBeCloseTo(1.45, 1);
+    expect(typically(s, 'bear.powerStrike', FOE) / plain).toBeCloseTo(1.84, 1);
   });
   it('a shield takes the damage first', () => {
     const s = mine(fight());
     s.units[FOE].statuses.push({ id: 'guard', remainingTurns: 3, magnitude: 15, sourceId: FOE, fresh: false });
     const hit = playerUseSkill(s, 'bear.basicStrike', FOE);
-    expect(hit.units[FOE].health).toBeGreaterThanOrEqual(1000 - 7);
+    expect(hit.units[FOE].health).toBeGreaterThanOrEqual(1000 - 10);
     expect(hasStatus(hit.units[FOE], 'guard')).toBe(false);
   });
   it('Marked raises damage taken; Blur makes single hits miss and is used up', () => {
-    const s = mine(fight()), k = skillOf(s, 'mahery', 'bear.basicStrike');
-    const plain = estimate(s, 'mahery', k, FOE).damage;
-    expect(estimate(give(mine(fight()), FOE, 'marked', 0.5), 'mahery', k, FOE).damage).toBe(Math.round(plain * 1.5));
+    const plain = typically(mine(fight()), 'bear.basicStrike', FOE);
+    expect(typically(give(mine(fight()), FOE, 'marked', 0.5), 'bear.basicStrike', FOE) / plain).toBeCloseTo(1.5, 1);
     const blurred = playerUseSkill(give(mine(fight()), FOE, 'blur', 1), 'bear.basicStrike', FOE);
     expect(blurred.units[FOE].health).toBe(1000);
     expect(hasStatus(blurred.units[FOE], 'blur')).toBe(false);
@@ -142,15 +141,13 @@ describe('conditions', () => {
 
 describe('footing', () => {
   it('comes off with Impact, and at zero the enemy is Staggered: it loses its turn and takes half as much again', () => {
-    let s = mine(fight({ enemies: [dummy({ footing: 2 })] }));
-    const k = skillOf(s, 'mahery', 'bear.basicStrike');
-    const plain = estimate(s, 'mahery', k, FOE).damage;
-    expect(estimate(s, 'mahery', skillOf(s, 'mahery', 'bear.powerStrike'), FOE).breaks).toBe(true);
+    let s = mine(fight({ solo: true, enemies: [dummy({ footing: 2 })] }));
+    const plain = typically(s, 'bear.basicStrike', FOE);
     s = playerUseSkill(s, 'bear.powerStrike', FOE);
     expect(isStaggered(s.units[FOE])).toBe(true);
-    expect(estimate(s, 'mahery', k, FOE).damage).toBe(Math.round(plain * 1.5));
+    expect(typically(s, 'bear.basicStrike', FOE) / plain).toBeCloseTo(1.5, 1);
     const hp = [s.units.mahery.health, s.units.companion.health];
-    s = until(playerWait(until(s)), 'mahery');
+    s = until(s, 'mahery');
     expect([s.units.mahery.health, s.units.companion.health]).toEqual(hp);
     expect([isStaggered(s.units[FOE]), s.units[FOE].footing]).toEqual([false, 2]);
   });
@@ -164,7 +161,7 @@ describe('footing', () => {
   });
   it('bracing for a heavy blow softens it and throws the attacker off balance', () => {
     const take = (brace: boolean) => {
-      let s = mine(fight({ enemies: [dummy({ moves: [windup] })] }));
+      let s = mine(fight({ solo: true, enemies: [dummy({ moves: [windup] })] }));
       s = mine(playerWait(s));
       s.units[FOE].charged!.targetId = 'mahery'; s.units[FOE].intent!.targetId = 'mahery';
       s = brace ? playerUseSkill(s, 'bear.guardStance') : playerWait(s);
@@ -187,12 +184,13 @@ describe('footing', () => {
 describe('standing in front', () => {
   it('Stand Together: the companion takes the hit meant for Mahery, and whatever comes with it', () => {
     const bite = strike({ effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1 }, { kind: 'status', status: 'poison', duration: 3, magnitude: 4, target: 'target' }] });
-    let s = flat(until(fight({ enemies: [dummy({ moves: [bite] })] }), 'companion'));
+    let s = flat(until(fight({ play: 'companion', enemies: [dummy({ moves: [bite] })] }), 'companion'));
     const id = s.units.companion.skills.find((k) => k?.effects.some((e) => e.kind === 'status' && e.status === 'standTogether'))!.id;
     s.units[FOE].intent = { moveId: 'fang', targetId: 'mahery' };
     const hp = s.units.mahery.health;
     s = playerUseSkill(s, id); // costs no turn
-    s = until(playerWait(s));
+    s = playerWait(s);
+    while (!s.events.some((e) => e.t === 'hit')) s = advance(s);
     expect(s.units.mahery.health).toBe(hp);
     expect(hasStatus(s.units.companion, 'poison')).toBe(true);
     expect(hasStatus(s.units.mahery, 'poison')).toBe(false);
@@ -253,15 +251,84 @@ describe('falling and rising', () => {
   });
 });
 
-describe('who is in charge of the companion', () => {
-  it('on its own judgement it acts by itself, and the player can direct it instead', () => {
-    let s = until(fight({ stance: 'balanced' }), 'mahery');
+describe('playing one of the two', () => {
+  const doer = (s: BattleState) => s.events.find((e) => e.t === 'act');
+  it('you only ever have one of them in a round, and the other acts by itself', () => {
+    for (const play of ['mahery', 'companion'] as const) {
+      const other = play === 'mahery' ? 'companion' : 'mahery';
+      let s = fight({ play }), mineTurns = 0;
+      const alone = new Set<string>();
+      while (s.round < 5) {
+        if (s.phase === 'playerTurn') { expect(s.currentActor).toBe(play); mineTurns++; s = playerWait(s); continue; }
+        s = advance(s);
+        const a = doer(s);
+        if (a?.t === 'act' && !s.enemyIds.includes(a.unit)) alone.add(a.unit);
+      }
+      expect(mineTurns).toBe(4);
+      expect([...alone]).toEqual([other]);
+    }
+  });
+  it('changing before either has moved hands over this round; afterwards it waits for the next', () => {
+    let s = until(fight(), 'mahery');
+    expect(canSwapNow(s)).toBe(true);
+    s = playerSelectUnit(s, 'companion');
+    expect([s.activeId, s.phase]).toEqual(['companion', 'enemyTurn']);
     const seen: string[] = [];
-    until(playerWait(s), 'mahery', (_, b) => { for (const e of b.events) if (e.t === 'act') seen.push(e.unit); });
-    expect(seen).toContain('companion');
-    s = until(playerWait(playerSelectUnit(s, 'companion')));
-    expect(s.currentActor).toBe('companion');
+    s = until(s, 'companion', (_, b) => { const a = doer(b); if (a?.t === 'act') seen.push(a.unit); });
+    expect(seen).toEqual(['mahery']);
+    // Mahery has already moved, so he cannot be taken over now
+    expect(canSwapNow(s)).toBe(false);
+    s = playerSelectUnit(s, 'mahery');
+    expect([s.activeId, s.nextId, s.currentActor, s.phase]).toEqual(['companion', 'mahery', 'companion', 'playerTurn']);
+    s = until(playerWait(s));
+    expect([s.round, s.currentActor]).toEqual([2, 'mahery']);
+  });
+  it('a free move counts as moving', () => {
+    const s = playerUseSkill(mine(fight()), 'bear.quickStrike');
+    expect([s.phase, canSwapNow(s)]).toEqual(['playerTurn', false]);
+  });
+  it('if the one you are playing falls, you are Mahery again', () => {
+    let s = until(fight({ play: 'companion' }), 'companion');
     s.units.companion.health = 0;
     expect(playerSelectUnit(s, 'companion').lastError).toMatch(/is down/);
+    s = until({ ...s, phase: 'enemyTurn', currentActor: null });
+    expect([s.currentActor, s.activeId]).toEqual(['mahery', 'mahery']);
+  });
+  it('the stance changes what the other one does, and it does not always do the same thing', () => {
+    const did = (stance: 'aggressive' | 'balanced' | 'support') => {
+      const kinds: Record<string, number> = {};
+      let attacks = 0, total = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const s = fight({ stance, seed });
+        s.units.mahery.health *= 0.6; s.units.companion.health *= 0.7;
+        until(playerWait(until(s, 'mahery')), 'mahery', (_, b) => {
+          const a = doer(b);
+          if (a?.t !== 'act' || a.unit !== 'companion') return;
+          total++; kinds[a.skill.id] = (kinds[a.skill.id] ?? 0) + 1;
+          if (b.events.some((e) => e.t === 'hit' && e.from === 'companion')) attacks++;
+        });
+      }
+      return { share: attacks / total, kinds: Object.keys(kinds).length };
+    };
+    const attack = did('aggressive'), defence = did('support');
+    expect(attack.share).toBeGreaterThan(defence.share + 0.3);
+    expect(attack.kinds).toBeGreaterThan(1);
+    expect(defence.kinds).toBeGreaterThan(1);
+  });
+});
+
+describe('the same attack twice running', () => {
+  it('does a quarter less, until something else comes between', () => {
+    let s = mine(fight());
+    const plain = typically(s, 'bear.basicStrike', FOE);
+    s = playerUseSkill(s, 'bear.basicStrike', FOE);
+    expect(s.events.find((e) => e.t === 'hit')).not.toMatchObject({ seen: true });
+    s = mine(s);
+    s.units[FOE].statuses = []; s.units.mahery.statuses = [];
+    expect(typically(s, 'bear.basicStrike', FOE) / plain).toBeCloseTo(0.75, 1);
+    expect(playerUseSkill(s, 'bear.basicStrike', FOE).events.find((e) => e.t === 'hit')).toMatchObject({ seen: true });
+    s = mine(playerWait(s));
+    s.units[FOE].statuses = []; s.units.mahery.statuses = [];
+    expect(typically(s, 'bear.basicStrike', FOE) / plain).toBeCloseTo(1, 1);
   });
 });

@@ -1,4 +1,5 @@
 import type { ActiveSkill, Stance } from '../data/types';
+import type { Rng } from './rng';
 import {
   advance, aliveEnemies, canBondStrike, checkSkillUsable, cloneBattle, getStatus, hasStatus, isAlive, isStaggered,
   negativeStatusWeight, playerBondStrike, playerUseSkill, playerWait, validTargets, type BattleState, type PartyId, type Unit, type UnitId,
@@ -13,10 +14,12 @@ export interface PlannedAction { skill: ActiveSkill; targetId: UnitId }
 export type Choice = { kind: 'skill'; skillId: string; targetId: UnitId } | { kind: 'bond'; targetId: UnitId } | { kind: 'wait' };
 
 const LEAN: Record<Stance, { hurt: number; protect: number }> = {
-  manual: { hurt: 1, protect: 1 }, balanced: { hurt: 1, protect: 1 }, aggressive: { hurt: 1.6, protect: 0.55 }, support: { hurt: 0.65, protect: 1.7 },
+  balanced: { hurt: 1, protect: 1 }, aggressive: { hurt: 1.7, protect: 0.45 }, support: { hurt: 0.5, protect: 1.9 },
 };
+/** How far a fighter left to itself strays from the best thing it could do. It is a partner, not a machine. */
+const WHIM: Record<Stance, number> = { balanced: 28, aggressive: 40, support: 46 };
 
-export function scoreState(s: BattleState, stance: Stance = 'manual'): number {
+export function scoreState(s: BattleState, stance: Stance = 'balanced'): number {
   const w = LEAN[stance];
   if (s.phase === 'victory') return 10000 + s.units.mahery.health;
   if (s.phase === 'defeat') return -10000;
@@ -73,16 +76,16 @@ function thinkingCopy(s: BattleState, id: PartyId, salt: number): BattleState {
   c.log = [];
   c.phase = 'playerTurn';
   c.currentActor = id;
-  c.allyStance = 'manual';
+  c.moved = false;
   // Different luck from the real fight: it may weigh the odds, not peek at the dice.
   c.rngState = (s.rngState * 31 + 977 * (salt + 1)) >>> 0;
   return c;
 }
 
-export function planTurn(s: BattleState, id: PartyId, stance: Stance = 'manual', samples = 1): Choice {
+export function planTurn(s: BattleState, id: PartyId, stance: Stance = 'balanced', samples = 1, whim: (skill?: ActiveSkill) => number = () => 0): Choice {
   let best: Choice = { kind: 'wait' };
   let bestV = -Infinity;
-  const consider = (c: Choice, run: (base: BattleState) => BattleState) => {
+  const consider = (c: Choice, run: (base: BattleState) => BattleState, skill?: ActiveSkill) => {
     let v = 0;
     for (let k = 0; k < samples; k++) {
       let n = run(thinkingCopy(s, id, k));
@@ -91,17 +94,20 @@ export function planTurn(s: BattleState, id: PartyId, stance: Stance = 'manual',
       if (free) n = playerWait(n);
       v += scoreState(rollForward(n), stance) + (free ? 9 : 0);
     }
-    v /= samples;
+    v = v / samples + whim(skill);
     if (v > bestV) { bestV = v; best = c; }
   };
   consider({ kind: 'wait' }, (b) => playerWait(b));
-  for (const o of options(s, id)) consider({ kind: 'skill', skillId: o.skill.id, targetId: o.targetId }, (b) => playerUseSkill(b, o.skill.id, o.targetId));
+  for (const o of options(s, id)) consider({ kind: 'skill', skillId: o.skill.id, targetId: o.targetId }, (b) => playerUseSkill(b, o.skill.id, o.targetId), o.skill);
   if (!canBondStrike(s)) for (const e of aliveEnemies(s)) consider({ kind: 'bond', targetId: e.id }, (b) => playerBondStrike(b, e.id));
   return best;
 }
 
-export function planAction(s: BattleState, id: PartyId, stance: Stance): PlannedAction | null {
-  const c = planTurn({ ...s, bond: 0 }, id, stance);
+const isAttack = (k?: ActiveSkill) => k?.target === 'enemy' || k?.target === 'allEnemies';
+
+/** What a fighter does when the player has only told it how to lean. */
+export function planAction(s: BattleState, id: PartyId, stance: Stance, rng: Rng): PlannedAction | null {
+  const c = planTurn({ ...s, bond: 0 }, id, stance, 1, (k) => rng.next() * WHIM[stance] + (stance === 'aggressive' && isAttack(k) ? 22 : 0));
   if (c.kind !== 'skill') return null;
   const skill = s.units[id].skills.find((k) => k?.id === c.skillId);
   return skill ? { skill, targetId: c.targetId } : null;

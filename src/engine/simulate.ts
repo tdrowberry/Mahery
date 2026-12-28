@@ -1,4 +1,4 @@
-import type { AnimalId, Attributes, Difficulty } from '../data/types';
+import type { AnimalId, Attributes, Difficulty, Stance } from '../data/types';
 import { getAnimal } from '../data/animals';
 import { getEncounter } from '../data/encounters';
 import { getEnemy } from '../data/enemies';
@@ -6,7 +6,7 @@ import { necklaceBonuses } from '../data/gems';
 import { ACTION_BAR_SLOTS, BASE_ATTRIBUTES, ATTRIBUTE_POINTS_PER_LEVEL, totalAbilityPointsAtLevel } from '../data/progression';
 import { checkUnlock, getAnimalSkills, getCompanionSkills } from './skills';
 import {
-  advance, aliveEnemies, canBondStrike, checkSkillUsable, createBattle, isBattleOver, playerBondStrike, playerUseSkill, playerWait, validTargets,
+  advance, aliveEnemies, canBondStrike, checkSkillUsable, createBattle, isBattleOver, playerBondStrike, isStaggered, playerUseSkill, playerWait, setAllyStance, validTargets,
   type BattleState, type PartyId,
 } from './combat';
 import { createRng } from './rng';
@@ -16,7 +16,9 @@ import { planTurn } from './planner';
 // tests. Three kinds of player:
 //   masher    - only ever uses the basic attack, on the first enemy in line
 //   careless  - uses its whole kit, but at random
-//   thoughtful - reads the enemies' intents and thinks one exchange ahead
+//   thoughtful - reads the enemies' intents, thinks one exchange ahead, and changes the companion's
+//                stance as the fight turns
+// All three play Mahery throughout; the companion acts for itself.
 export type Player = 'masher' | 'careless' | 'thoughtful';
 
 const ORDER = ['weaken', 'guardStance', 'instinctSurge', 'secondWind', 'rendingClaw', 'powerStrike', 'unique', 'quickStrike', 'hamstring', 'secondBreath', 'rally'];
@@ -85,6 +87,13 @@ export const STAGE_LEVEL: Record<string, number> = {
   'final-s1': 18, 'final-s2': 18,
 };
 
+/** The stance a player who is paying attention would ask for. */
+function wisely(s: BattleState): Stance {
+  const low = (id: PartyId) => s.units[id].health / s.units[id].maxHealth;
+  if (low('mahery') < 0.5 || low('companion') < 0.3) return 'support';
+  return low('mahery') > 0.75 || aliveEnemies(s).some(isStaggered) ? 'aggressive' : 'balanced';
+}
+
 export function takeTurn(s: BattleState, player: Player, rng: ReturnType<typeof createRng>): BattleState {
   const id = s.currentActor as PartyId;
   const u = s.units[id];
@@ -97,7 +106,7 @@ export function takeTurn(s: BattleState, player: Player, rng: ReturnType<typeof 
     const k = pick(open)!;
     return playerUseSkill(s, k.id, pick(validTargets(s, id, k.target, k)));
   }
-  const c = planTurn(s, id);
+  const c = planTurn(s = setAllyStance(s, wisely(s)), id);
   if (c.kind === 'bond') return playerBondStrike(s, c.targetId);
   if (c.kind === 'wait') return playerWait(s);
   return playerUseSkill(s, c.skillId, c.targetId);

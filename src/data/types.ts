@@ -16,9 +16,10 @@ export type CompanionSharedKind =
   | 'nuzzle' | 'shieldAlly' | 'lick' | 'share' | 'calm'
   | 'rallyCry' | 'quicken' | 'harry';
 
-/** Who gives the companion its orders. 'manual' means the player directs both fighters; the other
- * three let it act on its own, leaning the way the name says. */
-export type Stance = 'manual' | 'aggressive' | 'balanced' | 'support';
+/** The player is one of the two fighters each round. The other acts on its own, leaning the way the
+ * player asked it to. */
+export type Stance = 'aggressive' | 'balanced' | 'support';
+export const STANCES: readonly Stance[] = ['aggressive', 'balanced', 'support'];
 
 /** How hard the enemies hit and how much they take. Chosen per save, changeable at any time. */
 export type Difficulty = 'story' | 'hunter' | 'heroic';

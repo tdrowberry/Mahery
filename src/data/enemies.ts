@@ -198,7 +198,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'mudjaw', ch: 3, role: 'beast', name: 'Mudjaw', color: '#6d6440', art: 'beast-crocodile', scale: 0.72,
     description: 'You see the eyes first. That is already too late.',
-    hp: 0.55, str: 0.8, footing: 3, speed: 5, loot: drops('vitality2', 'guard1', 0.012),
+    hp: 0.62, str: 0.87, footing: 3, speed: 5, loot: drops('vitality2', 'guard1', 0.012),
     moves: {
       snap: m('Snap', BITE, [hit(1)], { w: 3 }),
       lunge: m('River Lunge', HEAVY, [hit(2.1)], { w: 3, cd: 3, windup: true }),
@@ -207,7 +207,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'snapper', ch: 3, role: 'guardian', name: 'Broken Pack Snapper', color: '#6b7a5e', art: 'enemy-crocodile',
     description: 'Hide like river stone. It plants itself in front of the others and dares you to move it.',
-    hp: 1, str: 0.9, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
+    hp: 0.96, str: 0.9, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
     moves: {
       bulwark: m('Bulwark', ['shield', 'cast'], [self('protect', 1, 1), wall(1.3)], { w: 6, cd: 2, on: 'self', ai: { hasAllies: true, selfLacksStatus: 'protect' } }),
       bite: m('Crushing Bite', BITE, [hit(1.05)], { w: 3 }),
@@ -227,9 +227,9 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'siltCaller', ch: 3, role: 'mender', name: 'Silt Caller', color: '#7d8a66', art: 'enemy-crocodile',
     description: 'It speaks to the river, and the river closes wounds.',
-    hp: 0.76, str: 0.85, footing: 4, speed: 8, armor: 0.1, loot: drops('instinct2', 'guard2'),
+    hp: 0.68, str: 0.85, footing: 4, speed: 8, armor: 0.1, loot: drops('instinct2', 'guard2'),
     moves: {
-      tide: m('Healing Silt', ['heal', 'cast'], [mend(1.7)], { w: 5, cd: 2, on: 'allAllies', ai: { allyHealthBelowPct: 0.75, priority: true } }),
+      tide: m('Healing Silt', ['heal', 'cast'], [mend(1.45)], { w: 5, cd: 2, on: 'allAllies', ai: { allyHealthBelowPct: 0.75, priority: true } }),
       harden: m('Mud Armor', ['shield', 'cast'], [put('armor', 2, 0.4)], { w: 3, cd: 3, on: 'ally' }),
       mire: m('Mire', ['web', 'venom'], [hit(0.7), put('speedDown', 2, 0.3)], { w: 3 }),
     },
@@ -294,7 +294,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'skarrow', ch: 4, role: 'boss', name: 'Skarrow', title: 'the Unburied', color: '#5e3a34', art: 'enemy-vulture',
     description: 'Leader of the vulture-bonded. Exiled, and convinced ever since that everyone else is just prey that has not fallen yet.',
-    hp: 3.65, str: 1.12, footing: 9, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
+    hp: 3.65, str: 1.17, footing: 9, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
     moves: {
       curse: m('Carrion Curse', ['skull', 'aoe'], [hit(0.4), put('rot', 3, 0.6)], { on: 'allEnemies' }),
       rake: m('Talon Rake', ['pounce', 'strike'], [hit(0.9), bleed(0.26)]),
@@ -332,7 +332,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'shadowwing', ch: 5, role: 'striker', name: 'Shadowwing Raider', color: '#26243a', art: 'enemy-raven',
     description: 'Bigger, bolder. By the time its shadow reaches you, so has it.',
-    hp: 1.1, footing: 5, speed: 15, loot: drops('guard3', 'instinct3'),
+    hp: 1.0, footing: 5, speed: 15, loot: drops('guard3', 'instinct3'),
     moves: {
       slash: m('Talon Strike', BITE, [hit(1.1)], { w: 3 }),
       dive: m('Feeding Dive', ['drain', 'venom'], [hit(0.95, { drainPct: 0.7 })], { w: 3, cd: 2, ai: { healthBelowPct: 0.85 } }),
@@ -342,7 +342,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'whisperer', ch: 5, role: 'thief', name: 'Pack Whisperer', color: '#4a4468', art: 'enemy-raven',
     description: 'It names the thing protecting you, and then that thing is gone.',
-    hp: 0.92, str: 0.9, footing: 4, speed: 13, loot: drops('instinct3', 'speed3'),
+    hp: 0.8, str: 0.9, footing: 4, speed: 13, loot: drops('instinct3', 'speed3'),
     moves: {
       strip: m('Unmake', ['skull', 'cast'], [{ kind: 'purge' }, hit(0.9)], { w: 3, cd: 1 }),
       peck: m('Black Beak', BITE, [hit(1)], { w: 2 }),

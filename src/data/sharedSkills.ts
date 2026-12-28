@@ -82,7 +82,7 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
   powerStrike: {
     sharedKind: 'powerStrike', icon: 'power', anim: 'charge', target: 'enemy', requires: requiresOf('powerStrike'),
     ranks: ranks3('enemy', 2, (r) => ({ cost: 8, cd: 2, effects: [
-      { kind: 'damage', scaling: 'strength', multiplier: [1.5, 1.7, 1.9][r], bonusVsStatus: { status: 'weaken', multiplier: [0.15, 0.17, 0.2][r] } },
+      { kind: 'damage', scaling: 'strength', multiplier: [1.3, 1.45, 1.6][r], bonusVsStatus: { status: 'weaken', multiplier: [0.28, 0.32, 0.36][r] } },
     ] })),
   },
   secondBreath: {

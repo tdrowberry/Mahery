@@ -122,16 +122,13 @@ export interface IntentView {
   summary: string;
   targetId?: UnitId;
   all?: boolean;
-  /** damage of each hit, after the target's current defences */
-  damage?: number;
+  /** how heavy a blow it is by nature, 1 to 3. Never what it will come to: that depends on what everyone is carrying. */
+  power?: 1 | 2 | 3;
   hits?: number;
-  /** the blow being prepared this turn, so the player can plan a turn ahead */
-  lethal?: boolean;
 }
 
-/** What to show over an enemy's head. Recomputed from the live state, so weakening it, bracing or
- * stepping in front changes the number straight away. */
-export function viewIntent(s: BattleState, u: Unit, targetId: UnitId | undefined): IntentView {
+/** What to show over an enemy's head: the move, who it is for, and roughly how heavy it is. */
+export function viewIntent(u: Unit, targetId: UnitId | undefined): IntentView {
   if (hasStatus(u, 'staggered')) return { kind: 'staggered', name: 'Staggered', summary: 'Loses its next turn and takes 50% more damage until then.' };
   const m = u.intent && u.moves?.find((x) => x.id === u.intent!.moveId);
   if (!m) return { kind: 'unsure', name: 'Hesitating', summary: 'Has not decided what to do.' };
@@ -139,12 +136,9 @@ export function viewIntent(s: BattleState, u: Unit, targetId: UnitId | undefined
   const base = { name: m.name, summary: m.summary, targetId: m.target === 'enemy' || m.target === 'ally' ? targetId : undefined, all };
   const has = (k: string) => m.effects.some((e) => e.kind === k);
   if (has('damage')) {
-    const heavy = !!m.windup;
-    const on = all ? alivePartyIds(s)[0] : targetId;
-    const d = on ? moveDamage(s, u, m, on, heavy) : { each: 0, hits: 1 };
-    const hurt = on && (all ? s.units[on] : interceptor(s, s.units[on]));
-    const lethal = !!hurt && d.each * d.hits >= hurt.health + (getStatus(hurt, 'guard')?.magnitude ?? 0);
-    return { ...base, kind: m.windup ? (u.intent!.release ? 'heavy' : 'windup') : 'attack', damage: d.each, hits: d.hits, lethal };
+    const worth = m.effects.reduce((n, e) => n + (e.kind === 'damage' ? e.multiplier * (e.hits ?? 1) : 0), 0);
+    const hits = Math.max(...m.effects.map((e) => (e.kind === 'damage' ? e.hits ?? 1 : 1)));
+    return { ...base, kind: m.windup ? (u.intent!.release ? 'heavy' : 'windup') : 'attack', power: worth >= 1.75 ? 3 : worth >= 1.1 ? 2 : 1, hits };
   }
   if (has('summon')) return { ...base, kind: 'summon' };
   if (has('heal') || m.effects.some((e) => e.kind === 'status' && e.status === 'regen')) return { ...base, kind: 'heal' };

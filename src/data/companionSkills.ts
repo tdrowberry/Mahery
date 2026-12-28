@@ -50,7 +50,9 @@ export const COMPANION_SHARED_SKILLS: Record<CompanionSharedKind, CompanionSkill
   },
   bite: {
     sharedKind: 'bite', icon: 'power', anim: 'strike', target: 'enemy', requires: requiresOf('bite'),
-    ranks: ranks3('enemy', 2, (r) => ({ cost: 6, cd: 2, effects: [{ kind: 'damage', scaling: 'strength', multiplier: [1.4, 1.6, 1.8][r] }] })),
+    ranks: ranks3('enemy', 2, (r) => ({ cost: 6, cd: 2, effects: [
+      { kind: 'damage', scaling: 'strength', multiplier: [1.25, 1.4, 1.55][r], bonusVsStatus: { status: 'bleed', multiplier: [0.25, 0.28, 0.32][r] } },
+    ] })),
   },
   pounce: {
     sharedKind: 'pounce', icon: 'shadow', anim: 'charge', target: 'enemy', requires: requiresOf('pounce'),

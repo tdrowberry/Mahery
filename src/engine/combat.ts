@@ -6,7 +6,7 @@ import { heroArtId } from '../data/animals';
 import { getEnemy } from '../data/enemies';
 import { createRng, type Rng } from './rng';
 import {
-  applyVariance, CRIT_MULTIPLIER, critChance, evasionChance, maxHealth, maxSpirit, round, scaledValue,
+  applyVariance, CRIT_MULTIPLIER, critChance, DAMAGE_VARIANCE, evasionChance, maxHealth, maxSpirit, round, scaledValue,
 } from './formulas';
 import { resolveActionBar, resolveCompanionActionBar, resolveCompanionSkills, resolveSkill } from './skills';
 import { chooseIntent } from './ai';
@@ -15,11 +15,17 @@ import type { BattleEvent } from './events';
 
 // How a fight works
 // -----------------
-// Everyone acts once a round, fastest first. The player directs both Mahery and his companion
-// (or hands the companion to its own judgement with a stance).
+// Everyone acts once a round, fastest first. The player is ONE of the pair each round, Mahery or
+// his companion. The other acts on its own, leaning the way its stance says, and does not always do
+// the obvious thing. Changing who you are takes effect at once if neither has moved yet, and
+// otherwise from the next round.
 //
-//  - INTENT. Every enemy decides its next move ahead of time, and the player can see it: what
-//    it is, who it is for and how hard it will land. Nothing an enemy does is a surprise.
+//  - INTENT. Every enemy decides its next move ahead of time, and the player can see what it is,
+//    who it is for and roughly how heavy it is. Not the number.
+//  - A RANGE, NOT A NUMBER. A hit lands within 20% of its usual strength either way. Shields,
+//    armor, marks, weakness and strength then push it up or down, and nothing on screen adds that
+//    up beforehand: the player reads the conditions and judges.
+//  - SEEN IT. The same attack twice running from one fighter does a quarter less.
 //  - FOOTING. Hits knock an enemy off balance by their Impact. At zero it is STAGGERED: whatever
 //    it was preparing is cancelled, it loses its next turn, and it takes 50% more damage until
 //    then. Breaking an enemy at the right moment is how hard fights are won.
@@ -91,6 +97,8 @@ export interface Unit {
   phases?: BossPhase[];
   phaseAt: number;
   lastMoves: string[];
+  /** this fighter is repeating the attack it made last turn, and they see it coming */
+  stale?: boolean;
 }
 
 export type LogKind = 'info' | 'damage' | 'heal' | 'status' | 'system' | 'voice';
@@ -104,7 +112,13 @@ export interface BattleState {
   queue: string[];
   round: number;
   phase: Phase;
+  /** who the player is this round */
   activeId: PartyId;
+  /** who the player will be from the next round on */
+  nextId: PartyId;
+  /** the player has done something this turn, so it is too late to change places */
+  moved: boolean;
+  /** how the fighter the player is not playing should lean */
   allyStance: Stance;
   currentActor: string | null;
   /** 0-100: at 100 both fighters can strike as one */
@@ -135,6 +149,7 @@ export const BOND_STRIKE_MULTIPLIER = 2.2;
 export const BRACE_IMPACT = 3;
 export const BRACE_REDUCTION = 0.3;
 export const PROTECT_REDUCTION = 0.25;
+export const SEEN_IT = 0.75;
 export const MAX_ENEMIES = 4;
 export const NEGATIVE_STATUSES: StatusId[] = ['poison', 'bleed', 'weaken', 'speedDown', 'stun', 'marked', 'rot'];
 const BUFFS: StatusId[] = ['guard', 'strengthUp', 'instinctUp', 'speedUp', 'regen', 'blur', 'protect', 'armor', 'resolve', 'brace'];
@@ -144,8 +159,8 @@ const PARTY_IDS: PartyId[] = ['mahery', 'companion'];
 
 export const DIFFICULTY: Record<Difficulty, { label: string; health: number; damage: number; footing: number; blurb: string }> = {
   story: { label: 'Wanderer', health: 0.75, damage: 0.65, footing: -1, blurb: 'For the story. Enemies are softer and forgive mistakes.' },
-  hunter: { label: 'Hunter', health: 1, damage: 1, footing: 0, blurb: 'The intended fight. Read what is coming and answer it.' },
-  heroic: { label: 'Heroic', health: 1.15, damage: 1.12, footing: 1, blurb: 'Every turn counts. Expect to lose, learn and come back.' },
+  hunter: { label: 'Hunter', health: 1, damage: 1.02, footing: 0, blurb: 'The intended fight. Read what is coming and answer it.' },
+  heroic: { label: 'Heroic', health: 1.15, damage: 1.14, footing: 1, blurb: 'Every turn counts. Expect to lose, learn and come back.' },
 };
 
 // ---------- Setup ----------
@@ -171,6 +186,8 @@ export interface BattleSetup {
   seed: number;
   difficulty?: Difficulty;
   stance?: Stance;
+  /** who the player starts as */
+  play?: PartyId;
 }
 
 const blankCombat = {
@@ -228,7 +245,7 @@ export function createBattle(setup: BattleSetup): BattleState {
 
   const s: BattleState = {
     encounterId: setup.encounterId, units: { mahery: maheryUnit, companion }, enemyIds: [], queue: [], round: 0, phase: 'enemyTurn',
-    activeId: 'mahery', allyStance: setup.stance ?? 'manual', currentActor: null, bond: 0, difficulty: setup.difficulty ?? 'hunter',
+    activeId: setup.play ?? 'mahery', nextId: setup.play ?? 'mahery', moved: false, allyStance: setup.stance ?? 'balanced', currentActor: null, bond: 0, difficulty: setup.difficulty ?? 'hunter',
     events: [], beat: 0, log: [], seq: 0, rngState: setup.seed >>> 0, voice: animal.voice, animalName: animal.name,
     companionArt: animal.art, heroArt: heroArtId(animal.id), flags: {}, lastError: null, banner: null,
   };
@@ -394,6 +411,7 @@ function dealDamage(s: BattleState, attackerId: UnitId, targetId: UnitId, base: 
   let target = s.units[targetId];
   if (!isAlive(target)) return { landedId: targetId, dealt: 0, hit: false, crit: false };
   const { canMiss = true, canCrit = true, forceCrit = false, ignoreGuardPct = 0, heavy = false, area = false } = opts;
+  if (attacker.stale) base *= SEEN_IT;
 
   let shielded = 1;
   if (!area) {
@@ -449,8 +467,8 @@ function dealDamage(s: BattleState, attackerId: UnitId, targetId: UnitId, base: 
     if (guard.magnitude <= 0.5) removeStatus(s, target, 'guard');
   }
   target.health = Math.max(0, target.health - amount);
-  emit(s, { t: 'hit', unit: target.id, from: attackerId, amount, absorbed, crit, heavy, health: target.health, guard: guardOf(target) });
-  pushLog(s, 'damage', `${attacker.name} hits ${target.name} for ${amount}${absorbed ? ` (${absorbed} blocked)` : ''}${crit ? ' - critical!' : ''}.`);
+  emit(s, { t: 'hit', unit: target.id, from: attackerId, amount, absorbed, crit, heavy, seen: attacker.stale || undefined, health: target.health, guard: guardOf(target) });
+  pushLog(s, 'damage', `${attacker.name} hits ${target.name} for ${amount}${absorbed ? ` (${absorbed} blocked)` : ''}${crit ? ' - critical!' : ''}${attacker.stale ? ' They saw it coming' : ''}.`);
 
   if (heavy && hasStatus(target, 'brace')) {
     removeStatus(s, target, 'brace');
@@ -471,47 +489,29 @@ export function previewHit(s: BattleState, targetId: UnitId, base: number, opts:
   return round(base * mitigation(t, !!opts.heavy) * share);
 }
 
-export interface Estimate { targetId: UnitId; damage: number; hits: number; impact: number; breaks: boolean; kills: boolean; heal: number; shield: number }
+export interface Usual { low: number; high: number; hits: number; heal: number; shield: number }
 
-/** What a move would do to a target right now, leaving out luck. Shown while the player is choosing. */
-export function estimate(s: BattleState, casterId: UnitId, skill: ActiveSkill | 'bond', targetId: UnitId): Estimate {
-  const caster = s.units[casterId];
-  const area = skill === 'bond' || skill.target === 'allEnemies';
-  const seen = area ? s.units[targetId] : interceptor(s, s.units[targetId]);
-  const attrs = effectiveAttributes(caster), str = attrs.strength;
-  let raw = 0, hits = 0, impact = 0, heal = 0, shield = 0;
-  if (skill === 'bond') {
-    raw = (effectiveAttributes(s.units.mahery).strength + effectiveAttributes(s.units.companion).strength) * BOND_STRIKE_MULTIPLIER; hits = 2; impact = 6;
-  } else {
-    impact = skill.target === 'enemy' || skill.target === 'allEnemies' ? skill.impact ?? 1 : 0;
+/**
+ * What a move usually does in this fighter's hands: the band every hit falls in before anything is
+ * counted against it or for it. Strength Up, Weaken, shields, armor, marks, staggers and the bonuses
+ * a move gets from them are left out on purpose. Working those out is the player's job.
+ */
+export function usual(u: Unit, skill: ActiveSkill | 'bond'): Usual {
+  const a = u.attributes;
+  let each = 0, hits = 0, heal = 0, shield = 0;
+  if (skill === 'bond') { each = a.strength * BOND_STRIKE_MULTIPLIER; hits = 1; } else {
     for (const e of skill.effects) {
-      if (e.kind === 'damage') {
-        let m = e.multiplier;
-        const b = e.bonusVsStatus && getStatus(seen, e.bonusVsStatus.status);
-        if (b) m *= 1 + e.bonusVsStatus!.multiplier * (b.stacks ?? 1);
-        if (e.execute && seen.health / seen.maxHealth < e.execute.belowPct) m *= 1 + e.execute.bonus;
-        raw += scaledValue(attrs, e.scaling, m) * (e.hits ?? 1); hits += e.hits ?? 1;
-      } else if (e.kind === 'special') {
+      if (e.kind === 'damage') { each += scaledValue(a, e.scaling, e.multiplier); hits = Math.max(hits, e.hits ?? 1); }
+      else if (e.kind === 'special') {
         const p = e.params ?? {};
-        const m = e.key === 'rampage' ? (p.base ?? 1) + (p.bonus ?? 1.5) * (1 - caster.health / caster.maxHealth)
-          : e.key === 'packInstinct' ? (p.base ?? 1) + (p.perDebuff ?? 0.35) * Math.min(p.cap ?? 5, negativeStatusWeight(seen))
-          : e.key === 'ambush' ? (p.multiplier ?? 1.5) * (s.round <= 1 ? 1 + (p.openingBonus ?? 0.5) : 1) * (seen.health / seen.maxHealth < (p.executeThreshold ?? 0.3) ? 1 + (p.executeBonus ?? 1) : 1)
-          : e.key === 'guaranteedCrit' ? (p.multiplier ?? 1.2) * CRIT_MULTIPLIER
-          : e.key === 'skyfall' ? p.multiplier ?? 2 : 0;
-        if (m > 0) { raw += str * m; hits++; }
-        if (e.key === 'guaranteedCrit') impact++; // criticals always hit footing harder
-      } else if (e.kind === 'interrupt' && seen.charged) impact += e.impact;
-      else if (e.kind === 'heal') heal += scaledValue(attrs, e.scaling, e.multiplier);
-      else if (e.kind === 'shield') shield += scaledValue(attrs, e.scaling, e.multiplier);
+        const m = e.key === 'rampage' || e.key === 'packInstinct' ? p.base ?? 1 : e.key === 'ambush' ? p.multiplier ?? 1.5
+          : e.key === 'guaranteedCrit' ? (p.multiplier ?? 1.2) * CRIT_MULTIPLIER : e.key === 'skyfall' ? p.multiplier ?? 2 : e.key === 'lifesteal' ? p.multiplier ?? 0.8 : 0;
+        if (m > 0) { each += a.strength * m; hits = Math.max(hits, 1); }
+      } else if (e.kind === 'heal') heal += scaledValue(a, e.scaling, e.multiplier);
+      else if (e.kind === 'shield') shield += scaledValue(a, e.scaling, e.multiplier);
     }
   }
-  const damage = raw > 0 ? round(raw * mitigation(seen, false) * (seen.id !== targetId && seen.side === 'enemy' ? 1 - PROTECT_REDUCTION : 1)) : 0;
-  const rot = getStatus(s.units[targetId], 'rot')?.magnitude ?? 0;
-  return {
-    targetId: seen.id, damage, hits, impact, heal: round(heal * (1 - rot)), shield: round(shield),
-    breaks: seen.side === 'enemy' && !isStaggered(seen) && impact >= seen.footing && !hasStatus(seen, 'blur'),
-    kills: seen.side === 'enemy' && damage * 0.95 >= seen.health + guardOf(seen) && !hasStatus(seen, 'blur'),
-  };
+  return { low: round(each * (1 - DAMAGE_VARIANCE)), high: round(each * (1 + DAMAGE_VARIANCE)), hits, heal: round(heal), shield: round(shield) };
 }
 
 // ---------- Footing ----------
@@ -832,6 +832,7 @@ function useSkill(s: BattleState, casterId: UnitId, skill: ActiveSkill, targetId
   caster.spirit = Math.max(0, caster.spirit - (caster.side === 'player' ? skill.spiritCost : 0));
   if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown + 1;
   caster.usedOnce[skill.id] = true;
+  if (caster.side === 'player' && !isFree(skill)) { caster.stale = caster.lastMoves[0] === skill.id; caster.lastMoves = [skill.id]; }
   const many = skill.target === 'allEnemies' || skill.target === 'allAllies';
   emit(s, { t: 'act', unit: casterId, skill: { id: skill.id, name: skill.name, icon: skill.icon, anim: skill.anim, target: skill.target }, targets: many ? validTargets(s, casterId, skill.target) : [targetId] });
   pushLog(s, 'info', `${caster.name} uses ${skill.name}${skill.target === 'enemy' || skill.target === 'ally' ? ` on ${s.units[targetId].name}` : ''}.`);
@@ -959,6 +960,7 @@ function resolvePendingStrike(s: BattleState, id: PartyId) {
   u.statuses = u.statuses.filter((st) => st.id !== 'airborne');
   const targetId = isAlive(s.units[p.targetId]) ? p.targetId : aliveEnemies(s)[0]?.id;
   if (!targetId) return;
+  u.stale = false;
   emit(s, { t: 'act', unit: id, skill: { id: 'skyfall', name: p.name, icon: 'dive', anim: 'diveStrike', target: 'enemy' }, targets: [targetId] });
   pushLog(s, 'info', `${u.name} comes down on ${s.units[targetId].name}: ${p.name}!`);
   const r = dealDamage(s, id, targetId, effectiveAttributes(u).strength * p.multiplier, { canMiss: false, ignoreGuardPct: p.ignoreGuardPct });
@@ -976,9 +978,12 @@ export function advance(state: BattleState): BattleState {
   for (;;) {
     if (s.queue.length === 0) {
       s.round += 1;
+      s.activeId = s.nextId;
       s.queue = turnOrder(s);
       pushLog(s, 'system', `Round ${s.round}.`);
     }
+    // Whoever is left standing is who you are.
+    if (!isAlive(s.units[s.activeId])) s.activeId = s.nextId = 'mahery';
     const actor = s.queue[0];
     const u = s.units[actor];
     if (!u || !isAlive(u)) { s.queue.shift(); continue; }
@@ -1006,8 +1011,9 @@ export function advance(state: BattleState): BattleState {
     if (isPartyId(actor)) {
       if (actor === 'companion') removeStatus(s, s.units.mahery, 'standTogether');
       if (actor === 'mahery' && u.health / u.maxHealth < 0.3 && !s.flags.lowHealthSaid) { s.flags.lowHealthSaid = true; sayVoice(s, 'onLowHealth'); }
-      if (s.allyStance === 'manual' || actor === s.activeId) {
-        s.activeId = actor;
+      // The planner thinks for whoever's turn it is; it plays no one's part by stance.
+      if (s.quiet || actor === s.activeId) {
+        s.moved = false;
         s.phase = 'playerTurn';
         return s;
       }
@@ -1022,11 +1028,11 @@ export function advance(state: BattleState): BattleState {
   }
 }
 
-/** The companion (or whoever is not being directed) decides for itself. */
+/** Whoever the player is not playing decides for itself. */
 function autoAct(s: BattleState, actor: PartyId) {
   for (let i = 0; i < 3; i++) {
-    const a = planAction(s, actor, s.allyStance);
-    if (!a) { emit(s, { t: 'skip', unit: actor, reason: 'wait' }); break; }
+    const a = withRng(s, (rng) => planAction(s, actor, s.allyStance, rng));
+    if (!a) { s.units[actor].lastMoves = []; emit(s, { t: 'skip', unit: actor, reason: 'wait' }); break; }
     useSkill(s, actor, a.skill, a.targetId);
     if (checkOutcome(s)) return;
     if (!isFree(a.skill)) break;
@@ -1061,6 +1067,7 @@ export function playerUseSkill(state: BattleState, skillId: string, targetId?: U
   const chosen = skill.target === 'enemy' ? targetId ?? targets[0] : targets[0];
   if (!targets.includes(chosen)) return refuse(s, INVALID_TARGET_MESSAGE);
   useSkill(s, casterId, skill, chosen);
+  s.moved = true;
   if (checkOutcome(s)) return s;
   if (isFree(skill)) return s;
   endPlayerTurn(s, casterId);
@@ -1087,6 +1094,8 @@ export function playerBondStrike(state: BattleState, targetId: UnitId): BattleSt
   let on = targetId;
   for (const id of [casterId, casterId === 'mahery' ? 'companion' : 'mahery'] as PartyId[]) {
     if (!isAlive(s.units[on])) { const next = aliveEnemies(s)[0]; if (!next) break; on = next.id; }
+    s.units[id].stale = false;
+    s.units[id].lastMoves = [];
     emit(s, { t: 'act', unit: id, skill: { id: 'bondStrike', name: 'Bond Strike', icon: 'bond', anim: 'charge', target: 'enemy' }, targets: [on], bond: true });
     const r = dealDamage(s, id, on, effectiveAttributes(s.units[id]).strength * BOND_STRIKE_MULTIPLIER, { canMiss: false, area: true, ignoreGuardPct: 0.5 });
     applyImpact(s, r.landedId, 3);
@@ -1103,6 +1112,7 @@ export function playerWait(state: BattleState): BattleState {
   const id = s.currentActor!;
   const u = s.units[id];
   u.spirit = Math.min(u.maxSpirit, u.spirit + 4);
+  u.lastMoves = [];
   emit(s, { t: 'skip', unit: id, reason: 'wait' });
   pushLog(s, 'info', `${u.name} waits and gathers breath.`);
   endPlayerTurn(s, id);
@@ -1113,12 +1123,26 @@ export function canSelect(s: BattleState, unitId: PartyId): string | null {
   return isAlive(s.units[unitId]) ? null : `${s.units[unitId].name} is down.`;
 }
 
-/** With the companion on its own judgement, choose which of the two to direct. */
+/** true when asking to play the other fighter would hand over this very round */
+export const canSwapNow = (s: BattleState) => s.phase === 'playerTurn' && !s.moved && s.queue.includes(s.activeId === 'mahery' ? 'companion' : 'mahery');
+
+/**
+ * Choose which of the two to be. Only one of them is ever the player's in the same round: if neither
+ * has moved yet the change is made on the spot, and the other takes this turn by its stance.
+ * Otherwise it waits for the next round.
+ */
 export function playerSelectUnit(state: BattleState, unitId: PartyId): BattleState {
   const s = cloneBattle(state);
   s.lastError = canSelect(s, unitId);
   s.banner = null;
-  if (!s.lastError) s.activeId = unitId;
+  if (s.lastError) return s;
+  s.nextId = unitId;
+  if (unitId !== s.activeId && canSwapNow(s)) {
+    s.queue.unshift(s.activeId);
+    s.activeId = unitId;
+    s.phase = 'enemyTurn';
+    s.currentActor = null;
+  }
   return s;
 }
 

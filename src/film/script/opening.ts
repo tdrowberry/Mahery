@@ -19,7 +19,7 @@ export const PROLOGUE_WAKE: Beat[] = [
     shot: shot('clanRain', faceCam(father(0), 0.62, 0.28), { memory: 0.4, rain: 1, wind: 1.2, cast: { father: father(0) }, to: faceCam(father(0), 0.46, 0.2), ms: 8000 }), acts: [cue('spears', 400, 0.7)],
   }),
   tell('He beat an enemy warrior. He had him on his knees, with a spear at his throat.', {
-    shot: shot('clanRain', { x: 0.1, y: 0.9, h: 2.6, w: 2.8 }, { memory: 0.4, rain: 1, wind: 1, hz: 0.42, cast: { father: father(-0.5, { dim: 0.7 }), man: spared(0.6) }, plates: [{ id: 'spear', x: -0.4, h: 1.05, turn: 100, y: 0.74, d: -0.05 }, ...grass(0.2, 0.3)], to: { x: 0.1, y: 0.8, h: 2, w: 2.3 }, ms: 8000 }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)],
+    shot: shot('clanRain', { x: 0.1, y: 0.9, h: 2.6, w: 2.8 }, { memory: 0.4, rain: 1, wind: 1, hz: 0.42, cast: { father: father(-0.5, { dim: 0.7 }), man: spared(0.6) }, plates: [{ id: 'spear', x: -0.05, h: 1.05, turn: 102, y: 0.12, d: -0.05 }, ...grass(0.2, 0.3)], to: { x: 0.1, y: 0.8, h: 2, w: 2.3 }, ms: 8000 }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)],
   }),
   say('Orren', 'Get up. Go home. Enough people have died tonight.', {
     who: 'father', hold: 4800, shot: shot('clanRain', faceCam(father(0), 0.42, 0.2), { memory: 0.4, rain: 0.8, wind: 1.2, cast: { father: father(0, { bow: 4 }) } }), acts: [cue('breath', 300, 0.8)],

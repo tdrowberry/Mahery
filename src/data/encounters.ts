@@ -80,7 +80,7 @@ export const ENCOUNTERS: EncounterDef[] = [
   // ---------- Chapter 4: Vulture ----------
   {
     id: 'ch4-s1', chapter: 4, stage: 1, name: 'Bone Orchard', subtitle: 'Dead trees, and things circling above them.',
-    enemyIds: ['picker', 'carrionBird', 'carrionStalker'], xpReward: 340, isBoss: false,
+    enemyIds: ['carrionStalker', 'carrionBird', 'carrionBird', 'carrionBird'], xpReward: 340, isBoss: false,
     sceneBefore: 'ch4.beforeStage1', sceneAfter: 'ch4.afterStage1',
   },
   {
@@ -104,7 +104,7 @@ export const ENCOUNTERS: EncounterDef[] = [
   // ---------- Chapter 5: Raven ----------
   {
     id: 'ch5-s1', chapter: 5, stage: 1, name: 'The Black Canopy', subtitle: 'The trees go quiet all at once.',
-    enemyIds: ['talon', 'whisperer', 'omenRaven'], xpReward: 420, isBoss: false,
+    enemyIds: ['talon', 'whisperer', 'omenRaven', 'omenRaven'], xpReward: 420, isBoss: false,
     sceneBefore: 'ch5.beforeStage1', sceneAfter: 'ch5.afterStage1',
   },
   {

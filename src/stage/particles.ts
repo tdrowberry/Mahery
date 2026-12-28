@@ -193,7 +193,7 @@ export class Effects {
   fire(x: number, y: number, h: number, n = 14, color: RGB = [1, 0.46, 0.12]) {
     const { p, u } = this;
     this.light(x, y - h * 0.4, color, 2.6, 620, 30, 0.12);
-    for (let i = 0; i < n; i++) p.add({ x: x + rnd(-0.26, 0.26) * h, y: y - rnd(0, 0.5) * h, vx: rnd(-2, 2) * u, vy: -rnd(0.4, 1.1) * h, size: rnd(0.16, 0.34) * h, grow: -0.12 * h, stretch: 0.8, kind: K.flame, life: rnd(0.35, 0.7), color, delay: rnd(0, 0.22), fadeIn: 0.12 });
+    for (let i = 0; i < n; i++) p.add({ x: x + rnd(-0.26, 0.26) * h, y: y - rnd(0, 0.5) * h, vx: rnd(-2, 2) * u, vy: -rnd(0.4, 1.1) * h, size: rnd(0.16, 0.34) * h, grow: -0.12 * h, stretch: 0.8, kind: K.flame, life: rnd(0.35, 0.7), color, alpha: 0.6, delay: rnd(0, 0.22), fadeIn: 0.12 });
   }
   web(x: number, y: number, size: number) {
     // it wraps on, tightens, then slackens and slides off

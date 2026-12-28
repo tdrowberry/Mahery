@@ -17,7 +17,7 @@ import {
 } from '../engine/skills';
 import {
   advance, createBattle, playerBondStrike, playerUseSkill, playerWait,
-  setAllyStance as setAllyStanceEngine, type BattleState,
+  playerSelectUnit, setAllyStance as setAllyStanceEngine, type BattleState, type PartyId,
 } from '../engine/combat';
 import {
   clearSlot, createNewSave, loadSlot, writeSlot, type SaveFile, type SlotNumber,
@@ -115,6 +115,7 @@ interface GameState {
   battleUseSkill: (skillId: string, targetId?: string) => void;
   battleBond: (targetId: string) => void;
   battleSetStance: (stance: Stance) => void;
+  battlePlayAs: (id: PartyId) => void;
   battleWait: () => void;
   battleAdvance: () => void;
   retryBattle: () => void;
@@ -509,6 +510,11 @@ export const useGame = create<GameState>((set, get) => ({
       battle: setAllyStanceEngine(battle, stance),
       ...(save ? { save: persist(get, { ...save, settings: { ...save.settings, stance } }) } : {}),
     });
+  },
+
+  battlePlayAs: (id) => {
+    const { battle } = get();
+    if (battle) set({ battle: playerSelectUnit(battle, id) });
   },
 
   setDifficulty: (difficulty) => {

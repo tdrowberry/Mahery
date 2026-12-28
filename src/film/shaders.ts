@@ -20,7 +20,7 @@ float airy(vec3 c){ return smoothstep(.36,.6,dot(c, vec3(.3,.59,.11))); }
 vec4 pick(vec2 q){
   if (uFlip<0.) q.x = 1.-q.x;
   if (uBlur<.02) { vec3 c=texture(uTex, q).rgb; return vec4(c, airy(c)); }
-  vec4 s=vec4(0.); float r=uBlur*.021, lod=clamp(log2(uBlur*46.+1.)-.9,0.,6.);
+  vec4 s=vec4(0.); float r=uBlur*.021, lod=clamp(log2(uBlur*46.+1.)-.7+log2(float(textureSize(uTex,0).x)/1600.),0.,7.);
   for(int i=0;i<14;i++){ float t=float(i)*2.3999, d=sqrt((float(i)+.5)/14.); vec3 c=textureLod(uTex, q+vec2(cos(t)*.546,sin(t))*d*r, lod).rgb; s+=vec4(c, airy(textureLod(uTex, q+vec2(cos(t)*.546,sin(t))*d*r, max(lod-2.,0.)).rgb)); }
   return s/14.;
 }
@@ -57,7 +57,7 @@ void main(){
   vec2 d = vUv-uSunAt; d.x*=aspect; float ang=atan(d.x, d.y+.12);
   c += uSun*fbm(vec2(ang*9., uTime*.05))*fbm(vec2(ang*23.+4., -uTime*.035))*uShafts*smoothstep(1.1,.0,length(d))*smoothstep(.02,.4,length(d))*1.25;
   c += uSun*exp(-dot(d,d)*5.)*uGlowSun;
-  o = vec4(c,1.);
+  o = vec4(min(c,vec3(3.)), 1.);
 }`;
 
 /** A still drawing brought to life: it breathes, sways, blinks, speaks, and takes the light. */
@@ -144,6 +144,7 @@ void main(){
   vec3 lit = col*(uAmb*mix(.7,1.05,top) + uKey*key*uKeyP);
   lit = mix(lit, .78+.3*(1.-exp(-(lit-.78)*2.4)), step(.78,lit));   // bright skin and white feathers keep their drawing
   lit += uRim*edge*(.5+.6*top)*(.35+col) + uBack*edge2*(.3+col)*.7;
+  float pk=max(lit.r,max(lit.g,lit.b)); if(pk>.85) lit*=(.85+.4*(1.-exp(-(pk-.85)/.5)))/pk;
   lit = mix(vec3(dot(lit,vec3(.02))), lit, uDim) + uRim*edge*(1.-uDim)*.42;
   lit = mix(lit, uFog.rgb, uFog.a);
   lit = mix(lit, uFlash.rgb, uFlash.a);
@@ -231,9 +232,10 @@ void main(){
     float r=smoothstep(.12,.62,length(d*vec2(1.,.9))); vec3 s=vec3(0.); for(int i=0;i<8;i++){ float t=float(i)*.785; s+=texture(uTex,vUv+vec2(cos(t),sin(t))*.006*(.4+r*2.2)).rgb; } c=mix(c,s/8.,uMemory*(.25+.75*r)); b*=1.+uMemory*1.4;
   }
   vec3 st=vec3(0.); for(int i=-7;i<=7;i++){ float n=float(i), X=vUv.x+n*.026; st+=max(texture(uBloom,vec2(X,vUv.y)).rgb-.32,0.)*exp(-n*n*.045)*(1.-abs(n)/8.)*smoothstep(0.,.05,X)*smoothstep(1.,.95,X); }
-  c+=b*.78+mix(st,vec3(dot(st,vec3(.4)))*vec3(.55,.8,1.35),.45)*uStreak;
+  c+=b*.4+mix(st,vec3(dot(st,vec3(.4)))*vec3(.55,.8,1.35),.45)*uStreak;
   c=c*uGain+uLift*(1.-c);
-  c=min(mix(c, .8+.24*(1.-exp(-(c-.8)*2.2)), step(.8,c)), 1.);
+  float pk=max(c.r,max(c.g,c.b)); if(pk>.7){ float t=.7+.3*(1.-exp(-(pk-.7)/.5)); c=mix(c*t/pk, vec3(t), clamp((pk-1.1)*.25,0.,.8)); }
+  c=pow(max(c,0.),vec3(.88));
   c=mix(c,c*c*(3.-2.*c),.34);
   float l=dot(c,vec3(.3,.59,.11));
   c=mix(c,vec3(l),uDesat);

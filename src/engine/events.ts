@@ -7,7 +7,7 @@ import type { ActiveSkill, StatusId } from '../data/types';
  */
 export type BattleEvent =
   | { t: 'act'; unit: string; skill: Pick<ActiveSkill, 'id' | 'name' | 'icon' | 'anim' | 'target'>; targets: string[]; heavy?: boolean; windup?: boolean; bond?: boolean }
-  | { t: 'hit'; unit: string; from: string; amount: number; absorbed: number; crit: boolean; heavy: boolean; health: number; guard: number }
+  | { t: 'hit'; unit: string; from: string; amount: number; absorbed: number; crit: boolean; heavy: boolean; /** the same attack again: it did less */ seen?: boolean; health: number; guard: number }
   | { t: 'miss'; unit: string; from: string; blur?: boolean }
   | { t: 'tick'; unit: string; amount: number; status: StatusId; health: number }
   | { t: 'heal'; unit: string; amount: number; health: number }

@@ -40,7 +40,10 @@ export const ROLE_INFO: Record<EnemyRole, { label: string; text: string }> = {
 
 /** Shown once each, the first time they matter. */
 export const TIPS: Record<string, { title: string; text: string }> = {
-  intent: { title: 'They show their hand', text: 'The badge above each enemy is its next move: how hard it will hit, and who. Plan around it.' },
+  partner: { title: 'You are one of the two', text: 'Each round you play Mahery or his companion, never both. The other one thinks for itself. Tell it to attack, stay balanced or defend, and change who you are at the bottom of the screen.' },
+  range: { title: 'Read before you hit', text: 'A move shows what it usually does. Armor, shields and Weaken on you bring that down. Marks, staggers and Strength Up push it up. Look at the icons on both sides and judge it yourself.' },
+  seen: { title: 'They saw that coming', text: 'The same attack twice in a row does a quarter less. Put something else in between.' },
+  intent: { title: 'They show their hand', text: 'The badge above each enemy is its next move: what it is, how heavy, and who it is for. Plan around it.' },
   footing: { title: 'Break their footing', text: 'The pips under an enemy are its Footing. Your hits knock them out by their Impact. At zero it is Staggered: it loses its turn and takes 50% more damage.' },
   windup: { title: 'A heavy blow is coming', text: 'This enemy strikes next turn, very hard. Stagger it to stop it, raise a Brace, or have your companion stand in front.' },
   weaken: { title: 'Set up, then cash in', text: 'Weaken stacks three times, and Power Strike hits harder for every stack. Two smaller moves first often beat one big one.' },

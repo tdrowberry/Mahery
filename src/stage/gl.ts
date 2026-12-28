@@ -41,10 +41,10 @@ export function target(gl: WebGL2RenderingContext, w: number, h: number, { light
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
   return { fb, tex, w, h };
 }
-/** Copy one picture onto another of the same size. */
+/** Copy one picture onto another, stretched to fit. */
 export function copyTarget(gl: WebGL2RenderingContext, from: Target, to: Target) {
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.fb);
-  gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, to.w, to.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, to.w, to.h, gl.COLOR_BUFFER_BIT, from.w === to.w && from.h === to.h ? gl.NEAREST : gl.LINEAR);
 }
 export function dropTarget(gl: WebGL2RenderingContext, t: Target | null) {
   if (t) { gl.deleteFramebuffer(t.fb); gl.deleteTexture(t.tex); }

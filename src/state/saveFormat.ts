@@ -1,4 +1,4 @@
-import type { AnimalId, Attributes, Difficulty, Stance } from '../data/types';
+import { STANCES, type AnimalId, type Attributes, type Difficulty, type Stance } from '../data/types';
 import { getAnimal } from '../data/animals';
 import { NECKLACE_SLOTS } from '../data/gems';
 import {
@@ -130,7 +130,7 @@ export interface SaveFileV4 {
   };
 }
 
-/** v5 adds how the player likes to fight: the difficulty, and who gives the companion its orders. */
+/** v5 adds how the player likes to fight: the difficulty, and how the fighter they are not playing leans. */
 export interface SaveFileV5 extends Omit<SaveFileV4, 'version'> {
   version: 5;
   settings: { difficulty: Difficulty; stance: Stance };
@@ -176,7 +176,7 @@ export function createNewSave(animalId: AnimalId): SaveFile {
     },
     story: { chapter: 1, stage: 1, clearedStages: [], flags: {} },
     inventory: { items: [], necklace: Array(NECKLACE_SLOTS).fill(null) },
-    settings: { difficulty: 'hunter', stance: 'manual' },
+    settings: { difficulty: 'hunter', stance: 'balanced' },
   };
 }
 
@@ -247,10 +247,12 @@ export function migrate(raw: unknown): SaveFile | null {
     case 4:
       // The fights changed completely in v5, but nothing a player has earned did: everything carries
       // over, and an old save simply starts on the intended difficulty.
-      return migrate({ ...(raw as SaveFileV4), version: 5, settings: { difficulty: 'hunter', stance: 'manual' } });
+      return migrate({ ...(raw as SaveFileV4), version: 5, settings: { difficulty: 'hunter', stance: 'balanced' } });
     case 5: {
       const s = raw as SaveFileV5;
-      s.settings ??= { difficulty: 'hunter', stance: 'manual' };
+      s.settings ??= { difficulty: 'hunter', stance: 'balanced' };
+      // the player used to be able to direct both fighters at once
+      if (!STANCES.includes(s.settings.stance)) s.settings.stance = 'balanced';
       if (!s.mahery || !s.story || !s.animalId || !s.companion) return null;
       s.inventory ??= { items: [], necklace: Array(NECKLACE_SLOTS).fill(null) };
       s.inventory.items ??= [];

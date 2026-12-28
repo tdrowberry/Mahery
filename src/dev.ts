@@ -162,6 +162,13 @@ const tools = {
     await fetch(`http://localhost:5199/${name}.jpg`, { method: 'POST', body: await new Promise<Blob | null>((r) => sheet.toBlob(r, 'image/jpeg', 0.88)) });
     return n;
   },
+  /** What one picture costs, in milliseconds, with the graphics card made to finish each before the next. */
+  __cost(n = 60) {
+    const s = (window as unknown as { __stage: Rec & { gl: WebGL2RenderingContext } }).__stage, gl = s.gl, px = new Uint8Array(4), all: number[] = [];
+    for (let i = 0; i < n; i++) { const t = performance.now(); s.frame(t, 16.7); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); all.push(performance.now() - t); }
+    all.sort((a, b) => a - b);
+    return { middle: +all[n >> 1].toFixed(1), worst: +all[n - 1].toFixed(1), at: [s.canvas.width, s.canvas.height] };
+  },
   /** One picture off the stage at full size, or a piece of it. */
   async __still(name: string, crop = [0, 0, 1, 1], w = 1600) {
     const s = (window as unknown as { __stage: Rec }).__stage, c = s.canvas, sheet = document.createElement('canvas');

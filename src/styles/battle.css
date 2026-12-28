@@ -42,12 +42,8 @@
 .intent-guard { color: #bcd8ff; border-color: rgba(120, 170, 235, .6); }
 .intent-buff { color: #ffe0a0; border-color: rgba(230, 180, 90, .55); }
 .intent-staggered { color: #fff2c0; border-color: #ffd873; background: linear-gradient(#54430c, #241c04); }
-.intent.lethal { border-color: #ff3b2a; box-shadow: 0 0 0 2px rgba(255, 50, 30, .4), 0 4px 18px rgba(255, 30, 10, .5); }
+.intent-n { display: inline-flex; align-items: center; gap: 2px; } .intent-n i { width: 5px; height: 13px; border-radius: 1.5px; background: currentColor; transform: skewX(-16deg); }
 
-.est { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 1px; padding: 5px 11px; border-radius: 10px; background: rgba(8, 7, 6, .8); border: 1px solid var(--gold); white-space: nowrap; font-size: 12px; color: #e9d9bd; animation: badge .18s both; }
-.est b { font-size: clamp(18px, 2.1vw, 26px); line-height: 1.05; color: #fff; }
-.est.breaks { border-color: #ffd873; } .est.breaks span:first-of-type { color: #ffd873; font-weight: 800; }
-.est.kills { border-color: #ff6a4d; } .est.kills span:first-of-type { color: #ff9a80; font-weight: 800; }
 
 /* ---------- numbers ---------- */
 .pop { position: absolute; transform: translate(-50%, -50%); font: 800 calc(clamp(26px, 3.7vw, 46px) * var(--k, 1)) var(--font-display); white-space: nowrap; pointer-events: none; -webkit-text-stroke: 5px rgba(12, 6, 4, .92); paint-order: stroke fill; animation: pop 1.55s both; will-change: transform, opacity; }
@@ -95,9 +91,7 @@
 .boss .bar { height: 22px; }
 .bar.sp { height: 11px; } .bar.sp .fill { background: linear-gradient(#a9d6ff, #3b86d8 45%, #1b4a88); } .bar.sp .ghost { display: none; }
 .bar .guard { inset: auto auto 0 0; height: 5px; background: linear-gradient(#e6f3ff, #7fb2ee); box-shadow: 0 0 7px rgba(150, 200, 255, .9); transition: width .2s; }
-.bar .loss { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(115deg, #fff3cf 0 4px, #ffb347 4px 8px); animation: losing .7s ease-in-out infinite alternate; }
 @keyframes losing { from { opacity: .95; } to { opacity: .35; } }
-.pips i.going { background: #fff; animation: losing .45s ease-in-out infinite alternate; }
 .bar .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 1px; font: 700 11.5px var(--font-body); text-shadow: 0 1px 2px #000, 0 0 3px #000; font-variant-numeric: tabular-nums; }
 .bar.sp .num { font-size: 9px; } .bar .num small { opacity: .7; font-size: .85em; } .bar .num b { color: #cfe6ff; margin-left: 5px; }
 
@@ -166,8 +160,9 @@
 .dock-side { display: grid; grid-template-columns: repeat(4, 32px); gap: 5px; }
 .side-btn { height: 28px; padding: 0; border-radius: 7px; background: linear-gradient(#40362b, #1a150f); border: 1px solid #7a6040; color: #ecdcc0; font: 700 12px var(--font-body); }
 .side-btn.wide { grid-column: 1 / -1; font-size: 13px; } .side-btn:hover:not(:disabled), .side-btn.on { filter: brightness(1.35); border-color: var(--gold); }
-.stance { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #cbb994; } .stance span { margin-right: 5px; }
-.stance button { padding: 3px 9px; border-radius: 20px; background: rgba(20, 16, 12, .75); border: 1px solid rgba(214, 170, 108, .32); color: #cdbd9f; font: 600 11px var(--font-body); opacity: 1; } .stance button.on { background: #6b522f; color: #fff2d6; border-color: var(--gold); }
+.command { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px 22px; }
+.stance { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #cbb994; } .stance span { margin-right: 5px; }
+.stance button { padding: 3px 9px; border-radius: 20px; background: rgba(20, 16, 12, .75); border: 1px solid rgba(214, 170, 108, .32); color: #cdbd9f; font: 600 12px var(--font-body); opacity: 1; } .stance button.on { background: #6b522f; color: #fff2d6; border-color: var(--gold); }
 
 .coach { position: absolute; left: 50%; bottom: 208px; transform: translateX(-50%); width: min(400px, 90vw); padding: 13px 16px 12px; border-radius: 12px; background: linear-gradient(#2c2218, #15100b); border: 1px solid var(--gold); box-shadow: 0 12px 40px rgba(0, 0, 0, .75); z-index: 6; animation: badge .3s both; font-size: 13.5px; line-height: 1.45; }
 .coach { animation-name: coach; } @keyframes coach { from { opacity: 0; transform: translate(-50%, 14px); } }
@@ -178,12 +173,17 @@
 .verdict-box h2 { margin: 0 0 8px; font: 700 34px var(--font-display); color: var(--gold); } .verdict.defeat h2 { color: #ff8d78; } .verdict-box p { margin: 0 0 18px; line-height: 1.5; }
 .verdict-row { display: flex; gap: 10px; justify-content: center; } .linkish { margin-top: 14px; background: none; border: 0; color: #d8b98a; text-decoration: underline; font-size: 13px; }
 
+.stance button.next { background: rgba(107, 82, 47, .45); border-style: dashed; } .stance button i { margin-left: 5px; font-style: normal; font-weight: 500; font-size: .85em; color: #e8c98f; }
+.stance button:disabled { cursor: default; }
+.usual { display: inline-block; white-space: nowrap; margin-left: 9px; color: #ffdf9e; font-weight: 700; }
+.yours { margin-left: 7px; padding: 1px 7px; border-radius: 9px; background: var(--gold); color: #241706; font: 800 10px/1.5 var(--font-body); letter-spacing: .03em; }
+
 /* ---------- small screens ---------- */
 @media (max-height: 520px) {
   .fight { --slot: 44px; }
   .hud-top { padding-bottom: 8px; } .plate { width: min(100%, 230px); gap: 6px; } .plate.enemy { width: min(100%, 200px); } .plate.enemy { position: relative; } .plate.enemy .plate-foot { position: absolute; right: calc(100% + 5px); top: 10px; } .plate.enemy .plate-foot .pips { display: none; } .plate.enemy .statuses { flex-wrap: nowrap; } .plate.enemy .portrait { width: 28px !important; height: 28px !important; } .plate.enemy .bar.hp { height: 11px; } .plate.enemy .bar .num { font-size: 9px; } .plate.enemy .plate-name { font-size: 11px; line-height: 1.1; } .plate .portrait { width: 36px !important; height: 36px !important; } .bar { height: 13px; } .bar.sp { height: 8px; } .bar .num { font-size: 10px; } .bar.sp .num { display: none; } .boss .bar { height: 15px; }
   .plates { gap: 3px; } .status { width: 17px; height: 17px; font-size: 11px; } .order .later, .order-gap { display: none; }
-  .dock { padding-top: 6px; gap: 3px; } .dock-info { min-height: 0; font-size: 11.5px; } .dock-info .quiet { display: none; } .dock-info b { font-size: 13px; } .stance { position: absolute; left: 12px; bottom: 6px; flex-direction: column; align-items: stretch; gap: 2px; } .stance span { display: none; } .stance button { padding: 2px 7px; font-size: 10px; }
+  .dock { padding-top: 6px; gap: 3px; } .dock-info { min-height: 0; font-size: 11.5px; } .dock-info .quiet { display: none; } .dock-info b { font-size: 13px; } .command { position: absolute; left: 10px; bottom: 6px; flex-wrap: nowrap; align-items: flex-end; gap: 5px; } .stance { flex-direction: column; align-items: stretch; gap: 2px; } .stance span { display: none; } .stance button { padding: 5px 7px; font-size: 11px; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stance button i { display: block; margin: 0; }
   .slot-name { display: none; } .skillbar-slot .glyph { margin-top: 0; } .coach { bottom: 84px; padding: 9px 13px; font-size: 12.5px; } .callout { top: 28%; }
 }
 @media (max-width: 720px) and (min-height: 521px) {
@@ -192,6 +192,7 @@
   .order-row .portrait { width: 26px !important; height: 26px !important; } .plate .portrait { width: 34px !important; height: 34px !important; } .plate-name { font-size: 11px; } .role { display: none; } .bar { height: 14px; } .bar.sp { height: 9px; } .bar .num { font-size: 10px; } .bar.sp .num { display: none; } .boss .bar { height: 17px; }
   .dock-row { flex-wrap: wrap; gap: 8px; } .skillbar { order: -1; gap: 5px; padding: 6px; max-width: 100%; } .slot-name { display: none; } .skillbar-slot .glyph { margin-top: 0; }
   .bond-orb { width: 56px; height: 56px; } .dock-side { grid-template-columns: repeat(5, 36px); } .side-btn { height: 36px; } .side-btn.wide { grid-column: auto; width: 60px; } .dock-side { grid-template-columns: 60px repeat(4, 36px); }
+  .command { gap: 7px 14px; } .stance button { padding: 7px 13px; font-size: 13px; } .stance span { margin-right: 3px; }
   .moves-ring { --r: 78px; } .ring-btn { width: 48px; height: 48px; margin: -24px; font-size: 25px; } .coach { bottom: 250px; }
 }
 @media (prefers-reduced-motion: reduce) { .tag.acting::after, .intent-heavy, .bond-orb.full, .plate.danger .portrait { animation: none; } }

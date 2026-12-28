@@ -220,10 +220,24 @@ void main(){ vec2 p=vUv*2.-1.; float d=length(p); float an=atan(p.y,p.x);
   float fill=smoothstep(.98,.1,d)*.16;
   float a=(ring*1.25*sweep+halo+marks*.5+fill)*uColor.a*smoothstep(1.,.95,d); o=vec4(uColor.rgb*a*1.25, a*.3); }`;
 
+/** Everything slow and soft in the air, worked out small and stretched over the picture: wind, cloud shadow, mist, sunbeams. */
+export const DRIFT_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform vec2 uStage, uSunAt; uniform vec3 uCam; uniform float uTime;
+${NOISE}
+void main(){
+  float aspect = uStage.x/uStage.y; vec2 d = vUv-uSunAt; d.x*=aspect; float ang = atan(d.x, d.y+.12);
+  o = vec4(fbm(vec2(vUv.x*5.-uTime*.5, vUv.y*4.)+uCam.xy*vec2(4.,3.)),
+           fbm(vec2(vUv.x*2.1*aspect-uTime*.035, vUv.y*3.2)),
+           fbm(vec2(vUv.x*3.2*aspect*.6 - uTime*.035, vUv.y*7.) + uCam.xy),
+           fbm(vec2(ang*9., uTime*.06))*fbm(vec2(ang*23.+4., -uTime*.04)));
+}`;
+
 export const BACKDROP_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uTex, uMap; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft;
+uniform sampler2D uTex, uMap, uDrift; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft;
 uniform vec3 uMist, uSun; uniform vec2 uSunAt; uniform float uShafts, uWind;
 uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // where each light stands on the ground, 0..1, and its reach
 ${NOISE}
@@ -241,9 +255,9 @@ void main(){
   p *= .93;
   if (aspect>tex) p.y *= tex/aspect; else p.x *= aspect/tex;
   vec2 q = p+.5;
-  vec3 map = texture(uMap, q).rgb;
+  vec3 map = texture(uMap, q).rgb; vec4 drift = texture(uDrift, vec2(vUv.x, 1.-vUv.y));
   // a breath of wind through grass and leaves
-  float gust = fbm(vec2(q.x*5.-uTime*.5, q.y*4.)), dry = 1.-map.b;
+  float gust = drift.r, dry = 1.-map.b;
   q.x += (gust-.5)*uWind*.0036*near*dry + sin(q.y*190.+q.x*60.+uTime*2.1)*uWind*.00022*near*dry;
   q.y += sin(q.x*46.+uTime*1.7)*uWind*.0005*near*dry;
   // water runs towards us and bends what it shows
@@ -264,20 +278,18 @@ void main(){
   vec3 calm = textureLod(uTex, q, 4.5).rgb;
   c = mix(c, mix(calm, c, .7), field*.6);
   c = mix(c, mix(vec3(l), c, .84)*.66, field*uDim);
-  c *= .86+.26*fbm(vec2(vUv.x*2.1*aspect-uTime*.035, vUv.y*3.2))*mix(1.,near,.6);   // cloud shadow crossing
+  c *= .86+.26*drift.g*mix(1.,near,.6);   // cloud shadow crossing
   if (map.b>.02) { float s=vnoise(vec2(q.x*300.+uTime*1.3, q.y*980.-uTime*3.6))*vnoise(vec2(q.x*170.-uTime*1.9, q.y*620.+uTime*.7));
     c *= 1.+flow*.6*map.b; float g=smoothstep(.36,.86,s); c += (uSun*.7+.2)*g*g*smoothstep(.12,.5,l)*map.b*smoothstep(.0,.35,near)*1.7; }
   float stand = exp(-pow((vUv.y-.76)*3.4,2.))*exp(-pow((vUv.x-.5)*1.7,2.));
   c += uMist*stand*.05;
   // mist lying along the far ground, drifting
-  float m = fbm(vec2(vUv.x*3.2*aspect*.6 - uTime*.035, vUv.y*7.) + uCam.xy);
+  float m = drift.b;
   float band = exp(-pow((vUv.y-uHorizon-.03)*8.,2.));
   c = mix(c, uMist, clamp(band*m*.62,0.,.5));
   // light through the trees
   vec2 d = vUv-uSunAt; d.x*=aspect;
-  float ang = atan(d.x, d.y+.12);
-  float ray = fbm(vec2(ang*9., uTime*.06))*fbm(vec2(ang*23.+4., -uTime*.04));
-  c += uSun*ray*uShafts*smoothstep(1.15,.0,length(d))*1.2;
+  c += uSun*drift.a*uShafts*smoothstep(1.15,.0,length(d))*1.2;
   c += uSun*exp(-dot(d,d)*7.)*.22;
   float lum = dot(c, vec3(.3,.59,.11));
   c = mix(vec3(lum), c, .96) * mix(.95, .82, smoothstep(.4,1.,lum));
@@ -290,7 +302,7 @@ void main(){
 /** Grass and undergrowth right in front of the lens, out of focus, and low mist. */
 export const FOREGROUND_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform vec2 uStage, uSunAt; uniform vec3 uCam; uniform float uTime, uBlades; uniform vec3 uMist, uDark, uSun;
+in vec2 vUv; out vec4 o; uniform sampler2D uDrift; uniform vec2 uStage, uSunAt; uniform vec3 uCam; uniform float uTime, uBlades; uniform vec3 uMist, uDark, uSun;
 ${NOISE}
 vec2 blades(vec2 p, float n, float seed, float tall, float soft){
   float a=0., hi=0.;
@@ -309,10 +321,11 @@ void main(){
   float aspect=uStage.x/uStage.y;
   vec2 p=vec2((vUv.x+uCam.x*1.5)*aspect, 1.-vUv.y + uCam.y*1.2);
   float side = pow(abs(vUv.x-.5)*2., 3.2);
-  vec2 g1 = blades(p, 9., 1., .02+.34*side, .017), g2 = blades(p+vec2(.31,0.), 15., 7., .015+.22*side, .011);
+  float low = smoothstep(.74,1.,vUv.y)*texture(uDrift, vec2(vUv.x, 1.-vUv.y)).g*.3;
+  if (p.y>.42 && low<.002) discard; // most of the picture has nothing in front of it
+  vec2 g1 = vec2(0.), g2 = g1;
+  if (side*uBlades>.1 && p.y<.42) { g1 = blades(p, 9., 1., .02+.34*side, .017); g2 = blades(p+vec2(.31,0.), 15., 7., .015+.22*side, .011); }
   float g = max(g1.x*.8, g2.x*.72)*uBlades*smoothstep(.12,.5,side), hi = g1.x>g2.x?g1.y:g2.y;
-  float m = fbm(vec2(vUv.x*2.4*aspect-uTime*.05, vUv.y*3.+uTime*.02));
-  float low = smoothstep(.74,1.,vUv.y)*m*.3;
   vec4 mist = vec4(uMist*low, low);
   float sun = exp(-pow((vUv.x-uSunAt.x)*1.8,2.));
   vec4 grass = vec4((uDark*(1.+2.2*hi)+uMist*.05+uSun*hi*.12*sun)*g, g)*.95;
@@ -377,7 +390,7 @@ void main(){
   else if(k==15){ // flame: a tongue that climbs and tears
     vec2 p=vec2(vP.x,vP.y*.5+.5); float n=fbm(vec2(p.x*2.2+vSeed,p.y*2.4+vLife*3.4+vSeed)); float up=1.-p.y; // up: 0 at the root
     float b=smoothstep(.62*(1.-up*.7),.0,abs(p.x+(n-.5)*.9*up)); float f=b*smoothstep(1.05,.0,up+(.5-n)*1.2+vLife*.7)*smoothstep(0.,.12,up); f=clamp(f*1.9,0.,1.);
-    a=smoothstep(.03,.5,f); c=mix(c*vec3(.75,.35,.3), mix(c,vec3(1.,.93,.7),.55), smoothstep(.3,1.,f)); hot=.8+2.6*f; }
+    a=smoothstep(.03,.5,f); c=mix(c*vec3(.75,.35,.3), mix(c,vec3(1.,.74,.3),.45), smoothstep(.45,1.,f)); hot=.6+.55*f; }
   else if(k==16){ // cracked ground
     float an=atan(vP.y,vP.x), arms=5.+floor(fract(vSeed)*3.), t=an/6.2832*arms+vSeed, id=floor(t), h=hash(vec2(mod(id,arms),floor(vSeed*7.)));
     float len=.5+.5*h, wob=(vnoise(vec2(d*7.+h*30.,vSeed))-.5)*.55, w=(.05+.045*h)*(1.-d/len); float line=smoothstep(w,w*.2,abs(fract(t)-.5+wob*d)*d*1.3)*step(d,len);

@@ -41,15 +41,16 @@ export const GUIDE: GuideStep[] = [
   { id: 'mate', screen: 'skills', look: (a) => ({ at: '[data-testid=tab-companion]', title: `Your ${a.toLowerCase()}`, text: `The ${a.toLowerCase()} fights next to you. It has its own abilities and its own points, in here.` }) },
   { id: 'necklace', screen: 'inventory', look: () => ({ at: '.necklace-display', title: 'Your necklace', text: 'It holds five stones. Every stone you wear makes you stronger in every fight: more Health, more Strength and so on. Enemies drop stones, and the Trader sells them.' }) },
   { id: 'fight', screen: 'hub', until: (s) => s.story.clearedStages.length > 0 || see('.fight'), look: () => ({ at: '[data-testid=fight-btn]', title: 'Ready', text: 'That is all you need. Start your first fight.', act: true }) },
-  { id: 'intent', screen: 'battle', covers: ['intent'], look: () => ({ at: '.tag.enemy .intent', title: 'What it will do next', text: 'This badge is the enemy’s next move: how much it will hurt, and who it is going for.' }) },
+  { id: 'intent', screen: 'battle', covers: ['intent'], look: () => ({ at: '.tag.enemy .intent', title: 'What it will do next', text: 'This badge is the enemy’s next move: what it is, how heavy it is, and who it is going for.' }) },
   { id: 'footing', screen: 'battle', covers: ['footing'], look: () => ({ at: '.tag.enemy .tag-foot', title: 'Its footing', text: 'Your hits knock these out. When they are all gone, the enemy loses its turn and takes 50% more damage.' }) },
   { id: 'you', screen: 'battle', look: (a) => ({ at: '.plates:not(.right)', title: `You and your ${a.toLowerCase()}`, text: 'The top bar is Health. The blue bar is Spirit: abilities cost Spirit, and it comes back a little every turn.' }) },
   {
     id: 'strike', screen: 'battle', until: () => aimed && see('.fight:not(.mine)'),
     look: () => (aimed = see('.fight.aiming .tag.aimed'))
-      ? { at: '.tag.aimed .tag-hit', title: 'Now choose who', text: 'Tap here to do it. The number shows what it will do.', act: true }
+      ? { at: '.tag.aimed .tag-hit', title: 'Now choose who', text: 'Tap here to do it. How much it does depends on you, on its shields and armor, and on a little luck.', act: true }
       : { at: '.skillbar', title: 'Your abilities in battle', text: 'Tap one to pick it up.', act: true },
   },
+  { id: 'partner', screen: 'battle', covers: ['partner'], look: (a) => ({ at: '.command', title: 'You play one of the two', text: `Each round you are Mahery or the ${a.toLowerCase()}. The other one thinks for itself: tell it to attack, stay balanced or defend.` }) },
   { id: 'bond', screen: 'battle', covers: ['bond'], look: (a) => ({ at: '.bond-orb', title: 'Bond Strike', text: `Fighting fills this up. When it is full, you and your ${a.toLowerCase()} can hit together, very hard.` }) },
 ];
 

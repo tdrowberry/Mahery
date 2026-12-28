@@ -493,7 +493,7 @@ export class Film extends Stage {
     Object.assign(c, save);
 
     gl.disable(gl.BLEND);
-    const glow = this.bloom(0.72);
+    const glow = this.bloom(0.86);
     this.pass('film', to, S.tex, (u) => {
       this.bindTex(glow, u.uBloom, 1);
       const mixing = this.prevMix > 0.001 && this.prev && to !== this.prev;

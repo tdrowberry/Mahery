@@ -25,7 +25,7 @@ describe('saves', () => {
     if (version < 3) delete raw.mahery.passives;
     const s = migrate(raw)!;
     expect(s.version).toBe(SAVE_VERSION);
-    expect(s.settings).toEqual({ difficulty: 'hunter', stance: 'manual' });
+    expect(s.settings).toEqual({ difficulty: 'hunter', stance: 'balanced' });
     expect([s.mahery.level, s.mahery.marks, s.story.clearedStages]).toEqual([9, 321, ['ch1-s1', 'ch1-s2']]);
     expect(s.companion.actionBar).toHaveLength(6);
     if (version < 4) {
