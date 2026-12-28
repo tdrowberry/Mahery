@@ -61,16 +61,17 @@ Either choice ends with Mahery as head of both clans. The difference is what kin
 This is also where the blood oath theme pays off. His father died for choosing mercy. The old chief killed for enforcing a code. Mahery gets his father's exact fork in the road, except this time he holds the power instead of being at someone else's mercy.
 
 ## The story as it is filmed
-What the scenes in `src/film/script` settled. Where this differs from the notes above, this is what the game does.
+What the scenes in `src/film/script` settled. Where this differs from the notes above, this is what the game does. It is told plainly: a player who skips half of it should still know who Mahery is after, and why.
 
-- **Who is telling it.** An older Mahery, at a fire at night, to Yorrun's grown son. The son has asked who his father was. He has had his hand under his cloak the whole time.
-- **The law.** "Blood answers blood." Mahery's father, **Orren**, said it was four words with one missing. The ending supplies the word: *again* if Yorrun is killed, *until* if he is let go.
-- **The lie.** In the prologue Mahery says that he looked away when his father was killed. In chapter five he admits that he did not. It was Yorrun, and Yorrun was looking at him.
-- **The man Orren spared is Corvath**, leader of the Broken Pack. He was given his life and nowhere to put it. He burned nine camps. Yorrun counted them. Both of them have a case.
-- **Mercy has two halves.** Letting someone up is the first. Giving them somewhere to go is the second, and Mahery learns it one leader at a time: he walks away from Sessik, opens Vethra's roof, carries Drevik out, nearly does not stop with Skarrow, and offers Corvath a fire. If he banishes Yorrun, he sends him to them.
-- **Rill** walks with him in chapter four, sells him, and later comes to stand where the light stops. Mahery moves over.
-- **The fire.** He cannot keep one in at the start. His father's way of banking one ("People think that puts it out") comes back in chapter five.
+- **One night.** The clan is at war. Mahery's father, **Orren**, beats an enemy warrior and lets him live. The clan has a law, "Blood answers blood": let an enemy live and you die in his place. Chief **Yorrun** kills Orren himself, makes Mahery watch, and banishes him.
+- **The promise.** One day Mahery will go back and kill Yorrun. He is sixteen. The animal finds him three nights later, and the game starts seven years after that.
+- **Yorrun was his father's best friend.** Mahery called him uncle. That is told in chapter three.
+- **The Broken Pack** hold the only road home. They were all banished too. They have five leaders: Sessik, Vethra, Drevik, Skarrow and Corvath.
+- **Each leader moves him a step.** He leaves Sessik alive because Sessik did not kill his father. He tears down Vethra's webs, pulls Drevik out of the river, and frightens himself with Skarrow. **Rill** eats half his food in chapter four and sells him.
+- **Corvath is the man Orren let live.** He knows why: "I have a boy asleep in that camp. I want this to stop before it gets to him." When he came back to say thank you, he found a grave, and he burned nine of Yorrun's camps.
+- **The end.** Yorrun is on his knees where Orren once stood, and Yorrun's son is watching. Kill him, and twenty years later the son comes to Mahery's fire with a knife. Let him go, and it stops.
 - **After the ending**, a line for each of them says what became of everyone, and it depends on the choice.
+- **Pacing.** Full scenes open and close a chapter. Between the fights there is a moment at most.
 - Vethra is "he", to match the drawing.
 
 ## Open Design Decision

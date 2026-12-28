@@ -16,11 +16,14 @@ npm run art      # rebuild the battle and story art from the drawings in public/
 
 ## What is in it
 
-Eleven bonds, six chapters (27 fights), a story told in 28 filmed scenes (two of them endings), abilities for Mahery and his companion, gems, a trader, three save slots and three difficulties.
+Eleven bonds, six chapters (27 fights), a story told in 28 filmed scenes (two of them endings), a guided tutorial that can be skipped, abilities for Mahery and his companion, gems, a trader, three save slots and three difficulties.
 
 ## How a fight works
 
-- **Every enemy shows its next move** above its head: how hard it hits, and who. The numbers are exact to within 5%, and tests hold the game to that.
+- **You play one fighter per round**, Mahery or the companion. The other one thinks for itself; you tell it to attack, stay balanced or defend. Change who you are before either has moved, or from the next round.
+- **Every enemy shows its next move** above its head: what kind, how heavy (one to three bars), and who it is for.
+- **Damage lands in a range** (20% either way), and the game never works it out for you. An ability shows what it *usually* does; armor, shields, Weaken, marks and staggers move the real number, and the player has to read them. Tests hold the game to showing no exact figure.
+- **They learn.** The same attack twice running does a quarter less.
 - **Footing.** The pips under an enemy. Impact knocks them out; at zero it is Staggered: it loses its turn (and any blow it was winding up) and takes 50% more damage.
 - **Heavy blows** are wound up for a turn in plain sight. Stagger the enemy, Brace, or have the companion Stand Together.
 - **Conditions stack** three times. Weaken feeds Power Strike, conditions feed the Wolf, and so on.
@@ -32,8 +35,9 @@ Eleven bonds, six chapters (27 fights), a story told in 28 filmed scenes (two of
 Scenes are played by a film camera (`src/film`), not shown as text boxes. It shares the battle stage's bodies and light, and adds a lens that can go anywhere, weather, fires, focus, blinking and speaking faces, and its own sound and music cues.
 
 - A scene is a list of **beats** in `src/film/script`: a line (or a silence), the shot it is said over, and what happens in front of the camera. `src/film/types.ts` is the whole language.
-- `opening.ts` is the prologue, `road.ts` chapters one to five, `camps.ts` the night by the fire in the middle of each of them, `home.ts` the last chapter and both endings, `after.ts` what became of everyone, `frames.ts` the shots behind menus.
-- Lines that depend on the animal are in `src/data/roadVoices.ts` and `campVoices.ts`.
+- Each chapter opens and closes with a full scene; between fights there is at most a short moment.
+- `opening.ts` is the prologue, `road.ts` chapters one to five, `home.ts` the last chapter and both endings, `after.ts` what became of everyone, `frames.ts` the shots behind menus.
+- Lines that depend on the animal are in `src/data/roadVoices.ts` and `fireVoices.ts`.
 - The title screen's **Scenes** list replays anything already seen. A browser without WebGL2 gets still pictures.
 - `npm test` checks every scene for all eleven animals: every picture exists, everyone told to act is in the shot, and no line is too long to read.
 
