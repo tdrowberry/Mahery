@@ -3,6 +3,7 @@ import { sfx } from './lib/sfx';
 import { useGame, type Screen } from './state/gameStore';
 import { useTerms } from './state/termsStore';
 import { Embers } from './components/Embers';
+import { Guide } from './components/Guide';
 import { PaintDefs } from './components/Paint';
 import { MusicPlayer } from './components/MusicPlayer';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -66,6 +67,7 @@ export default function App() {
       <Embers />
       <CurrentScreen />
       <Curtain />
+      <Guide />
       <MusicPlayer />
       <SettingsPanel />
       <TermsViewer />

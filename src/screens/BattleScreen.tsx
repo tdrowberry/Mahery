@@ -119,7 +119,7 @@ function Fight() {
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
     if (e.key === 'Escape') { if (armed || ring) reset(); return; }
-    if (!mine || leaving || (e.target as HTMLElement)?.closest?.('input, .settings-panel')) return;
+    if (!mine || leaving || document.querySelector('.guide.block') || (e.target as HTMLElement)?.closest?.('input, .settings-panel')) return;
     if (/^[1-9]$/.test(e.key)) { const k = actor!.skills[Number(e.key) - 1]; if (k) press(k.id); } else if (e.key === 'b' || e.key === 'B') press(BOND);
     else if (e.key === 'w' || e.key === 'W') wait();
   };
@@ -152,7 +152,7 @@ function Fight() {
 
   // One piece of advice at a time, the first time it matters.
   const tip = useMemo(() => {
-    if (!mine || !flags) return null;
+    if (!mine || !flags || flags['guide:on']) return null;
     const seen = (id: string) => flags[`tip:${id}`];
     const m = b.units.mahery;
     const want: [string, boolean][] = [

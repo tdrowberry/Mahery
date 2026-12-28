@@ -148,3 +148,18 @@ button { font: inherit; color: inherit; cursor: pointer; } button:disabled { cur
   .results { align-items: center; grid-template-columns: minmax(0, 1fr) 340px 34px; gap: 0; } .results-card { padding: 13px 18px; gap: 8px; } .results-card h1 { font-size: 23px; margin-top: -7px; } .results-card .xp .faint, .spoil i { display: none; } .level-up { padding: 7px 13px; } .level-up b { font-size: 17px; } .level-up span { font-size: 12.5px; } .spoils { grid-template-columns: 1fr 1fr; gap: 6px; } .spoil .gem-face, .mark-coin { width: 32px !important; height: 32px !important; font-size: 15px; } .new-road { font-size: 14px; } .btn-big { min-height: 42px; padding: 8px 24px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .ember { display: none; } .still, .scenery img, .camp-node.next .dot { animation: none; } }
+
+/* The tutorial for a new character: one thing lit, everything else dimmed (Guide.tsx moves it). */
+.guide { position: fixed; inset: 0; z-index: 50; pointer-events: none; animation: fade .3s both; }
+.guide-shade { position: absolute; inset: 0; background: rgba(6, 4, 2, .74); pointer-events: auto; } .guide-hold { position: absolute; inset: 0; pointer-events: auto; }
+.guide-ring { position: absolute; left: 0; top: 0; border-radius: 12px; border: 2px solid #ffd58a; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 26px rgba(255, 190, 90, .55), inset 0 0 22px rgba(255, 190, 90, .22); }
+.guide-ring::after { content: ''; position: absolute; inset: -3px; border-radius: 14px; border: 2px solid rgba(255, 213, 138, .8); opacity: 0; } .guide.act .guide-ring::after { animation: guide-pulse 1.5s ease-out infinite; }
+@keyframes guide-pulse { from { opacity: .9; transform: none; } to { opacity: 0; transform: scale(1.06); inset: -12px; } }
+.guide-card { position: absolute; left: 0; top: 0; width: min(350px, calc(100vw - 24px)); padding: 15px 17px 12px; border-radius: 14px; pointer-events: auto; background: linear-gradient(#33271b, #17110b); border: 1px solid var(--gold); box-shadow: 0 18px 50px rgba(0, 0, 0, .75); }
+.guide-card::before { content: ''; position: absolute; width: 14px; height: 14px; background: #33271b; border: 1px solid var(--gold); border-right: 0; border-bottom: 0; transform: rotate(45deg); }
+.guide-card[data-side=below]::before { left: calc(var(--tip) - 7px); top: -8px; } .guide-card[data-side=above]::before { left: calc(var(--tip) - 7px); bottom: -8px; transform: rotate(225deg); background: #17110b; }
+.guide-card[data-side=right]::before { top: calc(var(--tip) - 7px); left: -8px; transform: rotate(-45deg); } .guide-card[data-side=left]::before { top: calc(var(--tip) - 7px); right: -8px; transform: rotate(135deg); } .guide-card[data-side=over]::before { display: none; }
+.guide-words { animation: guide-words .35s both; } @keyframes guide-words { from { opacity: 0; transform: translateY(7px); } }
+.guide-words b { font: 700 18px var(--font-display); color: var(--gold); } .guide-words p { margin: 5px 0 12px; font-size: 14.5px; line-height: 1.5; color: #f3e6cf; }
+.guide-foot { display: flex; align-items: center; gap: 12px; min-height: 36px; } .guide-skip { padding: 8px 2px; background: none; border: 0; color: #c9b693; font: 600 13px var(--font-body); text-decoration: underline; text-underline-offset: 3px; } .guide-skip:hover { color: #fff; }
+.guide-bar { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 230, 190, .16); overflow: hidden; } .guide-bar i { display: block; height: 100%; background: var(--gold); transition: width .4s; } .guide-do { font: 700 13px var(--font-body); color: #ffd58a; }

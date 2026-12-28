@@ -28,6 +28,7 @@ export function SettingsPanel() {
   const { sfxVolume, setSfxVolume, battleSpeed, setBattleSpeed, calmMotion, setCalmMotion, autoStory, setAutoStory } = useAudioSettings();
   const save = useGame((s) => s.save);
   const setDifficulty = useGame((s) => s.setDifficulty);
+  const restartGuide = useGame((s) => s.restartGuide);
 
   return (
     <>
@@ -84,6 +85,7 @@ export function SettingsPanel() {
                 <input type="checkbox" checked={calmMotion} onChange={(e) => setCalmMotion(e.target.checked)} />
                 <span><b>Calm motion</b><i>No camera shake, zoom or flashes</i></span>
               </label>
+              {save && screen !== 'title' && !save.story.flags['guide:on'] && <button className="btn btn-sm" style={{ marginTop: 10 }} onClick={() => { restartGuide(); closeSettings(); }} data-testid="guide-again">Show the tutorial again</button>}
             </div>
 
             {save && screen !== 'title' && (

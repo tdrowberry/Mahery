@@ -4,6 +4,8 @@ import { getAnimal } from '../data/animals';
 import { createRoamingEncounter, getChapter, getEncounter } from '../data/encounters';
 import { getEnemy } from '../data/enemies';
 import { getGem, MAX_GUARD_REDUCTION, necklaceBonuses, shopPrice } from '../data/gems';
+import { TIPS } from '../data/glossary';
+import { GUIDE } from '../data/guideSteps';
 import { pendingChoicePoints, passiveBonuses } from '../data/passives';
 import { getScene, PROLOGUE_WAKE } from '../data/story';
 import type { Beat } from '../film/kit';
@@ -125,6 +127,10 @@ interface GameState {
   setDifficulty: (d: Difficulty) => void;
   /** remember that a piece of battle advice has been read */
   seeTip: (id: string) => void;
+  /** The new-character tutorial (Guide.tsx): one step done, all of it skipped, or from the top again. */
+  seeGuide: (id: string, covers?: string[]) => void;
+  endGuide: () => void;
+  restartGuide: () => void;
 }
 
 function persist(get: () => GameState, save: SaveFile): SaveFile {
@@ -190,7 +196,8 @@ export const useGame = create<GameState>((set, get) => ({
   chooseBond: (animalId) => {
     const slot = get().pendingSlot;
     if (!slot) return;
-    const save = writeSlot(slot, createNewSave(animalId));
+    const fresh = createNewSave(animalId);
+    const save = writeSlot(slot, { ...fresh, story: { ...fresh.story, flags: { 'guide:on': true } } });
     const animal = getAnimal(animalId);
     set({
       slot, pendingSlot: null, save,
@@ -512,6 +519,32 @@ export const useGame = create<GameState>((set, get) => ({
   seeTip: (id) => {
     const { save } = get();
     if (save) set({ save: persist(get, { ...save, story: { ...save.story, flags: { ...save.story.flags, [`tip:${id}`]: true } } }) });
+  },
+
+  seeGuide: (id, covers = []) => {
+    const { save } = get();
+    if (!save) return;
+    const flags = { ...save.story.flags, [`guide:${id}`]: true };
+    for (const tip of covers) flags[`tip:${tip}`] = true;
+    if (GUIDE.every((g) => flags[`guide:${g.id}`])) delete flags['guide:on'];
+    set({ save: persist(get, { ...save, story: { ...save.story, flags } }) });
+  },
+
+  // Whoever skips the tutorial does not want the advice that pops up in fights either.
+  endGuide: () => {
+    const { save } = get();
+    if (!save) return;
+    const flags = { ...save.story.flags };
+    delete flags['guide:on'];
+    for (const tip of Object.keys(TIPS)) flags[`tip:${tip}`] = true;
+    set({ save: persist(get, { ...save, story: { ...save.story, flags } }) });
+  },
+
+  restartGuide: () => {
+    const { save } = get();
+    if (!save) return;
+    const flags = Object.fromEntries(Object.entries(save.story.flags).filter(([k]) => !k.startsWith('guide:') && !k.startsWith('tip:')));
+    set({ save: persist(get, { ...save, story: { ...save.story, flags: { ...flags, 'guide:on': true } } }) });
   },
 
   battleWait: () => {
