@@ -5,22 +5,21 @@ import type { AnimalId, Attributes, Difficulty } from '../data/types';
 import { DifficultyPick } from '../components/DifficultyPick';
 import { Glyph } from '../components/Icon';
 import { Portrait } from '../components/Portrait';
-import { kit } from '../film/kit';
 import { Reel, useTall } from '../film/Reel';
 import { BOND_ACTS, bondShot } from '../film/script/frames';
 import { playCue, setBeds } from '../lib/score';
 
 const STATS: [keyof Attributes, string][] = [['vitality', 'Vitality'], ['strength', 'Strength'], ['instinct', 'Instinct'], ['speed', 'Speed']];
 
-/** The bond choice: shown once, after Mahery wakes and before the animal speaks. */
+/** The bond choice: something has followed Mahery into the grass, and the player says what. The animal itself is first seen in the bonding scene. */
 export function BondScreen() {
   const chooseBond = useGame((s) => s.chooseBond);
   const setDifficulty = useGame((s) => s.setDifficulty);
-  const [picked, setPicked] = useState<AnimalId>('bear');
+  const [picked, setPicked] = useState<AnimalId | null>(null);
   const [hard, setHard] = useState<Difficulty>('hunter');
   const tall = useTall();
-  const animal = getAnimal(picked), u = animal.uniqueSkill;
-  const shots = useMemo(() => bondShot(kit(getAnimal(picked)), tall), [picked, tall]);
+  const animal = picked && getAnimal(picked), some = !!picked;
+  const shots = useMemo(() => bondShot(some, tall), [some, tall]);
   useEffect(() => { setBeds({ night: 0.6, wood: 0.4, wind: 0.25 }); return () => setBeds({}); }, []);
 
   return (
@@ -30,7 +29,7 @@ export function BondScreen() {
         <h1>What was following you?</h1>
         <p>Choose your animal. The bond is for life, and from tonight you are half of it.</p>
       </header>
-      <div className="bond-detail" key={picked}>
+      {animal && <div className="bond-detail" key={animal.id}>
         <h2>{animal.name}</h2>
         <p className="tagline">{animal.tagline}</p>
         <div className="bond-stats">
@@ -40,18 +39,18 @@ export function BondScreen() {
           })}
         </div>
         <div className="bond-skill">
-          <span className="disc"><Glyph icon={u.icon} /></span>
-          <div><b>{u.name}</b><p>{u.ranks[0].summary}</p></div>
+          <span className="disc"><Glyph icon={animal.uniqueSkill.icon} /></span>
+          <div><b>{animal.uniqueSkill.name}</b><p>{animal.uniqueSkill.ranks[0].summary}</p></div>
         </div>
         <p className="nature">{animal.personality} {animal.physicalTraits}</p>
         <DifficultyPick value={hard} onPick={setHard} />
-        <button className="btn btn-primary btn-big" onClick={() => { playCue('bond', 1); chooseBond(picked); setDifficulty(hard); }} data-testid="bond-confirm">Bond with the {animal.name}</button>
-      </div>
+        <button className="btn btn-primary btn-big" onClick={() => { playCue('bond', 1); chooseBond(animal.id); setDifficulty(hard); }} data-testid="bond-confirm">Bond with the {animal.name}</button>
+      </div>}
       <div className="bond-row" role="radiogroup" aria-label="Animals">
         {ANIMAL_ORDER.map((id) => {
           const a = getAnimal(id);
           return (
-            <button key={id} role="radio" aria-checked={picked === id} className={picked === id ? 'on' : ''} onClick={() => setPicked(id)} data-testid={`bond-${id}`}>
+            <button key={id} role="radio" aria-checked={picked === id} className={picked === id ? 'on' : ''} onClick={() => { if (id !== picked) playCue(`call:${id}`, 0.6); setPicked(id); }} data-testid={`bond-${id}`}>
               <Portrait art={a.art} side="player" size={56} />
               <b>{a.name}</b><span>{a.playstyle}</span>
             </button>

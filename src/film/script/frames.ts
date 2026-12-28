@@ -25,9 +25,9 @@ export function titleReel(k: Kit, tall: boolean, enemy: Clan): Shot[] {
   ];
 }
 
-/** The animal comes out of the dark, eyes first. */
-export const bondShot = (k: Kit, tall: boolean): Shot[] => [k.beast('dark', { via: 'dissolve', viaMs: 650, look: 'filmNight', ...(tall ? {} : { from: [0.62, 0.5, 0.96] as Frame, end: [0.61, 0.49, 0.86] as Frame }) })];
-export const BOND_ACTS: Act[] = [{ do: 'cue', cue: 'breath', at: 100, v: 0.8 }, { do: 'light', x: 0.45, y: 0.7, n: 10, at: 700, color: [0.6, 0.8, 1] }];
+/** Something is there, and that is all he can see. Which animal it is, the player says; it steps out into the light in the scene after. */
+export const bondShot = (picked: boolean, tall: boolean): Shot[] => [film('p17', { via: 'dissolve', viaMs: 900, look: 'film', ms: 16000, hand: 0.3, ...(tall ? { from: [0.5, 0.47, 0.72], end: [0.5, 0.47, 0.6] } : picked ? { from: [0.61, 0.5, 0.66], end: [0.6, 0.49, 0.58] } : { from: [0.5, 0.5, 0.74], end: [0.5, 0.5, 0.62] }) })];
+export const BOND_ACTS: Act[] = [{ do: 'cue', cue: 'breath', at: 100, v: 0.8 }];
 
 /** After a fight: the animal, where it happened. */
 export const wonShot = (k: Kit, chapter: number, tall: boolean): Shot[] => [
