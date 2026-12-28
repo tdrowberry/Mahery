@@ -7,6 +7,7 @@ import atlas from '../../data/fighterAtlas.json';
 import ACTORS from '../../data/filmActors.json';
 import { REELS } from '../../data/sceneList';
 import { getScene, PROLOGUE_WAKE, SCENES } from '../../data/story';
+import { clipOf } from '../footage';
 import { LOOKS } from '../looks';
 import type { Beat } from '../kit';
 import type { Act, Shot } from '../types';
@@ -25,6 +26,16 @@ describe('the film can be shown', () => {
       for (const n of [b.shot.cam.x, b.shot.cam.y, b.shot.cam.h, b.shot.cam.w ?? 1, b.shot.to?.x ?? 0, b.shot.to?.h ?? 1]) if (!Number.isFinite(n)) lost.add(`${id}: a camera with no position`);
     }
     for (const l of Object.values(LOOKS)) if (!existsSync(`public${l.image}`)) lost.add(l.image);
+    expect([...lost]).toEqual([]);
+  });
+  it('every piece of footage is there, with its first frame and somewhere for a phone to look', () => {
+    const lost = new Set<string>();
+    for (const [, beats] of everyScene()) for (const { shot } of beats) if (shot?.clip) {
+      const c = clipOf(shot.clip), at = `public/art/movie/${shot.clip}`;
+      if (!c || !existsSync(`${at}.mp4`) || !existsSync(`${at}.webp`)) { lost.add(shot.clip); continue; }
+      if (!(c.w > 0 && c.h > 0 && c.ms > 800 && c.at.every((n) => n >= 0 && n <= 1))) lost.add(`${shot.clip}: odd measurements`);
+      for (const f of [shot.cam, shot.to]) if (f && !(f.h > 0.2 && f.h <= 1 && f.x >= 0 && f.x <= 1 && f.y >= 0 && f.y <= 1)) lost.add(`${shot.clip}: framed outside the picture`);
+    }
     expect([...lost]).toEqual([]);
   });
   it('nobody is told to act who is not in the shot, and whoever speaks aloud can be seen', () => {

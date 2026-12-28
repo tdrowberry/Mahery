@@ -50,6 +50,9 @@ export interface Cam {
 }
 export interface Shot {
   look: LookId;
+  /** footage: the shot is a piece of drawn film (see footage.ts). `cam` is then measured in the
+   * picture itself: x and y are the middle of the view, 0 to 1, and h is how much of its height shows */
+  clip?: string;
   cam: Cam;
   /** where the camera travels to, and how long it takes */
   to?: Cam; ms?: number; ease?: 'linear' | 'inOut' | 'out' | 'in';

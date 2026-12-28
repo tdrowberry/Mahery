@@ -1,70 +1,44 @@
-import { eyesOf, faceCam, foe, grass, KIN, shot, yorrun, type Clan, type Kit } from '../kit';
-import type { LookId } from '../looks';
-import type { Act, Cam, Shot } from '../types';
+import { film, type Clan, type Kit } from '../kit';
+import type { Act, Shot } from '../types';
 
-// Shots that stand behind menus. Each leaves room for the words: to one side on a wide screen,
-// underneath on a phone held upright.
+// Shots that stand behind menus: pieces of the film itself, framed to leave room for the words. On a
+// wide screen the words go to one side; on a phone held upright the film keeps to the top.
 
-type Extra = Partial<Omit<Shot, 'look' | 'cam'>>;
-/** Point the camera at a spot, `h` people tall, with the subject `side` of the middle (-1 left, 1 right). */
-const place = ([x, y]: [number, number], h: number, side: number, tall: boolean): Cam => (tall ? { x, y: y - h * 0.24, h: h * 0.4, w: h * 0.56 } : { x: x - side * h * 0.42, y, h, w: h * 1.5 });
+type Frame = [number, number, number];
+const ANYWHERE = { via: 'dissolve', viaMs: 1900, ms: 14000 } as const;
+/** a slow push with the subject right of the middle on a wide screen (`side` -1: left of it) */
+const aside = (tall: boolean, side = 1, y = 0.5, h = 0.9): { from: Frame; end: Frame } => (tall ? { from: [0.5, 0.5, 1], end: [0.5, y, 0.9] } : { from: [0.5 - side * 0.14, y, h], end: [0.5 - side * 0.13, y, h * 0.92] });
 
-const LAIR: Record<Clan, [LookId, Extra]> = {
-  snake: ['hollow', { look2: 0.7 }], spider: ['webHollow', { look2: 0.4 }], crocodile: ['riverDeep', { look2: 0.4 }], vulture: ['iceStorm', { snow: 1.2, wind: 1.6 }], raven: ['perch', { look2: 0.55 }],
+const LAIR: Record<Clan, [string, Partial<Shot>]> = {
+  snake: ['c1h', {}], spider: ['c2i', {}], crocodile: ['c3j', { look: 'filmRiver' }], vulture: ['c4m', { look: 'filmRiver', snow: 0.5 }], raven: ['c5i', {}],
 };
 
 export function titleReel(k: Kit, tall: boolean, enemy: Clan): Shot[] {
-  const via = { via: 'dissolve', viaMs: 1900, ms: 14000, ease: 'out' } as const;
-  const at = (p: [number, number], a: number, b: number, side = 1) => ({ cam: place(p, a, side, tall), to: place(p, b, side * 0.92, tall) });
-  const two = at([0.34, 1.3], 4.6, 3.7), m = k.mate(0, { face: -1, glow: 0.35 }), eye = eyesOf(m), size = (k.mateCam(m).h) * 1.35, me = k.me(0), f = foe(enemy, 0, { dim: 0.62, glow: 0.8 }), [lair, how] = LAIR[enemy];
-  const near = at(eye, size, size * 0.8), mine = at(eyesOf(me), 0.72, 0.52), its = at(eyesOf(f), 0.78, 0.56), far = at([0.3, 1.15], 6.4, 5.2);
+  const [lair, how] = LAIR[enemy];
   return [
-    k.make('title', two.cam, { ...via, via: 'black', viaMs: 2600, to: two.to, hz: 0.8, wind: 1, cast: { me: k.back(0, { face: 1, dim: 0.07 }), mate: k.mate(0.95, { face: -1, dim: 0.07, d: 0.15 }) }, plates: grass(0.02, tall ? 0.12 : 0.22) }),
-    k.make('roadNight', near.cam, { ...via, to: near.to, look2: 0.35, cast: { mate: m } }),
-    shot(lair, its.cam, { ...via, to: its.to, ...how, cast: { foe: f } }),
-    shot('tellingFire', mine.cam, { ...via, to: mine.to, look2: 0.6, wind: 0.7, fire: [{ x: -0.62, y: 0.5, d: -0.2, s: 0.4, bare: true }], cast: { me } }),
-    k.make('ice', far.cam, { ...via, to: far.to, snow: 0.8, wind: 1.5, hz: 0.42, cast: { me: k.back(0, { face: 1, dim: 0.5 }), mate: k.mate(0.9, { face: 1, dim: 0.5, d: 0.3 }) } }),
+    film('p15', { ...ANYWHERE, via: 'black', viaMs: 2600, ...aside(tall, 0.6, 0.5, 0.96) }),
+    k.beast('day', { ...ANYWHERE, ...aside(tall, 1, 0.47) }),
+    film(lair, { ...ANYWHERE, ...how, ...aside(tall, 1, 0.47) }),
+    film('c1b', { ...ANYWHERE, ...aside(tall, 1, 0.46) }),
+    film('c4a', { ...ANYWHERE, snow: 0.3, ...aside(tall, 0.8, 0.52, 0.94) }),
   ];
 }
 
-/** The animal comes out of the dark: first the eyes, then the rest. */
-export const bondShot = (k: Kit, tall: boolean): Shot[] => {
-  const h = Math.min(2.05, Math.max(1.32, k.tall * 1.34)), wide = Math.max(0.4, k.tall * 0.5), cam = place([tall ? 0.02 : -0.14 * h, h * (tall ? 0.42 : 0.33)], tall ? h * 1.25 : h, -0.6, tall);
-  return [k.make('bonding', cam, {
-    via: 'dissolve', viaMs: 650, hz: 0.56, look2: 0.4, wind: 0.6, soft: 0.3, plates: tall ? [] : grass(0.06, 0.2, 0.6),
-    cast: { me: k.me(wide * 0.95, { d: 0.3, dim: 0 }), mate: k.mate(-wide * 0.72, { face: 1, glow: 1, dim: 0, d: -0.12 }) },
-    to: { ...cam, h: cam.h * 0.93, w: cam.w! * 0.93 }, ms: 9000, ease: 'out',
-  })];
-};
-export const BOND_ACTS: Act[] = [
-  { do: 'cue', cue: 'breath', at: 100, v: 0.8 }, { do: 'dim', who: 'mate', v: 1.12, ms: 1300, at: 500 }, { do: 'glow', who: 'mate', v: 0.25, ms: 1600, at: 900 },
-  { do: 'dim', who: 'me', v: 0.8, ms: 1500, at: 1300 }, { do: 'fx', fx: 'light', x: 0.1, n: 10, at: 700, color: [0.6, 0.8, 1] },
+/** The animal comes out of the dark, eyes first. */
+export const bondShot = (k: Kit, tall: boolean): Shot[] => [k.beast('dark', { via: 'dissolve', viaMs: 650, look: 'filmNight', ...(tall ? {} : { from: [0.62, 0.5, 0.96] as Frame, end: [0.61, 0.49, 0.86] as Frame }) })];
+export const BOND_ACTS: Act[] = [{ do: 'cue', cue: 'breath', at: 100, v: 0.8 }, { do: 'fx', fx: 'light', x: 0.45, y: 0.7, n: 10, at: 700, color: [0.6, 0.8, 1] }];
+
+/** After a fight: the animal, where it happened. */
+export const wonShot = (k: Kit, chapter: number, tall: boolean): Shot[] => [
+  k.beast(chapter === 4 ? 'snow' : chapter === 6 ? 'night' : 'day', { via: 'black', viaMs: 900, ms: 14000, snow: chapter === 4 ? 0.3 : 0, look: chapter === 2 ? 'filmWood' : chapter === 3 ? 'filmRiver' : chapter === 5 ? 'filmBlack' : chapter === 6 ? 'filmFire' : 'film', ...aside(tall, -1, 0.47) }),
 ];
 
-/** After a fight: the two of them, where it happened. */
-const WON: LookId[] = ['gulchLow', 'webLight', 'farBank', 'ice', 'blackWood', 'camp'];
-export const wonShot = (k: Kit, chapter: number, tall: boolean): Shot[] => {
-  const cam = place([tall ? -0.2 : -0.36, tall ? 0.8 : 0.76], tall ? 2.6 : 2.1, -0.98, tall);
-  return [k.make(WON[chapter - 1] ?? 'gulchLow', cam, {
-    via: 'black', viaMs: 900, wind: 0.9, look2: 0.4, snow: chapter === 4 ? 0.6 : 0, cast: { me: k.me(0.28), mate: k.mate(-0.72, { face: 1, d: 0.2 }) }, plates: chapter === 4 || tall ? [] : grass(0.12, 0.24),
-    to: { ...cam, h: cam.h * 0.86, w: cam.w! * 0.86, y: cam.y + 0.05 }, ms: 14000, ease: 'out',
-  })];
-};
+/** The country a chapter crosses. */
+const COUNTRY = ['c1a', 'c2e', 'c3a', 'c4a', 'c5a', 'f01'];
+export const mapShot = (chapter: number): Shot[] => [film(COUNTRY[chapter - 1] ?? 'c1a', { via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.94], ms: 24000, ease: 'inOut', snow: chapter === 4 ? 0.3 : 0, hand: 0.2 })];
 
-/** The country a chapter crosses, with the two of them looking at how far there is to go. */
-const COUNTRY: LookId[] = ['gulch', 'webWood', 'river', 'ice', 'blackWood', 'camp'];
-export const mapShot = (k: Kit, chapter: number, figures: boolean): Shot[] => {
-  const cam: Cam = { x: 0, y: 1.75, h: 4.6, w: 4.6 };
-  return [k.make(COUNTRY[chapter - 1] ?? 'gulch', cam, {
-    via: 'dissolve', viaMs: 900, hz: 0.42, soft: 0, hand: 0.35, wind: 0.8, snow: chapter === 4 ? 0.7 : 0,
-    cast: figures ? { me: k.back(2.0, { face: -1, d: -1.1, dim: 0.16, blur: 0.12 }), mate: k.mate(2.85, { face: -1, d: -0.7, dim: 0.16, blur: 0.12 }) } : {},
-    to: { ...cam, x: 0.12, h: 4.35 }, ms: 24000, ease: 'inOut',
-  })];
-};
-
-const beaten = yorrun(0, { y: -0.42, bow: 8 });
 /** What each answer would mean, while the player is still thinking about it. */
 export const FATES: Record<'kill' | 'banish', Shot[]> = {
-  kill: [shot('campNight', faceCam(beaten, 0.5, 0.3), { via: 'dissolve', viaMs: 700, look2: 0.6, fire: [{ x: -0.7, y: -0.3, d: 0.2, s: 0.5 }], cast: { foe: beaten },  to: faceCam(beaten, 0.38, 0.24), ms: 16000, ease: 'out' })],
-  banish: [shot('roadDawn', { x: 0.1, y: 1.3, h: 3.4, w: 2.2 }, { via: 'dissolve', viaMs: 700, wind: 0.7, cast: { foe: { art: 'mahery-wolf-back', x: -0.35, size: 1.02, dim: 0.35, tint: KIN } }, plates: grass(0.1, 0.24), to: { x: 0.1, y: 1.4, h: 4, w: 2.6 }, ms: 16000, ease: 'out' })],
+  kill: [film('f14', { look: 'filmFire', via: 'dissolve', viaMs: 700, end: [0.5, 0.45, 0.8], ms: 16000 })],
+  banish: [film('e04', { via: 'dissolve', viaMs: 700, from: [0.5, 0.52, 0.86], end: [0.5, 0.5, 1], ms: 16000 })],
 };

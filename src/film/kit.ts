@@ -59,6 +59,12 @@ export const tell = (text: string, d: Direction = {}): Beat => ({ speaker: 'Narr
 export const hush = (hold: number, d: Direction): Beat => ({ speaker: '', text: '', hold, ...d });
 export const cue = (c: Extract<Act, { do: 'cue' }>['cue'], at = 0, v = 1): Act => ({ do: 'cue', cue: c, at, v });
 export const shot = (look: Shot['look'], cam: Cam, o: ShotExtra = {}): Shot => ({ look, cam, ...o });
+type FilmExtra = ShotExtra & { from?: [number, number, number]; end?: [number, number, number]; look?: Shot['look'] };
+/** A piece of drawn film. `from` and `to` are framings inside it: middle x, middle y, share of the height. */
+export const film = (clip: string, o: FilmExtra = {}): Shot => {
+  const { from = [0.5, 0.5, 1], end = [from[0], from[1], from[2] * 0.93], look = 'film', ...rest } = o, cam = ([x, y, h]: [number, number, number]): Cam => ({ x, y, h });
+  return { look, clip, cam: cam(from), to: cam(end), ms: 9000, ease: 'out', hand: 0.4, ...rest };
+};
 export const pin = (id: string, h: number, at: [number, number], o: Partial<PlateSpec> = {}): PlateSpec => ({ id, h, pin: at, ...o });
 
 /** Long grass close to the lens, along the bottom of the picture. */
@@ -89,8 +95,10 @@ export function kit(a: AnimalDef) {
   const mateCam = (s: ActorSpec, k = 1, side = 0): Cam => faceCam(s, head * k * (s.size ?? 1), side);
   const mind = (text: string, d: Direction = {}): Beat => ({ speaker: a.name, text, who: 'mate', voice: 'mind', ...d });
   const mah = (text: string, d: Direction = {}): Beat => ({ speaker: 'Mahery', text, who: 'me', ...d });
+  /** the animal, filmed: out of the dark, by day, at a fire, in the snow, or walking beside him */
+  const beast = (kind: 'dark' | 'day' | 'night' | 'snow' | 'walk', o: FilmExtra = {}): Shot => film(`m-${a.id}-${kind}`, o);
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, bird, tall, call, me, back, meBody, mate, mateFront, make, mateCam, mind, mah, low: a.name.toLowerCase() };
+  return { a, bird, tall, call, me, back, meBody, mate, mateFront, make, mateCam, mind, mah, beast, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;

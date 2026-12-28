@@ -78,6 +78,13 @@ export const LOOKS = {
   newFire: look('set-meadow', 0.38, NIGHT, { sky: [0.14, 0.17, 0.32], tone: [0.26, 0.3, 0.4], amb: [0.16, 0.17, 0.26], keyP: 0.25, stars: 0.8, water: 0.9, air: 'embers' }),
   newMorning: look('set-meadow', 0.38, { gamma: 1.1, tone: [1, 0.92, 0.86], mist: [1, 0.86, 0.74], mistA: 1, water: 1.3, sun: [1, 0.74, 0.46], sunAt: [0.2, 0.08], sunGlow: 0.45, shafts: 0.5, rimDir: [-0.6, 0.7], keyDir: [-0.6, 0.5] }),
   // ---- nowhere at all ----
+  // ---- drawn film comes with its own light; these only lean it one way or another ----
+  film: look('set-oak', 0.86, { sat: 1.04, tone: [1, 1, 1], lift: [0, 0, 0], gain: [1, 1, 1], vignette: 0.24, air: 'none' }),
+  filmNight: look('set-oak', 0.86, { sat: 1, tone: [1, 1, 1.02], lift: [0, 0, 0], gain: [1, 1, 1], vignette: 0.34, air: 'none' }),
+  filmFire: look('set-oak', 0.86, { sat: 1.04, tone: [1.02, 1, 0.98], lift: [0, 0, 0], gain: [1, 1, 1], vignette: 0.34, air: 'embers' }),
+  filmWood: look('set-oak', 0.86, { sat: 0.86, tone: [0.82, 0.94, 0.88], lift: [0, 0, 0], gain: [1, 1, 1], vignette: 0.36, air: 'drift' }),
+  filmRiver: look('set-oak', 0.86, { sat: 0.9, tone: [0.86, 0.96, 1.04], lift: [0, 0, 0], gain: [1, 1, 1], vignette: 0.3, air: 'none' }),
+  filmBlack: look('set-oak', 0.86, { sat: 0.82, tone: [0.8, 0.8, 1.08], lift: [0, 0, 0], gain: [1, 1, 1], vignette: 0.4, air: 'feathers' }),
   void: look('set-oak', 0.86, NIGHT, { gamma: 3, tone: [0.01, 0.008, 0.012], sky: [0.008, 0.007, 0.012], stars: 0, mistA: 0, amb: [0.62, 0.52, 0.46], key: [1, 0.7, 0.44], keyP: 0.5, rim: [1, 0.7, 0.46], vignette: 0.5, air: 'none' }),
   black: look('set-oak', 0.86, NIGHT, { gamma: 3, tone: [0.012, 0.01, 0.014], sky: [0.008, 0.007, 0.012], stars: 0, mistA: 0, amb: [0.06, 0.05, 0.07], key: [1, 0.6, 0.3], keyP: 0.1, rim: [0.34, 0.22, 0.16], rimDir: [0.3, 1], back: [0.06, 0.05, 0.09], fog: [0.01, 0.008, 0.012], vignette: 0.4, air: 'none' }),
 } satisfies Record<string, Look>;

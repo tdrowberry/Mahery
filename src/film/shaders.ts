@@ -174,6 +174,30 @@ void main(){
   o=vec4(c*a,a)*uAlpha;
 }`;
 
+/** Drawn film, brought up to the size of the screen: a smooth enlargement, with the ink lines pulled
+ * tight again, and light left in the bright parts for the bloom to find. */
+export const FOOTAGE_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow;
+vec3 big(vec2 uv){ // Catmull-Rom in nine fetches
+  vec2 p=uv*uSize, c=floor(p-.5)+.5, f=p-c, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2;
+  vec2 a=(c-1.)/uSize, b=(c+w2/w)/uSize, d=(c+2.)/uSize; vec3 s=vec3(0.);
+  s+=texture(uTex,vec2(a.x,a.y)).rgb*w0.x*w0.y+texture(uTex,vec2(b.x,a.y)).rgb*w.x*w0.y+texture(uTex,vec2(d.x,a.y)).rgb*w3.x*w0.y;
+  s+=texture(uTex,vec2(a.x,b.y)).rgb*w0.x*w.y+texture(uTex,vec2(b.x,b.y)).rgb*w.x*w.y+texture(uTex,vec2(d.x,b.y)).rgb*w3.x*w.y;
+  s+=texture(uTex,vec2(a.x,d.y)).rgb*w0.x*w3.y+texture(uTex,vec2(b.x,d.y)).rgb*w.x*w3.y+texture(uTex,vec2(d.x,d.y)).rgb*w3.x*w3.y;
+  return s; }
+void main(){
+  vec2 uv=(vUv-uMap.xy)/uMap.zw; if(uFlip<0.) uv.x=1.-uv.x; uv=clamp(uv,.5/uSize,1.-.5/uSize);
+  vec3 c=big(uv); vec2 e=.8/uSize;
+  vec3 n=texture(uTex,uv-vec2(0.,e.y)).rgb, s=texture(uTex,uv+vec2(0.,e.y)).rgb, w=texture(uTex,uv-vec2(e.x,0.)).rgb, x=texture(uTex,uv+vec2(e.x,0.)).rgb;
+  vec3 lo=min(c,min(min(n,s),min(w,x))), hi=max(c,max(max(n,s),max(w,x)));
+  c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03);
+  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat)*uTone;
+  c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.42*smoothstep(.72,1.,p);
+  if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
+  o=vec4(c,1.);
+}`;
+
 /** Standing water. Its look depends only on where it is in the picture, so the piece drawn over a
  * wading body joins up with the rest of the river. */
 export const POOL_FS = `#version 300 es

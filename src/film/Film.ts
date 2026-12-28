@@ -7,7 +7,8 @@ import { dropTarget, imageTexture, loadBitmap, program, target, type Target } fr
 import { K } from '../stage/particles';
 import { QUAD_VS, FULL_VS } from '../stage/shaders';
 import type { SceneLook } from '../stage/scenes';
-import { FILM_POST_FS, FLAME_FS, PLATE_FS, POOL_FS, RIG_FS, SET_FS, WEATHER_FS } from './shaders';
+import { clipOf, posterUrl, Projector } from './footage';
+import { FILM_POST_FS, FLAME_FS, FOOTAGE_FS, PLATE_FS, POOL_FS, RIG_FS, SET_FS, WEATHER_FS } from './shaders';
 import { TALL } from './sizes';
 import { LOOKS, type Look, type LookId } from './looks';
 import type { Act, ActorSpec, Cam, PlateSpec, Pose, RGB, Shot } from './types';
@@ -76,6 +77,9 @@ export class Film extends Stage {
   private frameMap = [0, 0, 1, 1];
   private U = 1; private hz = 0.5; private eye = 1; private D = 3;
   private old: [number, number, number] | null = null;
+  private projector = new Projector();
+  /** the frame of film now on the screen, and which one it is */
+  private reel: { tex: WebGLTexture; id: string; at: number; w: number; h: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement) { super(canvas); this.filmSetup(); }
 
@@ -83,12 +87,12 @@ export class Film extends Stage {
     const gl = this.gl;
     Object.assign(this.prog, {
       set: program(gl, QUAD_VS, SET_FS), rig: program(gl, QUAD_VS, RIG_FS), plate: program(gl, QUAD_VS, PLATE_FS), flame: program(gl, QUAD_VS, FLAME_FS), pool: program(gl, QUAD_VS, POOL_FS),
-      weather: program(gl, QUAD_VS, WEATHER_FS), film: program(gl, FULL_VS, FILM_POST_FS),
+      footage: program(gl, QUAD_VS, FOOTAGE_FS), weather: program(gl, QUAD_VS, WEATHER_FS), film: program(gl, FULL_VS, FILM_POST_FS),
     });
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
   protected override rebuild() {
-    this.forget(); this.prev = null; this.pics.clear(); this.got.clear();
+    this.forget(); this.prev = null; this.reel = null; this.pics.clear(); this.got.clear();
     this.setup(); this.filmSetup(); this.resize();
     void this.load([...this.wants(this.shot)]).then(() => { for (const p of this.cast.values()) if (p.body) { p.body.body = null; void this.attach(p.body); } });
   }
@@ -103,17 +107,17 @@ export class Film extends Stage {
   private pic(id: string): Promise<Pic> {
     let p = this.pics.get(id);
     if (!p) {
-      const url = id.startsWith('look:') ? LOOKS[id.slice(5) as LookId].image : asset(`/art/film/${id}.webp`);
+      const url = id.startsWith('look:') ? LOOKS[id.slice(5) as LookId].image : id.startsWith('clip:') ? posterUrl(id.slice(5)) : asset(`/art/film/${id}.webp`);
       const key = id.startsWith('look:') ? url : id;
       const known = this.pics.get(key);
-      p = known ?? loadBitmap(url, id.startsWith('look:') ? 1 : this.shrink).then((img) => { const t = { tex: imageTexture(this.gl, img, true), w: img.width, h: img.height }; img.close(); return t; });
+      p = known ?? loadBitmap(url, /^(look|clip):/.test(id) ? 1 : this.shrink).then((img) => { const t = { tex: imageTexture(this.gl, img, true), w: img.width, h: img.height }; img.close(); return t; });
       this.pics.set(key, p); this.pics.set(id, p);
       p.then((t) => this.got.set(id, t), () => { this.pics.delete(id); this.pics.delete(key); });
     }
     return p;
   }
   private *wants(s: Shot): Iterable<string> {
-    yield `look:${s.look}`;
+    yield s.clip ? `clip:${s.clip}` : `look:${s.look}`;
     for (const a of Object.values(s.cast ?? {})) yield a.art;
     for (const p of s.plates ?? []) yield `plate-${p.id}`;
     if (s.fire?.some((f) => !f.bare)) yield 'plate-logs';
@@ -124,18 +128,40 @@ export class Film extends Stage {
     const all = [...new Set(ids)];
     await Promise.all(all.map(async (id) => { if (id.startsWith('body:')) await this.body(id.slice(5) as ArtId); else await this.pic(id); report?.(++n / all.length); }));
   }
-  loadShots(shots: Shot[], extra: string[] = [], report?: (k: number) => void) { return this.load([...shots.flatMap((s) => [...this.wants(s)]), ...extra], report); }
+  async loadShots(shots: Shot[], extra: string[] = [], report?: (k: number) => void) {
+    // every first frame, and the first pieces of film; the rest of the film comes in while those play
+    const clips = shots.flatMap((s) => (s.clip ? [s.clip] : []));
+    this.projector.still = !!this.calm;
+    this.projector.schedule(clips);
+    const opening = this.calm ? [] : clips.slice(0, 2).map((c) => this.projector.fetch(c).catch(() => ''));
+    await Promise.all([this.load([...shots.flatMap((s) => [...this.wants(s)]), ...extra], report), ...opening]);
+    if (!this.calm) void (async () => { for (const c of clips.slice(2)) await this.projector.fetch(c).catch(() => ''); })();
+  }
   /** Let go of pictures that are not in `ids`: phones have little memory to spare. */
   keepOnly(shots: Shot[], extra: string[] = []) {
     const keep = new Set([...shots.flatMap((s) => [...this.wants(s)]), ...this.wants(this.shot), ...extra]), used = new Set<WebGLTexture>();
+    this.projector.keepOnly(new Set([...shots, this.shot].flatMap((s) => (s.clip ? [s.clip] : []))));
     for (const id of keep) { const t = this.got.get(id); if (t) used.add(t.tex); }
     for (const [id, t] of [...this.got]) if (!used.has(t.tex)) { this.gl.deleteTexture(t.tex); this.got.delete(id); for (const [k, v] of [...this.pics]) if (k === id || v === this.pics.get(id)) this.pics.delete(k); }
   }
 
   // ---------- the lens ----------
 
+  /** how far down the screen a piece of footage reaches, as a share of it */
+  private low = 1;
   private frameUp() {
     const v = this.view3, { w, h } = this;
+    const film = this.shot.clip ? clipOf(this.shot.clip) : undefined;
+    if (film) {
+      // behind a menu on an upright phone it keeps to the top, and the words have the dark underneath
+      const tall = Math.min(h, w * 1.2), asp = film.w / film.h, H = Math.max(tall, w / asp) / Math.max(0.05, v.h), W = H * asp;
+      this.low = tall / h;
+      // a picture cut down to a phone's shape is cut around whoever it is about
+      const k = clamp((1.7 - w / tall) / 0.5, 0, 1), x = mix(v.x, film.at[0] + (v.x - 0.5) * 0.35, k), y = v.y;
+      this.frameMap = [clamp(w / 2 - x * W, w - W, 0), clamp(tall / 2 - y * H, tall - H, 0), W, H];
+      this.U = H * 0.5; this.D = 3;
+      return;
+    }
     this.U = Math.min(h / v.h, v.w ? w / v.w : 1e9);
     const tall = h / this.U;
     this.D = Math.max(1.25, tall * 1.7);
@@ -149,6 +175,7 @@ export class Film extends Stage {
   }
   /** world to picture */
   spot(x: number, y: number, d = 0): [number, number, number] {
+    if (this.shot.clip) { const [mx, my, W, H] = this.frameMap; return [mx + x * W, my + y * H, H * 0.5]; }
     const p = this.D / Math.max(0.15, this.D + d), s = this.U * p;
     return [this.w / 2 + (x - this.view3.x) * s, this.hz * this.h - (y - this.eye) * s, s];
   }
@@ -165,6 +192,7 @@ export class Film extends Stage {
     } else this.prevMix = 0;
     if (via === 'black' || via === 'white') { this.fade = { c: via === 'black' ? [0, 0, 0] : [1, 1, 1], a: 1 }; } else if (via === 'cut') this.fade.a = 0;
     this.shot = shot; this.lk = LOOKS[shot.look];
+    if (shot.clip) this.projector.run(shot.clip); else this.projector.stop();
     this.moves = []; this.queued = []; this.shotAge = 0; this.old = null;
     if (this.fade.a > 0) { const from = this.fade.a; this.fadeTo(0, ms, this.fade.c, from); }
     this.particles.live.length = 0;
@@ -338,6 +366,29 @@ export class Film extends Stage {
     this.quadAt(u, 0, 0, this.w, this.h);
   }
 
+  /** the running piece of film, or its first frame until it runs */
+  private drawFootage(id: string) {
+    const gl = this.gl, v = this.projector.running === id ? this.projector.frame : null, L = this.lk, first = this.got.get(`clip:${id}`), [mx, my, mw, mh] = this.frameMap;
+    if (v) {
+      const fresh = !this.reel || this.reel.w !== v.videoWidth || this.reel.h !== v.videoHeight;
+      if (fresh || this.reel!.id !== id || this.reel!.at !== v.currentTime) {
+        const tex = this.reel?.tex ?? gl.createTexture()!;
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, v);
+        for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, q);
+        this.reel = { tex, id, at: v.currentTime, w: v.videoWidth, h: v.videoHeight };
+      }
+    }
+    const film = this.reel?.id === id ? this.reel : null, pic = film ?? first;
+    if (!pic) return;
+    const u = this.use('footage'), b = 1 + this.bolt * 0.9;
+    this.bindTex(pic.tex, u.uTex);
+    gl.uniform2f(u.uSize, pic.w, pic.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, this.shot.flip ? -1 : 1);
+    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uLow, this.low);
+    this.quadAt(u, 0, 0, this.w, this.h);
+  }
+
   private fogOf(d: number): [number, number, number, number] { const L = this.lk; return [...L.fog, clamp(1 - Math.exp(-Math.max(0, d) * L.fogD), 0, 0.92)]; }
   private softOf(d: number, own?: number) {
     if (own !== undefined) return own;
@@ -477,7 +528,7 @@ export class Film extends Stage {
     this.gatherLights();
     this.toScene();
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    this.drawSet();
+    if (this.shot.clip) this.drawFootage(this.shot.clip); else this.drawSet();
     type Item = { d: number; run: () => void };
     const items: Item[] = [];
     for (const p of this.cast.values()) items.push({ d: p.d, run: () => (p.body ? this.drawBodyActor(p) : p.spec.art.startsWith('plate-') ? this.drawProp(p) : this.drawRig(p)) });
@@ -488,7 +539,7 @@ export class Film extends Stage {
     items.sort((a, b) => b.d - a.d).forEach((i) => i.run());
     this.drawParticles(false);
     this.drawParticles(true);
-    if (this.shot.rain || this.shot.snow) { const u = this.use('weather'); gl.uniform1f(u.uTime, this.calm ? 1 : this.time); gl.uniform1f(u.uRain, this.shot.rain ?? 0); gl.uniform1f(u.uSnow, this.shot.snow ?? 0); gl.uniform3f(u.uColor, L.rim[0] * 0.6 + 0.3, L.rim[1] * 0.6 + 0.3, L.rim[2] * 0.5 + 0.4); this.quadAt(u, 0, 0, this.w, this.h); }
+    if (!this.shot.clip && (this.shot.rain || this.shot.snow)) { const u = this.use('weather'); gl.uniform1f(u.uTime, this.calm ? 1 : this.time); gl.uniform1f(u.uRain, this.shot.rain ?? 0); gl.uniform1f(u.uSnow, this.shot.snow ?? 0); gl.uniform3f(u.uColor, L.rim[0] * 0.6 + 0.3, L.rim[1] * 0.6 + 0.3, L.rim[2] * 0.5 + 0.4); this.quadAt(u, 0, 0, this.w, this.h); }
     for (const p of this.shot.plates ?? []) if (p.pin) this.drawPlate(p);
     Object.assign(c, save);
 
@@ -507,6 +558,6 @@ export class Film extends Stage {
   }
 
   /** Stop filming but keep the camera: nothing is drawn until the next scene asks for it. */
-  park() { this.parked = true; this.settle(); this.cast.clear(); this.fighters.clear(); for (const t of new Set([...this.got.values()].map((v) => v.tex))) this.gl.deleteTexture(t); this.got.clear(); this.pics.clear(); for (const b of this.bodies.values()) void b.then((v) => { this.gl.deleteTexture(v.tex); this.gl.deleteBuffer(v.verts); }); this.bodies.clear(); this.fade.a = 1; this.speaking(null); }
+  park() { this.parked = true; this.settle(); this.projector.clear(); if (this.reel) { this.gl.deleteTexture(this.reel.tex); this.reel = null; } this.cast.clear(); this.fighters.clear(); for (const t of new Set([...this.got.values()].map((v) => v.tex))) this.gl.deleteTexture(t); this.got.clear(); this.pics.clear(); for (const b of this.bodies.values()) void b.then((v) => { this.gl.deleteTexture(v.tex); this.gl.deleteBuffer(v.verts); }); this.bodies.clear(); this.fade.a = 1; this.speaking(null); }
   unpark() { this.parked = false; this.fade = { c: [0, 0, 0], a: 1 }; }
 }
