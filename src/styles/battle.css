@@ -164,8 +164,8 @@
 .stance { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #cbb994; } .stance span { margin-right: 5px; }
 .stance button { padding: 3px 9px; border-radius: 20px; background: rgba(20, 16, 12, .75); border: 1px solid rgba(214, 170, 108, .32); color: #cdbd9f; font: 600 12px var(--font-body); opacity: 1; } .stance button.on { background: #6b522f; color: #fff2d6; border-color: var(--gold); }
 
-.coach { position: absolute; left: 50%; bottom: 208px; transform: translateX(-50%); width: min(400px, 90vw); padding: 13px 16px 12px; border-radius: 12px; background: linear-gradient(#2c2218, #15100b); border: 1px solid var(--gold); box-shadow: 0 12px 40px rgba(0, 0, 0, .75); z-index: 6; animation: badge .3s both; font-size: 13.5px; line-height: 1.45; }
-.coach { animation-name: coach; } @keyframes coach { from { opacity: 0; transform: translate(-50%, 14px); } }
+.coach { position: absolute; left: 47%; top: 88px; transform: translateX(-50%); width: min(400px, 90vw); padding: 13px 16px 12px; border-radius: 12px; background: linear-gradient(#2c2218, #15100b); border: 1px solid var(--gold); box-shadow: 0 12px 40px rgba(0, 0, 0, .75); z-index: 6; animation: badge .3s both; font-size: 13.5px; line-height: 1.45; }
+.coach { animation-name: coach; } @keyframes coach { from { opacity: 0; transform: translate(-50%, -14px); } }
 .coach b { font: 700 16px var(--font-display); color: var(--gold); } .coach p { margin: 4px 0 9px; } .coach button { float: right; padding: 5px 16px; border-radius: 8px; background: #6b522f; border: 1px solid var(--gold); color: #fff; font-weight: 700; font-size: 13px; }
 .log-drawer { position: absolute; right: 12px; bottom: 150px; width: min(340px, 90vw); height: 240px; padding: 8px; border-radius: 10px; background: rgba(10, 8, 6, .93); border: 1px solid #7a6040; z-index: 7; } .log-drawer .log { height: 100%; max-height: none; overflow: auto; }
 .verdict { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(5, 4, 3, .62); z-index: 9; animation: fade .3s both; } 
@@ -181,10 +181,10 @@
 /* ---------- small screens ---------- */
 @media (max-height: 520px) {
   .fight { --slot: 44px; }
-  .hud-top { padding-bottom: 8px; } .plate { width: min(100%, 230px); gap: 6px; } .plate.enemy { width: min(100%, 200px); } .plate.enemy { position: relative; } .plate.enemy .plate-foot { position: absolute; right: calc(100% + 5px); top: 10px; } .plate.enemy .plate-foot .pips { display: none; } .plate.enemy .statuses { flex-wrap: nowrap; } .plate.enemy .portrait { width: 28px !important; height: 28px !important; } .plate.enemy .bar.hp { height: 11px; } .plate.enemy .bar .num { font-size: 9px; } .plate.enemy .plate-name { font-size: 11px; line-height: 1.1; } .plate .portrait { width: 36px !important; height: 36px !important; } .bar { height: 13px; } .bar.sp { height: 8px; } .bar .num { font-size: 10px; } .bar.sp .num { display: none; } .boss .bar { height: 15px; }
+  .hud-top { padding-bottom: 8px; } .plate { width: min(100%, 230px); gap: 6px; } .plate.enemy { width: min(100%, 200px); } .plate.enemy { position: relative; } .plate.enemy .plate-foot { position: absolute; right: calc(100% + 5px); top: 10px; } .plate.enemy .plate-foot .pips { display: none; } .plate.enemy .statuses { flex-wrap: nowrap; } .plate.enemy .portrait { width: 28px !important; height: 28px !important; } .plate.enemy .bar.hp { height: 11px; } .plate.enemy .bar .num { font-size: 9px; } .plate.enemy .plate-name { font-size: 11px; line-height: 1.1; } .plate.enemy .role { display: none; } .plate .portrait { width: 36px !important; height: 36px !important; } .bar { height: 13px; } .bar.sp { height: 8px; } .bar .num { font-size: 10px; } .bar.sp .num { display: none; } .boss .bar { height: 15px; }
   .plates { gap: 3px; } .status { width: 17px; height: 17px; font-size: 11px; } .order .later, .order-gap { display: none; }
-  .dock { padding-top: 6px; gap: 3px; } .dock-info { min-height: 0; font-size: 11.5px; } .dock-info .quiet { display: none; } .dock-info b { font-size: 13px; } .command { position: absolute; left: 10px; bottom: 6px; flex-wrap: nowrap; align-items: flex-end; gap: 5px; } .stance { flex-direction: column; align-items: stretch; gap: 2px; } .stance span { display: none; } .stance button { padding: 5px 7px; font-size: 11px; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stance button i { display: block; margin: 0; }
-  .slot-name { display: none; } .skillbar-slot .glyph { margin-top: 0; } .coach { bottom: 84px; padding: 9px 13px; font-size: 12.5px; } .callout { top: 28%; }
+  .dock { padding-top: 6px; gap: 3px; } .dock-info { min-height: 0; font-size: 11.5px; } .dock-info .quiet { display: none; } .dock-info b { font-size: 13px; } .command { position: absolute; left: 6px; bottom: 6px; flex-wrap: nowrap; align-items: flex-end; gap: 3px; } .stance { flex-direction: column; align-items: stretch; gap: 2px; } .stance span { display: none; } .stance button { padding: 4px 5px; min-height: 26px; font-size: 10.5px; line-height: 1.05; max-width: 66px; white-space: normal; } .stance button i { display: block; margin: 0; }
+  .slot-name { display: none; } .skillbar-slot .glyph { margin-top: 0; } .coach { left: 50%; top: 62px; padding: 9px 13px; font-size: 12.5px; } .callout { top: 28%; }
 }
 @media (max-width: 720px) and (min-height: 521px) {
   .fight { --slot: min(48px, 13vw); }
@@ -193,6 +193,6 @@
   .dock-row { flex-wrap: wrap; gap: 8px; } .skillbar { order: -1; gap: 5px; padding: 6px; max-width: 100%; } .slot-name { display: none; } .skillbar-slot .glyph { margin-top: 0; }
   .bond-orb { width: 56px; height: 56px; } .dock-side { grid-template-columns: repeat(5, 36px); } .side-btn { height: 36px; } .side-btn.wide { grid-column: auto; width: 60px; } .dock-side { grid-template-columns: 60px repeat(4, 36px); }
   .command { gap: 7px 14px; } .stance button { padding: 7px 13px; font-size: 13px; } .stance span { margin-right: 3px; }
-  .moves-ring { --r: 78px; } .ring-btn { width: 48px; height: 48px; margin: -24px; font-size: 25px; } .coach { bottom: 250px; }
+  .moves-ring { --r: 78px; } .ring-btn { width: 48px; height: 48px; margin: -24px; font-size: 25px; } .coach { left: 50%; top: 164px; }
 }
 @media (prefers-reduced-motion: reduce) { .tag.acting::after, .intent-heavy, .bond-orb.full, .plate.danger .portrait { animation: none; } }

@@ -585,7 +585,7 @@ export class Stage {
       this.toScene();
       const u = this.use('backdrop');
       this.tex(this.backdrop, u.uTex, 0); this.tex(this.map, u.uMap, 1); this.tex(this.drift.tex, u.uDrift, 2);
-      gl.uniform1f(u.uHorizon, L.horizon); gl.uniform1f(u.uDim, L.dim); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
+      gl.uniform1f(u.uHorizon, L.horizon); gl.uniform1f(u.uRise, L.rise ?? 0); gl.uniform1f(u.uDim, L.dim); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
       gl.uniform1f(u.uShafts, L.shafts); gl.uniform1f(u.uHush, this.dimNow); gl.uniform1f(u.uWind, this.calm ? 0 : L.wind); gl.uniform1f(u.uSoft, L.soft);
       this.setLights(u, true);
       gl.disable(gl.BLEND); // its alpha is the sky, not something to see through

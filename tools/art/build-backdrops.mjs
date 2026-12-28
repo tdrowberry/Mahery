@@ -31,7 +31,7 @@ const SCENES = [
   { id: 'ch3', src: 'mountain-river-valley.jpg', sat: 1.0, tone: [0.94, 1.0, 1.04], sky: [0.42, 0.46], water: RIVER, wet: [0.3, 0.2] },
   { id: 'ch4', src: 'icy-tundra.png', frame: 0.935, sat: 0.92, tone: [1.0, 0.99, 1.0], sky: [0.05, 0.28] },
   { id: 'ch5', src: 'forest-stream.jpg', flip: true, sky: [0.6, 0.4], water: STREAM, wet: [0.22, 0.2], sat: 0.5, tone: [0.66, 0.74, 1.14], gamma: 1.26 },
-  { id: 'ch6', src: 'mountain-river-valley.jpg', flip: true, sky: [0.42, 0.46], water: RIVER, wet: [0.3, 0.2], sat: 0.85, tone: [1.28, 0.78, 0.58], gamma: 1.35 },
+  { id: 'ch6', src: 'mountain-river-valley.jpg', flip: true, sky: [0.42, 0.46], water: RIVER, wet: [0.3, 0.2], sat: 0.8, tone: [1.36, 0.88, 0.6], dusk: [0.72, 0.84, 1.14], gamma: 1.3 },
 ];
 const BIG = path.join(ROOT, 'reference-art/backgrounds'), FILM = path.join(ROOT, 'public/art/film');
 /** crop: left, top and width in the 2816 x 1536 original */
@@ -113,8 +113,10 @@ async function paint(s) {
   for (let i = 0; i < W * H; i++) {
     const ink = 1 - Math.min(0.38, Math.max(0, soft[i * chans] / 255 - lum[i] - 0.012) * 4.2);
     const l = lum[i];
+    // dusk: what the shadows are painted with, when it is not what the light is painted with
+    const lightness = s.dusk ? Math.min(1, Math.max(0, (l - 0.16) / 0.42)) : 1, k = lightness * lightness * (3 - 2 * lightness);
     for (let c = 0; c < 3; c++) {
-      let v = (l + (p[i * 3 + c] - l) * (s.sat ?? 1)) * tone[c] * ink;
+      let v = (l + (p[i * 3 + c] - l) * (s.sat ?? 1)) * (s.dusk ? s.dusk[c] + (tone[c] - s.dusk[c]) * k : tone[c]) * ink;
       v = Math.pow(Math.max(0, v), s.gamma ?? 1.04);
       out[i * 3 + c] = Math.min(255, Math.round(v * 255));
     }

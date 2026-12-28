@@ -8,7 +8,7 @@ export type PaintId = EnemyRole | 'kin';
 /** r, g, b, and how much of the paint shows */
 const PAINT: Partial<Record<PaintId, [number, number, number, number]>> = {
   striker: [1.5, 0.86, 0.64, 0.4], poisoner: [0.82, 1.32, 0.66, 0.42], trapper: [1.08, 0.86, 1.5, 0.42], guardian: [1.28, 1.1, 0.74, 0.4],
-  mender: [1.4, 1.38, 1.16, 0.55], thief: [0.7, 1.14, 1.42, 0.4], kin: [1.45, 0.72, 0.66, 0.42],
+  mender: [1.4, 1.38, 1.16, 0.55], thief: [0.7, 1.14, 1.42, 0.4], kin: [1.36, 0.78, 0.7, 0.3],
 };
 
 type Painted = { role?: EnemyRole; corrupted?: boolean };

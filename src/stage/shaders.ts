@@ -106,7 +106,8 @@ void main(){
     // crisp ink: the drawing against a slightly soft copy of itself
     if (speed<=.004) { vec4 s=tap(vUv,1.7); if (s.a>.5) col=max(col+(col-s.rgb/s.a)*.32, col*.5); }
     float lum = dot(col, vec3(.3,.59,.11));
-    col = mix(col, uTint.rgb*lum*(1.15+lum*.6), uTint.a);
+    // paint sits in the color of the hide; pale skin, bone and white feathers mostly keep their own
+    col = mix(col, uTint.rgb*lum*(1.15+lum*.6), uTint.a*mix(1.,.42,smoothstep(.42,.82,lum)));
     // the shape of the body, guessed from the drawing: broad masses first, then muscle and fur
     vec2 e5=px*30.*uGrain, e3=px*7.*uGrain; float z=log2(max(uGrain,.12)), l5=4.6+z, l3=max(0.,2.5+z);
     vec2 g = vec2(bulge(vUv-vec2(e5.x,0.),l5)-bulge(vUv+vec2(e5.x,0.),l5), bulge(vUv+vec2(0.,e5.y),l5)-bulge(vUv-vec2(0.,e5.y),l5))*1.25
@@ -139,7 +140,7 @@ void main(){
     g = tap(vUv,3.).a*.35 + tap(vUv,4.).a*.4 + tap(vUv,5.2).a*.4;
     r += vec4(uOutline.rgb*1.35,1.)*uOutline.a*m*(1.-r.a);
     float lick = .6+.75*fbm(vUv*vec2(20.,13.)+vec2(uSeed, uTime*2.2));
-    r.rgb += uGlow.rgb*uGlow.a*g*lick*(1.-r.a*.9)*1.5;
+    r.rgb += uGlow.rgb*uGlow.a*g*lick*(1.-r.a*.972)*1.6;
   }
   if (uDissolve>0.) {
     float n = fbm(vUv*vec2(30.,30.)+uSeed)*.75 + (1.-vUv.y)*.35;
@@ -159,11 +160,12 @@ in vec2 vUv; out vec4 o;
 uniform sampler2D uA; uniform float uUse, uFlip, uAlpha, uFeet, uTall; uniform vec2 uTexel;
 void main(){
   // 0 at the feet, 1 at the top of the head, however the shadow lies
-  float up = 1.-vUv.y, lod = mix(2.6, 5.4, up), s = 0.;
+  float up = 1.-vUv.y, lod = mix(1.5, 5.4, pow(up,.6)), s = 0.;
   vec2 uv = vec2(vUv.x, uFeet-up*uTall*1.08), px = uTexel/uUse*exp2(lod)*.55;
   for(int i=0;i<5;i++){ vec2 q = uv + (i==0?vec2(0.):vec2(i<3?-1.:1., (i&1)==1?-1.:1.))*px;
     q = vec2(uFlip<0. ? 1.-q.x : q.x, 1.-q.y)*uUse; if (q.x>0.&&q.x<uUse&&q.y>0.) s += textureLod(uA,q,lod).a; }
-  o = vec4(0.,0.,0., s*.2*uAlpha*mix(1.,.12,up*up));
+  // thin legs still throw a dark line: hold the shadow together where it meets the feet
+  o = vec4(0.,0.,0., min(1.,s*.2*(1.+.9*exp(-up*7.)))*uAlpha*mix(1.,.12,up*up));
 }`;
 /** The dark where something touches the ground, under each foot rather than under the whole body. */
 export const CONTACT_FS = `#version 300 es
@@ -237,7 +239,7 @@ void main(){
 export const BACKDROP_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uTex, uMap, uDrift; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft;
+uniform sampler2D uTex, uMap, uDrift; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft, uRise;
 uniform vec3 uMist, uSun; uniform vec2 uSunAt; uniform float uShafts, uWind;
 uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // where each light stands on the ground, 0..1, and its reach
 ${NOISE}
@@ -252,9 +254,9 @@ void main(){
   // nearer ground slides past faster than the horizon does
   float near = smoothstep(uHorizon, 1., vUv.y);
   vec2 p = (vUv-.5)/mix(1., uCam.z, .35+.6*near) + uCam.xy*mix(.18,.8,near);
-  p *= .93;
+  p *= .93-2.*max(0.,uRise-.03);
   if (aspect>tex) p.y *= tex/aspect; else p.x *= aspect/tex;
-  vec2 q = p+.5;
+  vec2 q = p+vec2(.5,.5+uRise);
   vec3 map = texture(uMap, q).rgb; vec4 drift = texture(uDrift, vec2(vUv.x, 1.-vUv.y));
   // a breath of wind through grass and leaves
   float gust = drift.r, dry = 1.-map.b;
