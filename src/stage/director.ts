@@ -322,7 +322,7 @@ export class Director {
         const x = t.cx - dir * t.height * 0.1, y = t.midY - t.height * 0.02, pan = this.pan(t);
         const blocked = e.absorbed > 0 && e.amount < e.absorbed;
         // the stop
-        t.flash = [1, 0.97, 0.88, 0.62];
+        t.flash = [1, 0.95, 0.84, 0.42];
         from.flash = [1, 0.96, 0.85, 0.22];
         t.hitFrom(dir, blocked ? power * 0.4 : power);
         if (t.mood !== 'staggered' && t.mood !== 'charging' && !blocked) { const at = t.anim('death').at; void t.run([{ to: at + 1, ms: 45 }, { to: at + 1, ms: 150 }, { to: t.anim('idle').at, ms: 170 }]); }
@@ -337,11 +337,11 @@ export class Director {
         else if (st.mark === 'feather') { fx.feathers(x, y, [0.1, 0.1, 0.16], 7); fx.slash(x, y, dir, C.violet, power * 0.9, (Math.random() - 0.5) * 1.6); }
         else if (st.mark === 'drain') { fx.jaws(x, y, C.blood, power); this.siphon(t, from); }
         if (!blocked) fx.impact(x, y, dir, e.crit ? C.white : st.color, power);
-        if (e.amount > 0 && st.mark !== 'web' && st.mark !== 'curse') fx.blood(x, y, dir, Math.round(5 + power * 6));
+        if (e.amount > 0 && st.mark !== 'web' && st.mark !== 'curse') { fx.blood(x, y, dir, Math.round(5 + power * 6)); if (power > 1) fx.stain(t.x + dir * t.height * 0.16, t.y); }
         sfx.hit(pan, Math.min(1.25, power * (blocked ? 0.5 : 0.85)));
         if (e.crit) { sfx.crit(pan); s.punch(1); s.flashScreen([1, 0.95, 0.8], 0.22); }
         if (heavy || e.crit) fx.ringOut(x, y, st.color, power);
-        if (heavy) { sfx.heavy(pan); s.punch(0.9); fx.debris(t.x, t.y, s.look.dark.map((v) => v * 3 + 0.12) as unknown as RGB, 12); fx.dust(t.x, t.y, 0, 9); }
+        if (heavy) { sfx.heavy(pan); s.punch(0.9); fx.crack(t.x, t.y, 0.8); fx.debris(t.x, t.y, s.look.dark.map((v) => v * 3 + 0.12) as unknown as RGB, 12); fx.dust(t.x, t.y, 0, 9); }
         if (e.health <= 0) { s.punch(1.1); s.slowmo(0.3, 380); }
         s.shake(0.2 + power * (heavy || e.crit ? 0.55 : 0.24));
         s.freeze(blocked ? 40 : 34 + power * 34 + (e.crit || heavy ? 60 : 0));
@@ -430,7 +430,7 @@ export class Director {
       if (soul) void this.spiritCharges(soul, s.w * 1.05, cy + 5, 520);
       void f.clip(st.clip, [[Math.max(3, a.hit), 40]]);
       sfx.heavy(this.pan(f));
-      fx.shock(f.x, f.y, color, 1.2); fx.debris(f.x, f.y, s.look.dark.map((v) => v * 3 + 0.14) as unknown as RGB, 22); fx.dust(f.x, f.y, 1, 9); fx.dust(f.x, f.y, -1, 9);
+      fx.shock(f.x, f.y, color, 1.2); fx.crack(f.x, f.y, 1.25); fx.debris(f.x, f.y, s.look.dark.map((v) => v * 3 + 0.14) as unknown as RGB, 22); fx.dust(f.x, f.y, 1, 9); fx.dust(f.x, f.y, -1, 9);
       s.shake(0.8); s.punch(0.7); s.freeze(80);
     } else {
       f.leanTo = dir * 0.1;
@@ -478,7 +478,7 @@ export class Director {
       s.ghosts.delete(soul); s.dimTo = 0; f.flash = [...(soul.spirit as RGB), 0.8]; fx.shock(f.x, f.y, soul.spirit as RGB, 0.7); s.shake(0.35);
     }
     if (!human) f.squashV -= 2.4;
-    if (icon === 'roar') { fx.shock(f.x, f.midY, color, 0.8); }
+    if (icon === 'roar') { fx.shock(f.x, f.midY, color, 0.8, true); }
     for (const t of targets) if (t !== f) this.beam(f, t, color);
     if (targets.some((t) => t !== f)) await s.wait(140);
     const kinds = new Set(results.map((r) => r.t));
@@ -621,7 +621,7 @@ export class Director {
         v.setStatus(e.unit, 'staggered', true, state);
         f.tremble = 0; f.leanTo = 0; f.glowTo = [...C.white, 0];
         f.setMood('staggered');
-        fx.shock(f.x, f.midY, C.gold, 0.8); fx.debris(f.x, f.y, [0.85, 0.75, 0.5], 14, 0.8);
+        fx.shock(f.x, f.midY, C.gold, 0.8, true); fx.debris(f.x, f.y, [0.85, 0.75, 0.5], 14, 0.8);
         fx.p.add({ x: f.x, y: f.midY, size: fx.u * 8, grow: fx.u * 34, kind: K.burst, life: 0.26, color: C.fire, alpha: 0.5 });
         sfx.stagger(this.pan(f)); s.shake(0.6); s.punch(0.7); s.freeze(110);
         this.pop(f, e.cancelled ? 'BROKEN' : 'STAGGERED', 'stagger', 1.05, 0.3);
@@ -649,7 +649,7 @@ export class Director {
         fx.gather(f.x, f.midY, C.fire, 0.7, 26, 50);
         if (f.sheet.anims.cast) void f.clip('cast', [[1, 200], [2, 250], [3, 300], [3, 700], [5, 200]]).then(() => f.rest());
         await s.wait(780);
-        fx.shock(f.x, f.midY, C.fire, 1.6); s.shake(1); s.punch(1);
+        fx.shock(f.x, f.midY, C.fire, 1.6, true); fx.fire(f.x, f.y, f.height, 20); fx.crack(f.x, f.y, 1.2); s.shake(1); s.punch(1);
         await s.wait(900);
         s.desatTo = 0; f.glowTo = [...C.fire, 0.28]; s.unfocus();
         break;

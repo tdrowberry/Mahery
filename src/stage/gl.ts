@@ -16,21 +16,35 @@ export function program(gl: WebGL2RenderingContext, vs: string, fs: string): Pro
   if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`Program: ${gl.getProgramInfoLog(p)}`);
   const u: Uniforms = {};
   const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) as number;
-  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i)!; u[a.name] = gl.getUniformLocation(p, a.name)!; }
+  for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i)!; u[a.name.replace('[0]', '')] = gl.getUniformLocation(p, a.name)!; }
   return { p, u };
 }
 
 export interface Target { fb: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number }
 
-export function target(gl: WebGL2RenderingContext, w: number, h: number): Target {
+const wide = new WeakMap<WebGL2RenderingContext, boolean>();
+/** Whether pictures can hold light brighter than white here. Nearly everything can; the rest gets by without. */
+export function canHoldLight(gl: WebGL2RenderingContext) {
+  if (!wide.has(gl)) wide.set(gl, !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')));
+  return wide.get(gl)!;
+}
+
+export function target(gl: WebGL2RenderingContext, w: number, h: number, { light = false, mips = false } = {}): Target {
   const tex = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  if (light && canHoldLight(gl)) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   const fb = gl.createFramebuffer()!;
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
   return { fb, tex, w, h };
+}
+/** Copy one picture onto another of the same size. */
+export function copyTarget(gl: WebGL2RenderingContext, from: Target, to: Target) {
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, to.fb);
+  gl.blitFramebuffer(0, 0, from.w, from.h, 0, 0, to.w, to.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
 }
 export function dropTarget(gl: WebGL2RenderingContext, t: Target | null) {
   if (t) { gl.deleteFramebuffer(t.fb); gl.deleteTexture(t.tex); }

@@ -162,6 +162,15 @@ const tools = {
     await fetch(`http://localhost:5199/${name}.jpg`, { method: 'POST', body: await new Promise<Blob | null>((r) => sheet.toBlob(r, 'image/jpeg', 0.88)) });
     return n;
   },
+  /** One picture off the stage at full size, or a piece of it. */
+  async __still(name: string, crop = [0, 0, 1, 1], w = 1600) {
+    const s = (window as unknown as { __stage: Rec }).__stage, c = s.canvas, sheet = document.createElement('canvas');
+    sheet.width = w; sheet.height = Math.round((w * c.height * crop[3]) / (c.width * crop[2]));
+    s.frame(performance.now(), 1);
+    sheet.getContext('2d')!.drawImage(c, c.width * crop[0], c.height * crop[1], c.width * crop[2], c.height * crop[3], 0, 0, w, sheet.height);
+    await fetch(`http://localhost:5199/${name}.jpg`, { method: 'POST', body: await new Promise<Blob | null>((r) => sheet.toBlob(r, 'image/jpeg', 0.92)) });
+    return [c.width, c.height];
+  },
   /** play any story scene: __scene('ch3.afterBoss', 'elk', 4) starts on its fifth line */
   __scene(id: string, animalId: AnimalId = 'bear', index = 0) {
     const save = createNewSave(animalId), lines = id === 'prologue.wake' ? PROLOGUE_WAKE : getScene(id, getAnimal(animalId));

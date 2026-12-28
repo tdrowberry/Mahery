@@ -1,27 +1,38 @@
-// GLSL for the battle stage. Everything is premultiplied alpha.
+// GLSL for the battle stage. Everything is premultiplied alpha, and the picture is built in open-
+// ended light: 1 is a white wall in the sun, and fire, sparks and blows go far above it. The last
+// pass (POST) brings it back to what a screen can show.
 
-const NOISE = `
+export const NOISE = `
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float vnoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y); }
 float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+17.1; a*=.5; } return s; }
 `;
 
+/** How many passing lights (a hit, a flame, a spell) can fall on the picture at once. */
+export const LIGHTS = 6;
+
 /** A fighter's key pose, bent part of the way towards the next one, with weight and breath on top. */
 export const BODY_VS = `#version 300 es
 layout(location=0) in vec2 aRest;
 layout(location=1) in vec2 aBend;
-uniform float uT, uH, uBreath, uLean, uSquash, uSway;
+layout(location=2) in vec2 aBend2;
+uniform float uT, uT2, uH, uBreath, uLean, uWhip, uSquash, uSway, uTime, uLoose;
 uniform vec2 uAnchor, uAtlas, uPose, uLocal; // uLocal: canvas size, feet height as a fraction
 out vec2 vUv; out vec2 vIn;
 void main(){
   vec2 rest = aRest*.125; // stored in eighths of a pixel
-  vec2 p = rest + aBend*.125*uT;
+  vec2 p = rest + aBend*.125*uT + aBend2*.125*uT2;
   float h = clamp(-p.y/uH, 0., 1.4);
   float chest = smoothstep(.25,.7,h)*smoothstep(1.15,.7,h);
   p.x *= 1. + uBreath*.018*chest;
   p.y -= uBreath*uH*.008*smoothstep(.2,.8,h);
-  p.x += (uLean + uSway*(.6+.4*h))*pow(h,1.35)*uH;
+  // the head and shoulders follow the hips a moment late
+  float lean = mix(uLean, uWhip, smoothstep(.45,1.05,h));
+  p.x += (lean + uSway*(.6+.4*h))*pow(h,1.35)*uH;
+  // hair, feathers and tails are never quite still
+  float loose = smoothstep(.1,.42,abs(rest.x)/uH)*smoothstep(.12,.6,h)*uLoose;
+  p += vec2(sin(uTime*2.3+rest.y*.021+rest.x*.012), cos(uTime*1.9+rest.x*.024))*loose*uH*vec2(.0075,.0045);
   p.y *= uSquash;
   p.x /= sqrt(uSquash);
   vIn = rest + uAnchor;
@@ -39,6 +50,17 @@ void main(){
   o = texture(uTex, vUv);
 }`;
 
+/** The two bent poses as one body. Where they agree they melt together; where they do not, one
+ * takes over from the other quickly, so an arm in two places is never seen twice. */
+export const MIX_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o; uniform sampler2D uA, uB; uniform float uMix, uUse;
+void main(){
+  vec2 q=vUv*uUse; vec4 a=texture(uA,q), b=texture(uB,q);
+  float d=length(a-b), w=mix(.5,.09,smoothstep(.1,.55,d));
+  o=mix(a,b,smoothstep(.5-w,.5+w,uMix));
+}`;
+
 /** A textured quad in stage units. */
 export const QUAD_VS = `#version 300 es
 layout(location=0) in vec2 aPos; // 0..1
@@ -46,10 +68,11 @@ uniform vec4 uRect;   // x, y, w, h in stage units (y down)
 uniform vec4 uView;   // camera x, y, zoom, unused
 uniform vec2 uStage;  // stage size
 uniform vec2 uSkew;   // x shift per unit of height, for cast shadows
-out vec2 vUv;
+out vec2 vUv; out vec2 vAt;
 void main(){
   vUv = aPos;
   vec2 p = uRect.xy + aPos*uRect.zw;
+  vAt = p;
   p.x += (1.-aPos.y)*uSkew.x;
   p = (p - uView.xy)*uView.z + uStage*.5;
   gl_Position = vec4(p.x/uStage.x*2.-1., 1.-p.y/uStage.y*2., 0., 1.);
@@ -57,70 +80,127 @@ void main(){
 
 export const FIGHTER_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o;
-uniform sampler2D uA, uB;
-uniform float uMix, uUse, uFlip, uAlpha, uDissolve, uSeed, uFeet, uLit, uTime;
-uniform vec2 uTexel;
-uniform vec3 uAmbient, uRim, uRimB; uniform vec2 uRimDir;
+in vec2 vUv; in vec2 vAt; out vec4 o;
+uniform sampler2D uA;
+uniform float uUse, uFlip, uAlpha, uDissolve, uSeed, uFeet, uLit, uTime, uTall, uSheen, uGrain; // uGrain: 1 when a person stands 640 dots tall
+uniform vec2 uTexel, uVel;
+uniform vec3 uAmbient, uRim, uRimB, uKey, uKeyAt, uBounce; uniform vec2 uRimDir;
 uniform vec4 uFlash, uOutline, uGlow, uTint;
+uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // x, y, height off the picture, reach
 ${NOISE}
-vec4 tap(vec2 uv){
+vec4 tap(vec2 uv, float lod){
   vec2 q = vec2(uFlip<0. ? 1.-uv.x : uv.x, 1.-uv.y)*uUse;
   if (q.x<0.||q.y<0.||q.x>uUse||q.y>uUse) return vec4(0.);
-  return mix(texture(uA,q), texture(uB,q), uMix);
+  return textureLod(uA,q,lod);
 }
+float bulge(vec2 uv, float lod){ vec4 t=tap(uv,lod); return t.a*.8+dot(t.rgb,vec3(.3,.59,.11))*.75; }
 void main(){
-  vec4 c = tap(vUv);
   vec2 px = uTexel/uUse;
+  vec4 c = tap(vUv,0.);
+  float speed = length(uVel);
+  if (speed>.004) { c=vec4(0.); float s=0.; float j=hash(gl_FragCoord.xy)-.5; for(int i=0;i<10;i++){ float t=(float(i)+.5+j*.8)/10., w=.35+t; c+=tap(vUv+uVel*(t-.72),0.)*w; s+=w; } c/=s; }
   float a = c.a;
-  vec3 col = a>.002 ? c.rgb/a : vec3(0.);
-  // painterly lighting: a cool or warm edge on the side facing the light, a softer one opposite
-  float edge = clamp(a - tap(vUv + uRimDir*px*5.).a, 0., 1.);
-  float edge2 = clamp(a - tap(vUv - uRimDir*px*4.).a, 0., 1.);
-  float top = smoothstep(uFeet, .15, vUv.y);
-  float lum = dot(col, vec3(.3,.59,.11));
-  col = mix(col, uTint.rgb*lum*(1.15+lum*.6), uTint.a);
-  col *= uAmbient*mix(.72, 1.06, top);
-  col += uRim*edge*(.45+.55*top) + uRimB*edge2*.5;
+  vec3 col = vec3(0.);
+  if (a>.002) {
+    col = c.rgb/a;
+    // crisp ink: the drawing against a slightly soft copy of itself
+    if (speed<=.004) { vec4 s=tap(vUv,1.7); if (s.a>.5) col=max(col+(col-s.rgb/s.a)*.32, col*.5); }
+    float lum = dot(col, vec3(.3,.59,.11));
+    col = mix(col, uTint.rgb*lum*(1.15+lum*.6), uTint.a);
+    // the shape of the body, guessed from the drawing: broad masses first, then muscle and fur
+    vec2 e5=px*30.*uGrain, e3=px*7.*uGrain; float z=log2(max(uGrain,.12)), l5=4.6+z, l3=max(0.,2.5+z);
+    vec2 g = vec2(bulge(vUv-vec2(e5.x,0.),l5)-bulge(vUv+vec2(e5.x,0.),l5), bulge(vUv+vec2(0.,e5.y),l5)-bulge(vUv-vec2(0.,e5.y),l5))*1.25
+           + vec2(bulge(vUv-vec2(e3.x,0.),l3)-bulge(vUv+vec2(e3.x,0.),l3), bulge(vUv+vec2(0.,e3.y),l3)-bulge(vUv-vec2(0.,e3.y),l3))*1.1;
+    vec3 N = normalize(vec3(g, .55)); // x right, y up, z towards us
+    float up = clamp((uFeet-vUv.y)/uTall, 0., 1.2), top = smoothstep(0.,.85,up);
+    float key = clamp(dot(N,uKeyAt)*.68+.32, 0., 1.); key = key*key*(3.-2.*key);
+    vec3 lit = uAmbient*(mix(.52,.74,top)+.14*N.y) + uKey*key*mix(.8,1.06,top) + uBounce*(1.-top)*clamp(.35-N.y*.65,0.,1.);
+    lit *= mix(.5,1.,smoothstep(-.01,.13,up));        // the ground takes the light from the feet
+    float shine = pow(clamp(dot(reflect(-uKeyAt,N),vec3(0.,0.,1.)),0.,1.),14.);
+    vec3 base = col;
+    col = base*lit + uKey*shine*uSheen*(.25+base);
+    float edge = clamp(a - tap(vUv + uRimDir*px*6.,.6).a, 0., 1.), edge2 = clamp(a - tap(vUv - uRimDir*px*5.,.6).a, 0., 1.);
+    col += uRim*edge*(.5+.75*top)*(.45+base*.9) + uRimB*edge2*.55*(.5+base);
+    for (int i=0;i<uLn;i++) {
+      vec3 d = vec3(uL[i].x-vAt.x, vAt.y-uL[i].y, uL[i].z); float r=length(d)/uL[i].w;
+      if (r<1.) { float f=(1.-r*r); f*=f; float q=clamp(dot(N,normalize(d))*.8+.2,0.,1.);
+        vec2 n2=normalize(d.xy+1e-3); float back=clamp(a-tap(vUv+vec2(n2.x,-n2.y)*px*6.,.6).a,0.,1.);
+        col += uLc[i]*f*(base*q*1.15 + back*.55); }
+    }
+  }
+  float pk = max(col.r,max(col.g,col.b)); if (pk>.8) col *= (.8+.42*(1.-exp(-(pk-.8)/.55)))/pk; // bright skin and white feathers keep their drawing
   col *= uLit;
   col = mix(col, uFlash.rgb, uFlash.a);
   vec4 r = vec4(col*a, a);
   // outline and aura, drawn outside the body
   if (uOutline.a>.001 || uGlow.a>.001) {
     float m=0., g=0.;
-    for(int i=0;i<12;i++){ float t=float(i)*.5236; vec2 d=vec2(cos(t),sin(t));
-      m=max(m, tap(vUv+d*px*3.2).a); g+=tap(vUv+d*px*9.).a+tap(vUv+d*px*18.).a*.7; }
-    g/=20.4;
-    r += vec4(uOutline.rgb,1.)*uOutline.a*m*(1.-r.a);
-    float lick = .65+.55*fbm(vUv*vec2(22.,16.)+vec2(uSeed, uTime*2.2));
-    r.rgb += uGlow.rgb*uGlow.a*g*lick*(1.-r.a*.72);
+    for(int i=0;i<10;i++){ float t=float(i)*.6283; m=max(m, tap(vUv+vec2(cos(t),sin(t))*px*3.4,0.).a); }
+    g = tap(vUv,3.).a*.35 + tap(vUv,4.).a*.4 + tap(vUv,5.2).a*.4;
+    r += vec4(uOutline.rgb*1.35,1.)*uOutline.a*m*(1.-r.a);
+    float lick = .6+.75*fbm(vUv*vec2(20.,13.)+vec2(uSeed, uTime*2.2));
+    r.rgb += uGlow.rgb*uGlow.a*g*lick*(1.-r.a*.9)*1.5;
   }
   if (uDissolve>0.) {
-    float n = fbm(vUv*vec2(26.,26.)+uSeed)*.75 + (1.-vUv.y)*.35;
+    float n = fbm(vUv*vec2(30.,30.)+uSeed)*.75 + (1.-vUv.y)*.35;
     float k = uDissolve*1.25;
     float keep = smoothstep(k-.02, k+.02, n);
-    float ember = smoothstep(k+.12, k, n)*keep;
+    float ember = smoothstep(k+.1, k, n)*keep;
     r *= keep;
-    r.rgb += vec3(1.,.45,.12)*ember*r.a*1.6;
+    r.rgb += vec3(3.4,1.15,.22)*ember*r.a;
   }
   o = r*uAlpha;
 }`;
 
+/** A body's own outline laid on the ground: sharp at the feet, soft where it reaches away. */
 export const SHADOW_FS = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uA, uB; uniform float uMix, uUse, uFlip, uAlpha, uFeet; uniform vec2 uTexel;
-float tap(vec2 uv){
-  uv.y = 1.-(1.-uv.y)*uFeet - (1.-uFeet);
-  vec2 q = vec2(uFlip<0. ? 1.-uv.x : uv.x, 1.-uv.y)*uUse;
-  return mix(texture(uA,q).a, texture(uB,q).a, uMix);
-}
+uniform sampler2D uA; uniform float uUse, uFlip, uAlpha, uFeet, uTall; uniform vec2 uTexel;
 void main(){
-  float s=0.; float blur = mix(26., 5., vUv.y);
-  vec2 px=uTexel/uUse*blur;
-  for(int i=0;i<9;i++){ float t=float(i)*2.4; float d=sqrt(float(i)/9.); s+=tap(vUv+vec2(cos(t),sin(t))*d*px); }
-  float a = s/9.*uAlpha*mix(.25,1.,vUv.y);
-  o = vec4(0.,0.,0.,a);
+  // 0 at the feet, 1 at the top of the head, however the shadow lies
+  float up = 1.-vUv.y, lod = mix(2.6, 5.4, up), s = 0.;
+  vec2 uv = vec2(vUv.x, uFeet-up*uTall*1.08), px = uTexel/uUse*exp2(lod)*.55;
+  for(int i=0;i<5;i++){ vec2 q = uv + (i==0?vec2(0.):vec2(i<3?-1.:1., (i&1)==1?-1.:1.))*px;
+    q = vec2(uFlip<0. ? 1.-q.x : q.x, 1.-q.y)*uUse; if (q.x>0.&&q.x<uUse&&q.y>0.) s += textureLod(uA,q,lod).a; }
+  o = vec4(0.,0.,0., s*.2*uAlpha*mix(1.,.12,up*up));
+}`;
+/** The dark where something touches the ground, under each foot rather than under the whole body. */
+export const CONTACT_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o;
+uniform sampler2D uA; uniform float uUse, uFlip, uAlpha, uFeet, uTall;
+void main(){
+  float y = vUv.y*2.-1., s=0.;
+  for(int i=0;i<3;i++){ vec2 q=vec2(uFlip<0.?1.-vUv.x:vUv.x, 1.-uFeet+uTall*(.012+.022*float(i)))*uUse; s+=textureLod(uA,q,3.4+float(i)*.6).a; }
+  o = vec4(0.,0.,0., clamp(s*.42,0.,1.)*exp(-y*y*5.)*uAlpha);
+}`;
+
+/** Grass growing up in front of someone's feet: the picture behind them, laid back over them blade by blade. */
+export const TUFT_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; in vec2 vAt; out vec4 o;
+uniform sampler2D uGround; uniform vec2 uSize; uniform float uTall, uFoot, uAlpha, uTime, uSeed;
+${NOISE}
+void main(){
+  vec2 p=vec2(vAt.x, uFoot-vAt.y)/uTall; // in body heights, up from the foot line
+  float a=0., lit=1.;
+  for(int row=0;row<4;row++){
+    float R=float(row), n=mix(92.,64.,R/3.), X=p.x+R*.371;
+    for(int k=-3;k<=3;k++){
+      float id=floor(X*n)+float(k), r=hash(vec2(id,R+uSeed)), r2=hash(vec2(id+7.3,R+3.7)), r3=hash(vec2(id+1.9,R+9.1));
+      float clump=smoothstep(.36,.72,vnoise(vec2(id/n*9.+R*3.1,uSeed+R)));
+      float root=.004-.05*r3, h=(.02+.06*r2*r2)*(.4+.75*clump), y=(p.y-root)/h;
+      if(y<0.||y>1.) continue;
+      float bend=((r-.5)*.05+.005*sin(uTime*1.6+id*.35))*y*y, w=(.0034+.0036*r)*(1.-y*y*.9);
+      float s=smoothstep(w,w*.3,abs(X-(id+.5)/n-(r3-.5)*.012-bend))*smoothstep(0.,.45,y)*clump;
+      if(s>a){ a=s; lit=.62+.62*y+.34*(r-.5); }
+    }
+  }
+  a*=smoothstep(1.,.5,abs(vUv.x*2.-1.))*uAlpha;
+  vec3 c=texture(uGround, gl_FragCoord.xy/uSize-vec2(0.,.01)).rgb; float hi=max(c.r,max(c.g,c.b));
+  a*=smoothstep(.16,.34,(hi-min(c.r,min(c.g,c.b)))/max(hi,.01)); // nothing grows on water or bare stone
+  o=vec4(c*lit*a,a);
 }`;
 
 export const BLOB_FS = `#version 300 es
@@ -133,77 +213,109 @@ export const RING_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o; uniform vec4 uColor; uniform float uTime;
 void main(){ vec2 p=vUv*2.-1.; float d=length(p); float an=atan(p.y,p.x);
-  float ring=smoothstep(.06,.0,abs(d-.82)) + .5*smoothstep(.03,.0,abs(d-.64))*step(.0,sin(an*8.+uTime*1.6));
-  float fill=smoothstep(.95,.2,d)*.22;
-  float a=(ring+fill)*uColor.a; o=vec4(uColor.rgb*a, a*.35); }`;
+  float w=fwidth(d);
+  float ring=smoothstep(.022+w,.0,abs(d-.84)), halo=exp(-abs(d-.84)*13.)*.5;
+  float marks=smoothstep(.02+w,.0,abs(d-.68))*smoothstep(.1,.3,sin(an*12.+uTime*1.1));
+  float sweep=.7+.5*pow(.5+.5*sin(an-uTime*1.7),4.);
+  float fill=smoothstep(.98,.1,d)*.16;
+  float a=(ring*1.25*sweep+halo+marks*.5+fill)*uColor.a*smoothstep(1.,.95,d); o=vec4(uColor.rgb*a*1.25, a*.3); }`;
 
 export const BACKDROP_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uTex; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush;
+uniform sampler2D uTex, uMap; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft;
 uniform vec3 uMist, uSun; uniform vec2 uSunAt; uniform float uShafts, uWind;
+uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // where each light stands on the ground, 0..1, and its reach
 ${NOISE}
+vec3 paint(vec2 q, float blur){
+  if (blur<.02) return texture(uTex,q).rgb;
+  vec3 s=vec3(0.); float r=blur*.0042, lod=clamp(blur*1.7,0.,3.);
+  for(int i=0;i<8;i++){ float t=float(i)*2.3999, d=sqrt((float(i)+.5)/8.); s+=textureLod(uTex,q+vec2(cos(t)*.546,sin(t))*d*r,lod).rgb; }
+  return s/8.;
+}
 void main(){
-  float aspect = uStage.x/uStage.y, tex = 1600./873.;
+  float aspect = uStage.x/uStage.y, tex = 1.8325;
   // nearer ground slides past faster than the horizon does
   float near = smoothstep(uHorizon, 1., vUv.y);
   vec2 p = (vUv-.5)/mix(1., uCam.z, .35+.6*near) + uCam.xy*mix(.18,.8,near);
   p *= .93;
   if (aspect>tex) p.y *= tex/aspect; else p.x *= aspect/tex;
-  // a breath of wind through grass and leaves
   vec2 q = p+.5;
-  float gust = fbm(vec2(q.x*5.-uTime*.5, q.y*4.));
-  q.x += (gust-.5)*uWind*.0055*near;
-  q.y += sin(q.x*46.+uTime*1.7)*uWind*.0007*near;
-  vec3 c = texture(uTex, clamp(q,.002,.998)).rgb;
+  vec3 map = texture(uMap, q).rgb;
+  // a breath of wind through grass and leaves
+  float gust = fbm(vec2(q.x*5.-uTime*.5, q.y*4.)), dry = 1.-map.b;
+  q.x += (gust-.5)*uWind*.0036*near*dry + sin(q.y*190.+q.x*60.+uTime*2.1)*uWind*.00022*near*dry;
+  q.y += sin(q.x*46.+uTime*1.7)*uWind*.0005*near*dry;
+  // water runs towards us and bends what it shows
+  float flow = 0.;
+  if (map.b>.02) { vec2 w=vec2(q.x*62., q.y*150.); flow=fbm(w+vec2(uTime*.35,-uTime*1.15))-.5; q += vec2(flow*.0045, flow*.006)*map.b; }
+  q = clamp(q,.002,.998);
+  // the eye is on the ground the fighters share; what lies behind it goes soft as we move in
+  float far = smoothstep(uHorizon+.34, uHorizon-.02, vUv.y), under = smoothstep(.86,1.05,vUv.y);
+  float blur = far*uSoft*(.55+max(0.,uCam.z-1.)*7.) + under*uSoft*1.3;
+  vec3 c = paint(q, blur);
+  // clouds: the sky slides under itself, one copy fading out as the next fades in
+  if (map.r>.01) { float T=uTime*.021, a=fract(T), b=fract(T+.5); vec2 d=vec2(.055,.004)*map.r;
+    vec3 s=mix(paint(clamp(q-d*(a-.5),.002,.998),blur), paint(clamp(q-d*(b-.5),.002,.998),blur), abs(a-.5)*2.); c=mix(c,s,smoothstep(0.,.3,map.r)); }
+  vec3 raw = c;
   // quiet the ground the fighters stand on, so they carry the picture
   float field = smoothstep(uHorizon-.05, uHorizon+.25, vUv.y);
   float l = dot(c, vec3(.3,.59,.11));
-  c = mix(c, mix(vec3(l), c, .72)*.62, field*uDim);
+  vec3 calm = textureLod(uTex, q, 4.5).rgb;
+  c = mix(c, mix(calm, c, .7), field*.6);
+  c = mix(c, mix(vec3(l), c, .84)*.66, field*uDim);
+  c *= .86+.26*fbm(vec2(vUv.x*2.1*aspect-uTime*.035, vUv.y*3.2))*mix(1.,near,.6);   // cloud shadow crossing
+  if (map.b>.02) { float s=vnoise(vec2(q.x*300.+uTime*1.3, q.y*980.-uTime*3.6))*vnoise(vec2(q.x*170.-uTime*1.9, q.y*620.+uTime*.7));
+    c *= 1.+flow*.6*map.b; float g=smoothstep(.36,.86,s); c += (uSun*.7+.2)*g*g*smoothstep(.12,.5,l)*map.b*smoothstep(.0,.35,near)*1.7; }
   float stand = exp(-pow((vUv.y-.76)*3.4,2.))*exp(-pow((vUv.x-.5)*1.7,2.));
-  c += uMist*stand*.10;
+  c += uMist*stand*.05;
   // mist lying along the far ground, drifting
   float m = fbm(vec2(vUv.x*3.2*aspect*.6 - uTime*.035, vUv.y*7.) + uCam.xy);
   float band = exp(-pow((vUv.y-uHorizon-.03)*8.,2.));
-  c = mix(c, uMist, clamp(band*m*1.05,0.,.72));
+  c = mix(c, uMist, clamp(band*m*.62,0.,.5));
   // light through the trees
   vec2 d = vUv-uSunAt; d.x*=aspect;
   float ang = atan(d.x, d.y+.12);
   float ray = fbm(vec2(ang*9., uTime*.06))*fbm(vec2(ang*23.+4., -uTime*.04));
-  c += uSun*ray*uShafts*smoothstep(1.15,.0,length(d))*1.5;
-  c += uSun*exp(-dot(d,d)*5.)*.16;
-  // hold the scenery back a little: the brightest things on the stage should be the fighters and the hits
+  c += uSun*ray*uShafts*smoothstep(1.15,.0,length(d))*1.2;
+  c += uSun*exp(-dot(d,d)*7.)*.22;
   float lum = dot(c, vec3(.3,.59,.11));
-  c = mix(vec3(lum), c, .92) * mix(.94, .74, smoothstep(.35,.95,lum));
-  o = vec4(c*(1.-uHush),1.);
+  c = mix(vec3(lum), c, .96) * mix(.95, .82, smoothstep(.4,1.,lum));
+  c *= 1.-uHush;
+  // passing lights fall on the ground around where they stand
+  for (int i=0;i<uLn;i++) { vec2 e=(vUv-uL[i].xy)*vec2(aspect,3.1)/uL[i].w; float f=max(0.,1.-dot(e,e)); c += (raw*1.5+.02)*uLc[i]*f*f*field*uL[i].z; }
+  o = vec4(c, map.g*smoothstep(.3,.8,l));   // alpha: how much bright sky shows here, for the sun's rays
 }`;
 
 /** Grass and undergrowth right in front of the lens, out of focus, and low mist. */
 export const FOREGROUND_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uBlades; uniform vec3 uMist, uDark;
+in vec2 vUv; out vec4 o; uniform vec2 uStage, uSunAt; uniform vec3 uCam; uniform float uTime, uBlades; uniform vec3 uMist, uDark, uSun;
 ${NOISE}
-float blades(vec2 p, float n, float seed, float tall){
-  float a=0.;
-  for(int k=-1;k<=1;k++){
+vec2 blades(vec2 p, float n, float seed, float tall, float soft){
+  float a=0., hi=0.;
+  for(int k=-2;k<=2;k++){
     float id=floor(p.x*n)+float(k), r=hash(vec2(id,seed)), r2=hash(vec2(id,seed+3.7));
     float x0=(id+.5+(r-.5)*.9)/n, h=tall*(.35+.9*r2);
     float y=clamp(p.y/h,0.,1.);
-    float bend=((r-.5)*.09+.016*sin(uTime*1.5+id*.9+p.x*5.))*y*y;
-    float w=(.0095+.008*r2)*(1.-y);
-    a=max(a, smoothstep(w, w*.25, abs(p.x-x0-bend))*step(p.y,h));
+    float bend=((r-.5)*.13+.02*sin(uTime*1.3+id*.9+p.x*5.)+.012*sin(uTime*2.9+id*2.1))*y*y;
+    float w=(.0085+.009*r2)*(1.-y*y), d=abs(p.x-x0-bend);
+    float s=smoothstep(w+soft, w*.3-soft*.4, d)*smoothstep(h+soft, h*.94, p.y);
+    if (s>a) { a=s; hi=y*smoothstep(0.,w,p.x-x0-bend); }
   }
-  return a;
+  return vec2(a,hi);
 }
 void main(){
   float aspect=uStage.x/uStage.y;
   vec2 p=vec2((vUv.x+uCam.x*1.5)*aspect, 1.-vUv.y + uCam.y*1.2);
-  float side = pow(abs(vUv.x-.5)*2., 2.2);
-  float g = max(blades(p, 13., 1., .05+.17*side), blades(p+vec2(.31,0.), 21., 7., .035+.11*side))*uBlades;
+  float side = pow(abs(vUv.x-.5)*2., 3.2);
+  vec2 g1 = blades(p, 9., 1., .02+.34*side, .017), g2 = blades(p+vec2(.31,0.), 15., 7., .015+.22*side, .011);
+  float g = max(g1.x*.8, g2.x*.72)*uBlades*smoothstep(.12,.5,side), hi = g1.x>g2.x?g1.y:g2.y;
   float m = fbm(vec2(vUv.x*2.4*aspect-uTime*.05, vUv.y*3.+uTime*.02));
-  float low = smoothstep(.72,1.,vUv.y)*m*.36;
+  float low = smoothstep(.74,1.,vUv.y)*m*.3;
   vec4 mist = vec4(uMist*low, low);
-  vec4 grass = vec4(uDark*g, g)*.94;
+  float sun = exp(-pow((vUv.x-uSunAt.x)*1.8,2.));
+  vec4 grass = vec4((uDark*(1.+2.2*hi)+uMist*.05+uSun*hi*.12*sun)*g, g)*.95;
   o = grass + mist*(1.-grass.a);
 }`;
 
@@ -213,78 +325,114 @@ layout(location=0) in vec2 aPos;
 layout(location=1) in vec4 iA; // x, y, size, stretch
 layout(location=2) in vec4 iB; // rotation, kind, life 0..1, seed
 layout(location=3) in vec4 iC; // colour, alpha
-uniform vec4 uView; uniform vec2 uStage;
+uniform vec4 uView; uniform vec2 uStage; uniform float uFlat;
 out vec2 vP; out vec4 vC; flat out float vKind; out float vLife; flat out float vSeed;
 void main(){
   vec2 q=(aPos*2.-1.); vP=q; vC=iC; vKind=iB.y; vLife=iB.z; vSeed=iB.w;
   q *= iA.z*vec2(iA.w,1.);
   float c=cos(iB.x), s=sin(iB.x);
-  vec2 p=iA.xy+vec2(q.x*c-q.y*s, q.x*s+q.y*c);
+  q = vec2(q.x*c-q.y*s, q.x*s+q.y*c);
+  q.y *= uFlat; // marks on the ground lie down
+  vec2 p=iA.xy+q;
   p=(p-uView.xy)*uView.z+uStage*.5;
   gl_Position=vec4(p.x/uStage.x*2.-1., 1.-p.y/uStage.y*2., 0.,1.);
 }`;
 export const PARTICLE_FS = `#version 300 es
 precision highp float;
 in vec2 vP; in vec4 vC; flat in float vKind; in float vLife; flat in float vSeed; out vec4 o;
-uniform float uAdd;
+uniform float uAdd; uniform vec3 uAir;
 ${NOISE}
 void main(){
-  float d=length(vP), a=0.; vec3 c=vC.rgb; int k=int(vKind+.5);
-  if(k==0){ a=pow(clamp(1.-d,0.,1.),2.2); }                                         // glow
-  else if(k==1){ a=pow(clamp(1.-abs(vP.y),0.,1.),2.5)*pow(clamp(1.-abs(vP.x),0.,1.),.8); c=mix(c,vec3(1.),a*.6); } // spark
-  else if(k==2){ float r=.86, w=mix(.16,.015,vLife); a=smoothstep(w,0.,abs(d-r)); a*=.7+.6*vnoise(vec2(atan(vP.y,vP.x)*4.,vSeed)); } // ring
+  float d=length(vP), a=0., hot=1.; vec3 c=vC.rgb; int k=int(vKind+.5);
+  if(k==0){ a=pow(clamp(1.-d,0.,1.),2.4); hot=1.+pow(clamp(1.-d*2.6,0.,1.),2.)*3.; }                                         // glow
+  else if(k==1){ float w=1.-abs(vP.x); float core=pow(clamp(1.-abs(vP.y)/max(.05,w),0.,1.),2.); a=core*smoothstep(0.,.5,w); c=mix(c,vec3(1.),a*a*.55); hot=1.2+2.6*a; } // spark: a hot needle, thickest in the middle
+  else if(k==2){ float r=.86, w=mix(.16,.012,vLife); a=smoothstep(w,0.,abs(d-r)); a+=smoothstep(.0,r,d)*step(d,r)*.12; a*=.7+.6*vnoise(vec2(atan(vP.y,vP.x)*4.,vSeed)); hot=1.5; } // ring
   else if(k==3){ // slash: a thin crescent, swept open along its length and fading from the tail
     float r=length(vP), an=atan(vP.y,vP.x);
-    float body=smoothstep(.84,.79,r)*smoothstep(.70,.80,length(vP-vec2(0.,.15)));
+    float body=smoothstep(.84,.80,r)*smoothstep(.70,.81,length(vP-vec2(0.,.15)));
     float open=smoothstep(-1.,-.55,vP.x+mix(-1.7,1.5,smoothstep(0.,.32,vLife)));
     float tail=smoothstep(-.35,.35,vP.x-mix(-1.7,1.2,smoothstep(.3,1.,vLife)));
-    float streak=.55+.75*vnoise(vec2(r*46.,an*2.+vSeed));
-    a=body*open*tail*streak*1.35; c=mix(c,vec3(1.),smoothstep(.74,.82,r)*.6); }
+    float streak=.35+1.05*vnoise(vec2(r*58.,an*1.6+vSeed));
+    float lip=smoothstep(.75,.825,r);
+    a=body*open*tail*mix(streak,1.2,lip*.7)*1.3; c=mix(c,vec3(1.),lip*.7); hot=1.+1.3*lip*(1.-vLife); }
   else if(k==12){ // claw marks: three torn lines side by side
-    float s=0.;
-    for(int i=-1;i<=1;i++){ float f=float(i), y=vP.y-f*.36-.16*(1.-vP.x*vP.x)+.05*f*vP.x; float len=.92-.12*abs(f); float w=.105*pow(max(0.,1.-abs(vP.x)/len),.6)*(1.-.75*vLife); s=max(s, smoothstep(w,w*.25,abs(y))*step(.003,w)); }
+    float s=0., in_=0.;
+    for(int i=-1;i<=1;i++){ float f=float(i), y=vP.y-f*.36-.16*(1.-vP.x*vP.x)+.05*f*vP.x; float len=.92-.12*abs(f); float rag=.75+.5*vnoise(vec2(vP.x*9.+f*7.,vSeed)); float w=.115*rag*pow(max(0.,1.-abs(vP.x)/len),.6)*(1.-.75*vLife); s=max(s, smoothstep(w,w*.35,abs(y))*step(.003,w)); in_=max(in_, smoothstep(w*.5,0.,abs(y))*step(.003,w)); }
     float open=smoothstep(-1.,-.6,vP.x+mix(-1.7,1.6,smoothstep(0.,.2,vLife)));
-    a=s*open*smoothstep(1.,.45,vLife); c=mix(c,vec3(1.),.45*smoothstep(.35,.0,vLife)+.2); }
-  else if(k==4){ float n=fbm(vP*2.1+vSeed+vLife*.8); a=smoothstep(.95,.15,d+ (n-.5)*.9)*n*1.5; }              // smoke
-  else if(k==5){ a=step(abs(vP.x)+abs(vP.y)*1.7,.8); c*=.75+.5*step(0.,vP.y); }                                 // shard
-  else if(k==6){ float w=.42*(1.-vP.x*vP.x)*(1.-.35*vP.x); a=smoothstep(w,w*.7,abs(vP.y-.18*vP.x*vP.x)); c*=.7+.45*smoothstep(.0,.05,abs(vP.y-.18*vP.x*vP.x)); } // feather / leaf
-  else if(k==7){ float an=atan(vP.y,vP.x); float r=pow(abs(cos(an*3.+vSeed)),18.)+pow(abs(cos(an*2.+vSeed*2.)),34.); a=pow(clamp(1.-d,0.,1.),1.3)*(r*.9+pow(clamp(1.-d*2.1,0.,1.),1.2)*2.4); c=mix(c,vec3(1.),clamp(1.-d*2.,0.,1.)); } // star burst
+    a=s*open*smoothstep(1.,.45,vLife); c=mix(c,vec3(1.),in_*.75*smoothstep(.6,.0,vLife)+.1); hot=1.+1.5*in_*smoothstep(.7,.0,vLife); }
+  else if(k==4){ // smoke and dust: lit from above, with a rolling edge
+    vec2 w=vP*1.7+vSeed; float n=fbm(w+vec2(0.,vLife*.9)), n2=fbm(w+vec2(.0,.22)+vec2(0.,vLife*.9)); float body=smoothstep(1.,.2,d+(n-.5)*1.05);
+    a=body*(.45+n)*1.15; c*=clamp(.86+(n-n2)*3.4-vP.y*.34,.35,1.5); c=mix(c,c*uAir*1.5,.5); }
+  else if(k==5){ a=step(abs(vP.x)+abs(vP.y)*1.7,.8); c*=.6+.9*step(0.,vP.y*.6-vP.x*.4); }                                 // shard
+  else if(k==6){ float w=.42*(1.-vP.x*vP.x)*(1.-.35*vP.x), y=abs(vP.y-.18*vP.x*vP.x); a=smoothstep(w,w*.7,y); c*=(.62+.5*smoothstep(.0,.05,y))*(.8+.35*sin(vP.x*46.+y*30.)*smoothstep(.05,.2,y)); } // feather / leaf
+  else if(k==7){ float an=atan(vP.y,vP.x); float r=pow(abs(cos(an*3.+vSeed)),22.)+pow(abs(cos(an*2.+vSeed*2.)),40.); float core=pow(clamp(1.-d*2.1,0.,1.),1.2); a=pow(clamp(1.-d,0.,1.),1.3)*(r*.9+core*1.5); c=mix(c,vec3(1.),clamp(1.-d*2.4,0.,1.)); hot=1.+core*1.6; } // star burst
   else if(k==8){ float an=atan(vP.y,vP.x); float sag=.1*pow(abs(cos(an*5.)),1.5); float sp=smoothstep(.030,.004,abs(sin(an*5.+vSeed*.0))*d*.55); float q=fract((d+sag)*5.2)-.5; float rn=smoothstep(.10,.03,abs(q))*step(.12,d); a=max(sp,rn*.8)*smoothstep(1.,.88,d+sag)*(.55+.45*vnoise(vP*9.+vSeed)); } // web
-  else if(k==9){ a=pow(clamp(1.-abs(vP.y),0.,1.),3.); c=mix(c,vec3(1.),pow(clamp(1.-abs(vP.y)*2.4,0.,1.),2.)); a*=smoothstep(-1.,-.2,vP.x); }  // beam tail
-  else if(k==10){ float s=length(vP*vec2(1.,.8)+vec2(0.,.2*max(0.,-vP.y))); a=smoothstep(.7,.5,s); c+=smoothstep(.35,.0,length(vP-vec2(-.2,-.2)))*.5; }          // drop
-  else if(k==11){ float e=smoothstep(.98,.93,d)*smoothstep(.55,.97,d); float hx=smoothstep(.06,.0,abs(fract((vP.x*.866+vP.y*.5)*3.5)-.5))+smoothstep(.06,.0,abs(fract((vP.x*.866-vP.y*.5)*3.5)-.5)); a=e+.22*hx*smoothstep(1.,.8,d)+.06*step(d,.95); } // ward
+  else if(k==9){ a=pow(clamp(1.-abs(vP.y),0.,1.),3.); float core=pow(clamp(1.-abs(vP.y)*2.4,0.,1.),2.); c=mix(c,vec3(1.),core); hot=1.+core*3.; a*=smoothstep(-1.,-.2,vP.x); }  // beam tail
+  else if(k==10){ float s=length(vP*vec2(1.,.8)+vec2(0.,.2*max(0.,-vP.y))); a=smoothstep(.7,.55,s); c*=.7+.5*smoothstep(.7,.0,length(vP-vec2(.1,.15))); c+=smoothstep(.3,.0,length(vP-vec2(-.2,-.24)))*.7; }          // drop
+  else if(k==11){ float e=smoothstep(.98,.93,d)*smoothstep(.55,.97,d); float hx=smoothstep(.06,.0,abs(fract((vP.x*.866+vP.y*.5)*3.5)-.5))+smoothstep(.06,.0,abs(fract((vP.x*.866-vP.y*.5)*3.5)-.5)); float sw=smoothstep(.16,.0,abs(vP.y+1.2-vLife*3.4)); a=e+(.2+.7*sw)*hx*smoothstep(1.,.8,d)+.05*step(d,.95); hot=1.3+e; } // ward
   else if(k==14){ // a row of teeth hanging from a curved gum line
     float x=vP.x, gum=-.55+.42*x*x, cell=fract(x*3.5+.5)-.5, big=1.-.45*abs(x);
     float tooth=smoothstep(.06,.0,abs(cell)*2.*.62-(1.-clamp((vP.y-gum)/(.95*big),0.,1.))*.5)*step(gum,vP.y)*step(vP.y,gum+.95*big);
-    a=max(tooth, smoothstep(.1,.02,abs(vP.y-gum)))*smoothstep(1.,.86,abs(x))*smoothstep(1.,.6,vLife); c=mix(c,vec3(1.),.45); }
-  else { a=smoothstep(.2,.0,abs(d-.8))*step(0.,sin(atan(vP.y,vP.x)*14.)); }
-  a*=vC.a; o=vec4(c*a, uAdd>.5 ? 0. : a);
+    a=max(tooth, smoothstep(.1,.02,abs(vP.y-gum)))*smoothstep(1.,.86,abs(x))*smoothstep(1.,.6,vLife); c=mix(c,vec3(1.),.45); hot=1.7; }
+  else if(k==15){ // flame: a tongue that climbs and tears
+    vec2 p=vec2(vP.x,vP.y*.5+.5); float n=fbm(vec2(p.x*2.2+vSeed,p.y*2.4+vLife*3.4+vSeed)); float up=1.-p.y; // up: 0 at the root
+    float b=smoothstep(.62*(1.-up*.7),.0,abs(p.x+(n-.5)*.9*up)); float f=b*smoothstep(1.05,.0,up+(.5-n)*1.2+vLife*.7)*smoothstep(0.,.12,up); f=clamp(f*1.9,0.,1.);
+    a=smoothstep(.03,.5,f); c=mix(c*vec3(.75,.35,.3), mix(c,vec3(1.,.93,.7),.55), smoothstep(.3,1.,f)); hot=.8+2.6*f; }
+  else if(k==16){ // cracked ground
+    float an=atan(vP.y,vP.x), arms=5.+floor(fract(vSeed)*3.), t=an/6.2832*arms+vSeed, id=floor(t), h=hash(vec2(mod(id,arms),floor(vSeed*7.)));
+    float len=.5+.5*h, wob=(vnoise(vec2(d*7.+h*30.,vSeed))-.5)*.55, w=(.05+.045*h)*(1.-d/len); float line=smoothstep(w,w*.2,abs(fract(t)-.5+wob*d)*d*1.3)*step(d,len);
+    a=max(line, smoothstep(.34,.0,d)*.55)*(1.-smoothstep(.6,1.,vLife)); c*=.8; }
+  else if(k==17){ float y=abs(vP.y); a=pow(clamp(1.-y,0.,1.),9.)*pow(clamp(1.-abs(vP.x),0.,1.),2.2); hot=1.+a*2.5; c=mix(c,vec3(1.),a*.5); } // flare off a hard blow
+  else if(k==18){ a=smoothstep(1.,.2,d+(fbm(vP*3.+vSeed)-.5)*.7)*(1.-smoothstep(.5,1.,vLife)); }                // stain on the ground
+  else { a=smoothstep(.2,.0,abs(d-.8))*step(0.,sin(atan(vP.y,vP.x)*14.)); hot=1.4; }
+  a*=vC.a; o=vec4(c*a*(uAdd>.5?hot:1.), uAdd>.5 ? 0. : clamp(a,0.,1.));
 }`;
 
 export const FULL_VS = `#version 300 es
 layout(location=0) in vec2 aPos; out vec2 vUv;
 void main(){ vUv=aPos; gl_Position=vec4(aPos*2.-1.,0.,1.); }`;
+
+/** Light spilling out of the bright parts: halved again and again, then gathered back up. */
 export const BRIGHT_FS = `#version 300 es
-precision mediump float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx;
-void main(){ vec3 c=vec3(0.); for(int i=0;i<4;i++) c+=texture(uTex, vUv+(vec2(i&1,i>>1)*2.-1.)*uPx).rgb; c*=.25;
-  float l=mix(max(c.r,max(c.g,c.b)), dot(c,vec3(.3,.59,.11)), .35); o=vec4(c*smoothstep(.8,1.2,l),1.); }`;
-export const BLUR_FS = `#version 300 es
-precision mediump float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uDir;
-void main(){ vec3 c=texture(uTex,vUv).rgb*.227; c+=(texture(uTex,vUv+uDir*1.385).rgb+texture(uTex,vUv-uDir*1.385).rgb)*.316; c+=(texture(uTex,vUv+uDir*3.231).rgb+texture(uTex,vUv-uDir*3.231).rgb)*.0703; o=vec4(c,1.); }`;
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx; uniform float uKnee;
+void main(){ vec3 c=vec3(0.); float w=0.;
+  for(int i=0;i<5;i++){ vec2 d=i==4?vec2(0.):(vec2(i&1,i>>1)*2.-1.); vec3 s=min(texture(uTex, vUv+d*uPx).rgb,vec3(14.)); float k=1./(1.+max(s.r,max(s.g,s.b))); c+=s*k; w+=k; } // one stray dot must not flicker
+  c/=w; float l=max(c.r,max(c.g,c.b)), t=clamp((l-uKnee)/max(l,.001),0.,1.); o=vec4(c*t,1.); }`;
+export const DOWN_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx;
+void main(){ vec3 c=texture(uTex,vUv).rgb*.25; for(int i=0;i<4;i++){ vec2 d=vec2(i&1,i>>1)*2.-1.; c+=texture(uTex,vUv+d*uPx).rgb*.125; c+=texture(uTex,vUv+(i<2?vec2(d.x*2.,0.):vec2(0.,d.x*2.))*uPx).rgb*.0625; } o=vec4(c,1.); }`;
+export const UP_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uPx; uniform float uGain;
+void main(){ vec3 c=texture(uTex,vUv).rgb*4.; for(int i=0;i<4;i++){ vec2 d=vec2(i&1,i>>1)*2.-1.; c+=texture(uTex,vUv+d*uPx).rgb; c+=texture(uTex,vUv+(i<2?vec2(d.x,0.):vec2(0.,d.x))*uPx).rgb*2.; } o=vec4(c/16.*uGain,1.); }`;
+
+/** The sun's rays: bright sky smeared away from the sun, cut by whoever stands in front of it. */
+export const RAYS_FS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uAt; uniform float uReach, uFirst;
+float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+void main(){ vec2 d=(uAt-vUv)*uReach/14.; float j=uFirst>.5?hash(gl_FragCoord.xy):.5, w=1., W=0.; vec3 c=vec3(0.);
+  for(int i=0;i<14;i++){ vec4 s=texture(uTex, vUv+d*(float(i)+j)); c+=(uFirst>.5?min(s.rgb,vec3(2.))*s.a:s.rgb)*w; W+=w; w*=.93; } o=vec4(c/W,1.); }`;
+
 export const POST_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;
-uniform sampler2D uTex, uBloom; uniform float uPunch, uDesat, uVignette, uTime; uniform vec4 uFlash; uniform vec3 uLift, uGain; uniform vec2 uFocus;
+uniform sampler2D uTex, uBloom, uRays; uniform float uPunch, uDesat, uVignette, uTime, uRayP; uniform vec4 uFlash; uniform vec3 uLift, uGain, uSun; uniform vec2 uFocus, uPx, uStage;
+uniform vec4 uWaves[3]; // a pressure wave: x, y, how far out it is, how hard it pushes
 ${NOISE}
 void main(){
-  vec2 d=vUv-uFocus; vec3 c;
-  if(uPunch>.001){ c=vec3(0.); for(int i=0;i<6;i++){ float k=float(i)/6.*uPunch*.06; c+=vec3(texture(uTex,vUv-d*(k+uPunch*.006)).r, texture(uTex,vUv-d*k).g, texture(uTex,vUv-d*(k-uPunch*.006)).b); } c/=6.; }
-  else c=texture(uTex,vUv).rgb;
-  c+=texture(uBloom,vUv).rgb*.7;
-  c=c*uGain+uLift*(1.-c);
-  c=mix(c, c*c*(3.-2.*c), .28);
+  vec2 uv=vUv; float asp=uStage.x/uStage.y;
+  for(int i=0;i<3;i++) if(uWaves[i].w>.0005){ vec2 d=(uv-uWaves[i].xy)*vec2(asp,1.); float r=length(d), k=(r-uWaves[i].z)/.055; uv -= d/max(r,.001)*exp(-k*k)*uWaves[i].w*vec2(1./asp,1.); }
+  vec2 d=uv-uFocus; vec3 c;
+  if(uPunch>.001){ c=vec3(0.); for(int i=0;i<8;i++){ float k=float(i)/8.*uPunch*.055; c+=vec3(texture(uTex,uv-d*(k+uPunch*.006)).r, texture(uTex,uv-d*k).g, texture(uTex,uv-d*(k-uPunch*.006)).b); } c/=8.; }
+  else { c=texture(uTex,uv).rgb; vec3 s=(texture(uTex,uv+vec2(uPx.x,0.)).rgb+texture(uTex,uv-vec2(uPx.x,0.)).rgb+texture(uTex,uv+vec2(0.,uPx.y)).rgb+texture(uTex,uv-vec2(0.,uPx.y)).rgb)*.25;
+    vec3 x=c-s; c=max(c+clamp(x,-.12,.12)*.28,0.); }
+  c+=texture(uBloom,uv).rgb*.42;
+  c+=texture(uRays,uv).rgb*uSun*uRayP;
+  c=c*uGain+uLift*(1.-min(c,1.));
+  // roll the brightest light off gently, towards white rather than into flat colour
+  float pk=max(c.r,max(c.g,c.b)); if(pk>.72){ float t=.72+.28*(1.-exp(-(pk-.72)/.42)); vec3 h=c*t/pk; c=mix(h, vec3(t), clamp((pk-1.1)*.22,0.,.75)); }
+  c=mix(c, c*c*(3.-2.*c), .3);
   float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l),uDesat);
-  vec2 v=vUv*2.-1.; c*=1.-uVignette*smoothstep(.45,1.65,dot(v,v)*.85);
+  vec2 v=vUv*2.-1.; c*=1.-uVignette*smoothstep(.4,1.7,dot(v,v)*.85);
   c=mix(c,uFlash.rgb,uFlash.a);
-  c+=(hash(vUv*917.+fract(uTime))-.5)*.022;
+  c+=(hash(vUv*917.+fract(uTime))-.5)*.016;
   o=vec4(c,1.);
 }`;

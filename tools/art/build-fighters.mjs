@@ -18,12 +18,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../..');
 const LIB = path.join(ROOT, 'reference-art/animation-library');
 const OUT = path.join(ROOT, 'public/art');
-const ATLAS_W = 2048;
+const ATLAS_W = 3072;
 const PAD = 4;
-const CELL = 28;       // lattice spacing in atlas pixels
-const WORK = 4;        // registration runs at 1/4 size
-const BODY_PX = 430;   // standing height of a two-legged fighter in the atlas
-const BEAST_PX = 470;  // longest side of a four-legged or winged one
+const K = 1.25;        // how finely everything is drawn: the drawings themselves run out at about 1.4
+const CELL = 28 * K;   // lattice spacing in atlas pixels
+const WORK = 4 * K;    // registration runs on copies this many times smaller
+const BODY_PX = 430 * K; // standing height of a two-legged fighter in the atlas
+const BEAST_PX = 470 * K; // longest side of a four-legged or winged one
 
 const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 const area = (p) => { let n = 0; for (let i = 3; i < p.data.length; i += 4) if (p.data[i] > 100) n++; return n; };
@@ -61,7 +62,7 @@ async function buildFighter(f) {
     for (const p of ps) {
       const w = Math.max(1, Math.round(p.w * s)), h = Math.max(1, Math.round(p.h * s));
       const img = await sharp(Buffer.from(p.data.buffer, p.data.byteOffset, p.data.byteLength), { raw: { width: p.w, height: p.h, channels: 4 } })
-        .resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).raw().toBuffer();
+        .resize(w, h, { fit: 'fill', kernel: 'lanczos3' }).sharpen({ sigma: 0.8, m1: 0.6, m2: 1.1 }).raw().toBuffer();
       const rx = beast ? rootX(p, true) * 0.5 + rootX(p, false) * 0.5 : rootX(p, false);
       const g = a === 'idle' ? p.y + p.h : a === 'death' ? Math.max(ground, p.y + p.h) : ground;
       index[a].push(poses.length);
@@ -83,7 +84,7 @@ async function buildFighter(f) {
   H = Math.ceil(H / 4) * 4;
   const atlas = Buffer.alloc(ATLAS_W * H * 4);
   for (const p of poses) for (let y = 0; y < p.h; y++) p.img.copy(atlas, ((p.y + y) * ATLAS_W + p.x) * 4, y * p.w * 4, (y + 1) * p.w * 4);
-  await sharp(atlas, { raw: { width: ATLAS_W, height: H, channels: 4 } }).webp({ quality: 84, alphaQuality: 90, effort: 5 }).toFile(path.join(OUT, 'fighters', `${f.id}.webp`));
+  await sharp(atlas, { raw: { width: ATLAS_W, height: H, channels: 4 } }).webp({ quality: 82, alphaQuality: 90, effort: 5 }).toFile(path.join(OUT, 'fighters', `${f.id}.webp`));
 
   // --- registration, on a shared small canvas with every root at the same spot ---
   const ext = poses.reduce((e, p) => ({ l: Math.max(e.l, p.ax), r: Math.max(e.r, p.w - p.ax), t: Math.max(e.t, p.ay), b: Math.max(e.b, p.h - p.ay) }), { l: 0, r: 0, t: 0, b: 0 });
@@ -146,6 +147,8 @@ async function buildFighter(f) {
     report: `${f.id} ${ATLAS_W}x${H} ${report.join(' ')} hits ${names.map((a) => `${a}@${reach[a].hit}`).join(',')}`,
     meta: {
       facing: f.facing, w: ATLAS_W, h: H, cell: CELL,
+      // the size of a person here, and how far any pose reaches from the spot it stands on: up, down, to either side
+      unit: Math.round(431 * K), reach: [ext.t, ext.b, Math.max(ext.l, ext.r)].map(Math.ceil),
       height: i0.h, front: Math.round(f.facing > 0 ? i0.w - i0.ax : i0.ax), back: Math.round(f.facing > 0 ? i0.ax : i0.w - i0.ax),
       poses: poses.map((p) => [p.x, p.y, p.w, p.h, Math.round(p.ax), Math.round(p.ay)]),
       anims: Object.fromEntries(names.map((a) => [a, { at: index[a][0], hit: reach[a].hit, front: reach[a].front }])),

@@ -6,8 +6,10 @@ import { imageTexture, loadBitmap } from './gl';
 // One illustrated body: its key poses on a single sheet, and how each pose bends into the next.
 
 interface Anim { at: number; hit: number; front: number }
-interface Sheet {
+export interface Sheet {
   facing: number; w: number; h: number; cell: number; height: number; front: number; back: number;
+  /** how tall a person is drawn here, and how far any pose reaches from the spot it stands on: up, down, aside */
+  unit: number; reach: [number, number, number];
   poses: number[][]; anims: Record<string, Anim>; links: number[][];
 }
 const SHEETS = atlas as unknown as Record<string, Sheet>;
@@ -18,7 +20,7 @@ export const sheetId = (art: ArtId): string => (SHEETS[art] ? art : STAND_IN[art
 export const sheetOf = (art: ArtId): Sheet => SHEETS[sheetId(art)];
 
 export interface Mesh { offset: number; nx: number; ny: number }
-export interface Body { sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[] }
+export interface Body { sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; turn: (a: number, b: number, c: number) => number }
 
 const key = (a: number, b: number) => a * 100 + b;
 
@@ -41,7 +43,23 @@ function buildVerts(sheet: Sheet, bend: Int16Array) {
     links.set(key(a, b), mesh);
     rest[a] ??= mesh;
   });
-  return { out, links, rest };
+  // How far the body travels along each link, and how much of the way through one it is already
+  // heading for the next: a swing should run through its middle pose, not stop there.
+  const far = new Map<number, number>(), size = new Map<number, number>();
+  const each = (m: Mesh, f: (k: number) => void) => { for (let i = 0; i < m.nx * m.ny; i++) f(m.offset / 2 + i * 4); };
+  for (const [k, m] of links) { let s = 0, n = 0; each(m, (o) => { const d = Math.hypot(out[o + 2], out[o + 3]) / 8; s += d; if (d > 0.5) n++; }); far.set(k, s / Math.max(1, n)); size.set(k, s); }
+  const known = new Map<number, number>();
+  const turn = (a: number, b: number, c: number) => {
+    const id = (a * 100 + b) * 100 + c, had = known.get(id);
+    if (had !== undefined) return had;
+    const back = links.get(key(b, a)), on = links.get(key(b, c));
+    let dot = 0, p = 0, q = 0;
+    if (back && on && a !== c) each(back, (o) => { const k = o - back.offset / 2 + on.offset / 2; dot -= out[o + 2] * out[k + 2] + out[o + 3] * out[k + 3]; p += out[o + 2] ** 2 + out[o + 3] ** 2; q += out[k + 2] ** 2 + out[k + 3] ** 2; });
+    const v = p && q ? Math.max(0, dot / Math.sqrt(p * q)) : 0;
+    known.set(id, v);
+    return v;
+  };
+  return { out, links, rest, far, turn };
 }
 
 export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: number): Promise<Body> {
@@ -52,11 +70,11 @@ export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: n
   ]);
   const tex = imageTexture(gl, img, true);
   img.close();
-  const { out, links, rest } = buildVerts(sheet, new Int16Array(bin));
+  const { out, links, rest, far, turn } = buildVerts(sheet, new Int16Array(bin));
   const verts = gl.createBuffer()!;
   gl.bindBuffer(gl.ARRAY_BUFFER, verts);
   gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW);
-  return { sheet, tex, verts, links, rest };
+  return { sheet, tex, verts, links, rest, far, turn };
 }
 
 export type Sign = 'poison' | 'bleed' | 'regen' | 'blur' | 'guard' | 'rot' | 'marked' | 'strong';
@@ -93,12 +111,18 @@ export class Fighter {
   hidden = false;
   tremble = 0;
   // springs: a push decays with a wobble instead of a stop
-  lean = 0; leanV = 0; squash = 1; squashV = 0; push = 0; pushV = 0;
+  lean = 0; leanV = 0; whip = 0; whipV = 0; squash = 1; squashV = 0; push = 0; pushV = 0;
   leanTo = 0;
   trail: { x: number; y: number; a: number }[] = [];
   trailOn = false;
   body: Body | null = null;
   a = 0; b = 1; t = 0;
+  /** how fast it was moving through the pose it left, and will move through the one it is heading for */
+  private m0 = 0; private m1 = 0;
+  /** what is left of a movement that was cut short: the pose it was bending towards, and how far it had got */
+  private left = { to: 0, k: 0 };
+  /** how far it travelled in the last picture, for the smear a quick move leaves */
+  vx = 0; vy = 0; private px = NaN; private py = 0;
   private stepMs = IDLE_MS;
   private queue: Step[] = [];
   private done: (() => void) | null = null;
@@ -132,12 +156,28 @@ export class Fighter {
     return this.run(frames.map(([f, ms]) => ({ to: at + f, ms })));
   }
   private next() {
-    const s = this.queue.shift();
-    // Whichever pose is showing most is where the next move begins.
-    if (this.t >= 0.5) this.a = this.b;
+    const s = this.queue.shift(), was = this.bend(), done = this.t >= 1, exit = done ? this.m1 / this.stepMs * this.span(this.a, this.b) : 0;
+    // Whichever pose is showing most is where the next move begins; the rest of the old one eases out.
+    if (this.t >= 0.5) { this.left = { to: this.a, k: 1 - was }; this.a = this.b; } else this.left = { to: this.b, k: was };
     if (!s) return false;
     this.b = s.to; this.stepMs = Math.max(1, s.ms); this.t = 0;
+    this.m0 = exit ? Math.min(2.6, (exit * this.stepMs) / this.span(this.a, this.b)) : 0;
+    this.m1 = this.through(s.to, this.queue[0]);
     return true;
+  }
+  private span(a: number, b: number) { return Math.max(1, this.body?.far.get(key(a, b)) ?? 30); }
+  /** the speed to carry through pose `at`, given what follows it */
+  private through(at: number, then: Step | undefined) {
+    if (!then || !this.body) return 0;
+    const go = this.body.turn(this.a, at, then.to);
+    if (go < 0.15) return 0;
+    const one = this.span(this.a, at) / this.stepMs, two = this.span(at, then.to) / Math.max(1, then.ms);
+    return Math.min(2.6, (Math.min(one, two) * 1.5 * go) / one);
+  }
+  /** how far along the present link the body is: a curve that keeps its speed from pose to pose */
+  private bend() {
+    const t = Math.min(1, Math.max(0, this.t)), u = 1 - t;
+    return Math.min(1.04, Math.max(-0.04, t * u * u * this.m0 + t * t * (3 - 2 * t) - t * t * u * this.m1));
   }
   rest() {
     const at = this.anim('idle').at;
@@ -164,13 +204,13 @@ export class Fighter {
       while (this.t >= 1) {
         const over = (this.t - 1) * this.stepMs;
         this.t = 1;
-        if (this.queue.length) { this.next(); this.t = Math.min(0.99, over / this.stepMs); continue; }
+        if (this.queue.length) { this.next(); this.left.k = 0; this.t = Math.min(0.99, over / this.stepMs); continue; }
         if (this.done) { const d = this.done; this.done = null; d(); }
         if (this.mood === 'idle' && !this.queue.length) {
           const at = this.anim('idle').at;
           const from = this.b >= at && this.b < at + 6 ? this.b : at;
           this.a = this.b; this.b = this.b === from ? at + ((from - at + 1) % 6) : at;
-          this.stepMs = IDLE_MS; this.t = Math.min(0.99, over / IDLE_MS);
+          this.stepMs = IDLE_MS; this.t = Math.min(0.99, over / IDLE_MS); this.m0 = this.m1 = 1; this.left.k = 0;
         }
         break;
       }
@@ -178,30 +218,34 @@ export class Fighter {
     // springs
     const spring = (v: number, vel: number, to: number, k: number, c: number) => { vel += ((to - v) * k - vel * c) * dt; return [v + vel * dt, vel] as const; };
     [this.lean, this.leanV] = spring(this.lean, this.leanV, this.leanTo + (this.mood === 'staggered' ? Math.sin(now * 2.6 + this.seed) * 0.05 : 0), 170, 15);
+    [this.whip, this.whipV] = spring(this.whip, this.whipV, this.lean - (this.vx / Math.max(1, this.height)) * 1.5, 120, 9);
     [this.squash, this.squashV] = spring(this.squash, this.squashV, 1, 260, 17);
     [this.push, this.pushV] = spring(this.push, this.pushV, 0, 95, 15);
     this.squash = Math.min(1.35, Math.max(0.68, this.squash));
-    this.lean = Math.min(0.4, Math.max(-0.4, this.lean));
+    this.lean = Math.min(0.4, Math.max(-0.4, this.lean)); this.whip = Math.min(0.5, Math.max(-0.5, this.whip));
+    this.left.k *= Math.exp(-dt * 15); if (this.left.k < 0.004) this.left.k = 0;
+    // pixels per sixtieth of a second, eased a little so that one long frame does not smear the picture
+    const nx = this.cx, ny = this.y + this.lift;
+    if (dt > 0) { const s = 1 / 60 / dt, e = Math.min(1, dt * 40); this.vx += ((Number.isNaN(this.px) ? 0 : (nx - this.px) * s) - this.vx) * e; this.vy += ((Number.isNaN(this.px) ? 0 : (ny - this.py) * s) - this.vy) * e; }
+    this.px = nx; this.py = ny;
     this.flash[3] = Math.max(0, this.flash[3] - real * 6);
     for (let i = 0; i < 4; i++) this.glow[i] += (this.glowTo[i] - this.glow[i]) * Math.min(1, dt * 7);
     const q = Math.min(1, real * 11), m = this.mark;
     for (let i = 0; i < 3; i++) if (m) this.outline[i] = m.color[i];
     this.outline[3] += ((m ? m.power * (0.82 + 0.18 * Math.sin(now * 6)) : 0) - this.outline[3]) * q;
     for (let i = 0; i < 4; i++) this.ring[i] += (this.ringTo[i] - this.ring[i]) * q;
-    if (this.trailOn) this.trail.push({ x: this.cx, y: this.y + this.lift, a: 0.42 });
-    for (const g of this.trail) g.a -= dt * 2.6;
-    this.trail = this.trail.filter((g) => g.a > 0.02).slice(-9);
+    if (this.trailOn) this.trail.push({ x: this.cx, y: this.y + this.lift, a: 0.2 });
+    for (const g of this.trail) g.a -= dt * 1.5;
+    this.trail = this.trail.filter((g) => g.a > 0.02).slice(-7);
   }
 
-  meshes(): { a: Mesh; b: Mesh; ta: number; tb: number; mix: number } | null {
+  meshes(): { a: Mesh; b: Mesh; ta: number; tb: number; mix: number; left: Mesh | null; leftK: number } | null {
     const L = this.body;
     if (!L) return null;
     const ab = L.links.get(key(this.a, this.b)), ba = L.links.get(key(this.b, this.a));
-    const t = Math.min(1, Math.max(0, this.t));
-    const e = this.queue.length || this.mood !== 'idle' || this.done ? t * t * (3 - 2 * t) : t;
-    const k = Math.min(1, Math.max(0, (e - 0.3) / 0.4));
-    const mix = k * k * (3 - 2 * k);
-    if (ab && ba) return { a: ab, b: ba, ta: e, tb: 1 - e, mix };
-    return { a: L.rest[this.a], b: L.rest[this.b], ta: 0, tb: 0, mix: Math.min(1, e * 1.6) };
+    const e = this.a === this.b ? 0 : this.bend(), mix = Math.min(1, Math.max(0, (e - 0.2) / 0.6));
+    const left = this.left.k > 0 ? L.links.get(key(this.a, this.left.to)) ?? null : null, leftK = this.left.k;
+    if (ab && ba) return { a: ab, b: ba, ta: e, tb: 1 - e, mix, left, leftK };
+    return { a: L.rest[this.a], b: L.rest[this.b], ta: 0, tb: 0, mix: Math.min(1, e * 1.6), left, leftK };
   }
 }

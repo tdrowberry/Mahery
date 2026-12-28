@@ -19,7 +19,6 @@ import type { Act, ActorSpec, Cam, PlateSpec, Pose, RGB, Shot } from './types';
 interface Meta { w: number; h: number; foot: number; axis: number; facing: number; eyes?: number[]; lid?: number[]; mouth?: number[] }
 const ART = META as unknown as Record<string, Meta>;
 const PERSON = 1330;
-const LOCAL = 1040;
 const PLATE_LIFT: Record<string, number> = { logs: 0.13, cairn: 0.06, rocks: 0.05, grass: 0.02, lodge: 0.02 };
 
 interface Pic { tex: WebGLTexture; w: number; h: number }
@@ -74,7 +73,7 @@ export class Film extends Stage {
   private bolt = 0;
   parked = false;
   /** how the painting sits behind this frame, kept for light that belongs to it */
-  private map = [0, 0, 1, 1];
+  private frameMap = [0, 0, 1, 1];
   private U = 1; private hz = 0.5; private eye = 1; private D = 3;
   private old: [number, number, number] | null = null;
 
@@ -89,7 +88,7 @@ export class Film extends Stage {
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
   protected override rebuild() {
-    this.bodies.clear(); this.index.clear(); this.scene = this.b1 = this.b2 = null; this.prev = null; this.pics.clear(); this.got.clear();
+    this.forget(); this.prev = null; this.pics.clear(); this.got.clear();
     this.setup(); this.filmSetup(); this.resize();
     void this.load([...this.wants(this.shot)]).then(() => { for (const p of this.cast.values()) if (p.body) { p.body.body = null; void this.attach(p.body); } });
   }
@@ -146,7 +145,7 @@ export class Film extends Stage {
     const asp = pic ? pic.w / pic.h : 1.83, near = clamp((2.6 / tall) ** 0.4, 1, 2.3) * (this.shot.near ?? 1);
     const H = Math.max((this.hz * h) / L.horizon, ((1 - this.hz) * h) / (1 - L.horizon), w / asp, h) * near * 1.03, W = H * asp;
     const at = (this.shot.look2 ?? 0.5) + v.x * 0.02;
-    this.map = [clamp(w / 2 - at * W, w - W, 0), clamp(this.hz * h - L.horizon * H, h - H, 0), W, H];
+    this.frameMap = [clamp(w / 2 - at * W, w - W, 0), clamp(this.hz * h - L.horizon * H, h - H, 0), W, H];
   }
   /** world to picture */
   spot(x: number, y: number, d = 0): [number, number, number] {
@@ -274,7 +273,7 @@ export class Film extends Stage {
 
   // ---------- time ----------
 
-  protected override loop = (now: number) => { if (this.dead) return; this.raf = requestAnimationFrame(this.loop); if (!this.parked) this.frame(now); };
+  protected override loop = (now: number) => { if (this.dead) return; this.raf = requestAnimationFrame(this.loop); if (!this.parked) { this.keepUp(now); this.frame(now); } };
   override frame(now: number, force?: number) { if (!this.parked) super.frame(now, force); }
 
   protected override step(ms: number) {
@@ -318,7 +317,7 @@ export class Film extends Stage {
   private get flick() { const t = this.time; return this.calm ? 0.92 : 0.86 + 0.09 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 23.3 + 1) + 0.05 * Math.sin(t * 5.3 + 2); }
 
   private drawSet() {
-    const pic = this.got.get(`look:${this.shot.look}`), gl = this.gl, L = this.lk, [mx, my, mw, mh] = this.map;
+    const pic = this.got.get(`look:${this.shot.look}`), gl = this.gl, L = this.lk, [mx, my, mw, mh] = this.frameMap;
     if (!pic) return;
     const u = this.use('set'), uv = (x: number, y: number): [number, number] => [(mx + (this.shot.flip ? 1 - x : x) * mw) / this.w, (my + y * mh) / this.h];
     this.bindTex(pic.tex, u.uTex);
@@ -403,9 +402,12 @@ export class Film extends Stage {
     f.leanTo = p.lean;
     const fog = this.fogOf(p.d); f.flash = [fog[0], fog[1], fog[2], fog[3]];
     const l = this.lightOn(p.x, p.y + 0.7, p.d), L = this.lk;
-    this.look.ambient = [0, 1, 2].map((i) => L.amb[i] + l.key[i] * l.p * (l.key === L.key ? 0.46 : 0.8)) as SceneLook['ambient'];
+    const far = Math.hypot(l.dir[0], l.dir[1], 0.55), sun = l.key === L.key;
+    this.look.ambient = L.amb.map((v, i) => v * 1.25 + l.key[i] * l.p * 0.12) as SceneLook['ambient'];
+    this.look.key = l.key.map((v) => v * l.p * (sun ? 0.62 : 1)) as SceneLook['key']; this.look.keyAt = [l.dir[0] / far, l.dir[1] / far, 0.55 / far];
+    this.look.bounce = L.fog.map((v) => v * 0.12) as SceneLook['bounce'];
     if (l.key !== L.key) { this.look.rim = [1.1 * l.p, 0.5 * l.p, 0.2 * l.p]; this.look.rimDir = [l.dir[0], Math.max(0.1, l.dir[1])]; } else { this.look.rim = L.rim; this.look.rimDir = L.rimDir; }
-    if ((LOCAL * f.size * this.dpr) > 0) this.drawFighter(f);
+    this.drawFighter(f);
     this.toScene();
   }
 
@@ -442,7 +444,7 @@ export class Film extends Stage {
     const m = L.mist, t = L.tone, lit = 1 + this.bolt; gl.uniform3f(u.uSky, m[0] * 0.8 * lit, m[1] * 0.8 * lit, m[2] * 0.8 * lit); gl.uniform3f(u.uDeep, t[0] * 0.06, t[1] * 0.085, t[2] * 0.11); gl.uniform3fv(u.uSun, L.sun);
     const near = p ?? [...this.cast.values()].filter((q) => q.y < -0.1).sort((a, b) => a.d - b.d)[0];
     if (near) { const [rx, ry, rs] = p ? [x, y0, s] : this.spot(near.x, 0, near.d); gl.uniform3f(u.uRing, rx / this.w, ry / this.h, (rs * 0.5) / this.h); } else gl.uniform3f(u.uRing, 0, 0, 0);
-    if (p) { const w = s * p.size * 1.5; gl.enable(gl.SCISSOR_TEST); const k = this.canvas.width / this.w; gl.scissor(Math.max(0, (x - w / 2) * k), 0, w * k, this.canvas.height); }
+    if (p) { const w = s * p.size * 1.5; gl.enable(gl.SCISSOR_TEST); const k = this.res; gl.scissor(Math.max(0, (x - w / 2) * k), 0, w * k, this.scene!.h); }
     this.quadAt(u, 0, y, this.w, this.h - y);
     gl.disable(gl.SCISSOR_TEST);
   }
@@ -457,7 +459,7 @@ export class Film extends Stage {
       gl.uniform1f(u.uTime, this.calm ? 2 : this.time); gl.uniform1f(u.uSeed, seed); gl.uniform1f(u.uAlpha, 0.86);
       this.quadAt(u, x + o * h - h * k * 0.5, y - h * k * 1.12 - h * 0.08, h * k, h * k * 1.2);
     }
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    this.over();
     if (!this.calm && Math.random() < 0.3) { const q = h / 26, R = Math.random; this.particles.add({ x: x + (R() - 0.5) * h * 0.5, y: y - h * (0.3 + R() * 0.6), vx: (R() - 0.4) * q * 6, vy: -q * (12 + R() * 18), size: q * (0.2 + R() * 0.4), kind: K.glow, life: 1.4 + R() * 2.2, color: [1, 0.5, 0.15], sway: q * 8 }); }
   }
 
@@ -472,6 +474,7 @@ export class Film extends Stage {
     const [ox, oy, os] = this.spot(0, 0);
     if (this.old && !to) { const [px, py, ps] = this.old, k = os / ps; for (const q of this.particles.live) { q.x = ox + (q.x - px) * k; q.y = oy + (q.y - py) * k; } }
     this.old = [ox, oy, os];
+    this.gatherLights();
     this.toScene();
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     this.drawSet();
@@ -490,19 +493,11 @@ export class Film extends Stage {
     Object.assign(c, save);
 
     gl.disable(gl.BLEND);
-    const pass = (name: string, out: Target | null, tex: WebGLTexture, set: (u: Record<string, WebGLUniformLocation>) => void) => {
-      const u = this.use(name);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, out?.fb ?? null);
-      gl.viewport(0, 0, out?.w ?? this.canvas.width, out?.h ?? this.canvas.height);
-      this.bindTex(tex, u.uTex); set(u); this.rect();
-    };
-    const B1 = this.b1!, B2 = this.b2!;
-    pass('bright', B1, S.tex, (u) => gl.uniform2f(u.uPx, 1 / S.w, 1 / S.h));
-    for (const r of [1, 2.4]) { pass('blur', B2, B1.tex, (u) => gl.uniform2f(u.uDir, r / B1.w, 0)); pass('blur', B1, B2.tex, (u) => gl.uniform2f(u.uDir, 0, r / B1.h)); }
-    pass('film', to, S.tex, (u) => {
-      this.bindTex(B1.tex, u.uBloom, 1);
+    const glow = this.bloom(0.72);
+    this.pass('film', to, S.tex, (u) => {
+      this.bindTex(glow, u.uBloom, 1);
       const mixing = this.prevMix > 0.001 && this.prev && to !== this.prev;
-      this.bindTex(mixing ? this.prev!.tex : B1.tex, u.uPrev, 2);
+      this.bindTex(mixing ? this.prev!.tex : glow, u.uPrev, 2);
       gl.uniform1f(u.uPrevMix, mixing ? smooth(0, 1, this.prevMix) : 0);
       gl.uniform1f(u.uMemory, this.shot.memory ?? 0); gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uPunch, this.cam.punch); gl.uniform1f(u.uGrain, 0.026); gl.uniform1f(u.uStreak, 0.085);
       gl.uniform4f(u.uFlash, ...this.flash.c, this.flash.a); gl.uniform4f(u.uFade, ...this.fade.c, this.fade.a); gl.uniform3fv(u.uLift, L.lift); gl.uniform3fv(u.uGain, L.gain); gl.uniform2f(u.uStage, this.w, this.h);
