@@ -2,9 +2,9 @@ import { ease, Stage } from '../stage/Stage';
 import { dropTarget, imageTexture, loadBitmap, program, target, type Target } from '../stage/gl';
 import { K } from '../stage/particles';
 import { FULL_VS, QUAD_VS } from '../stage/shaders';
-import { clipOf, posterUrl, Projector } from './footage';
+import { clipOf, cutOf, posterUrl, Projector } from './footage';
 import { LOOKS, type Look } from './looks';
-import { FILM_POST_FS, FOOTAGE_FS } from './shaders';
+import { FILM_POST_FS, FOOTAGE_FS, HIM_FS } from './shaders';
 import type { Act, Cam, RGB, Shot } from './types';
 
 // The film camera. It shares the battle stage's clock, sparks and bloom, and looks at the drawn film
@@ -17,6 +17,8 @@ const smooth = (a: number, b: number, v: number) => { const k = Math.min(1, Math
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
+/** every still picture a shot needs: its first frame, and whoever stands in front of it */
+const picsOf = (shots: Shot[]) => shots.flatMap((s) => (s.him ? [s.clip, s.him.art] : [s.clip]));
 
 export class Film extends Stage {
   private shot: Shot | null = null;
@@ -46,13 +48,13 @@ export class Film extends Stage {
 
   private filmSetup() {
     const gl = this.gl;
-    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), film: program(gl, FULL_VS, FILM_POST_FS) });
+    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), him: program(gl, QUAD_VS, HIM_FS), film: program(gl, FULL_VS, FILM_POST_FS) });
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
   protected override rebuild() {
     this.forget(); this.prev = null; this.reel = null; this.pics.clear(); this.got.clear();
     this.setup(); this.filmSetup(); this.resize();
-    if (this.shot) void this.load([this.shot.clip]).catch(() => { /* the film itself will do */ });
+    if (this.shot) void this.load(picsOf([this.shot])).catch(() => { /* the film itself will do */ });
   }
 
   // the lens does the placing, so the stage's own camera stays out of it
@@ -79,13 +81,13 @@ export class Film extends Stage {
     this.projector.still = !!this.calm;
     this.projector.schedule(clips);
     const opening = this.calm ? [] : clips.slice(0, 2).map((c) => this.projector.fetch(c).catch(() => ''));
-    await Promise.all([this.load(clips), ...opening]);
+    await Promise.all([this.load(picsOf(shots)), ...opening]);
     if (!this.calm) void (async () => { for (const c of clips.slice(2)) await this.projector.fetch(c).catch(() => ''); })();
   }
   /** Let go of pictures that these shots do not need: phones have little memory to spare. */
   keepOnly(shots: Shot[]) {
-    const keep = new Set(clipsOf(this.shot ? [...shots, this.shot] : shots));
-    this.projector.keepOnly(keep);
+    const all = this.shot ? [...shots, this.shot] : shots, keep = new Set(picsOf(all));
+    this.projector.keepOnly(new Set(clipsOf(all)));
     for (const [id, t] of [...this.got]) if (!keep.has(id)) { this.gl.deleteTexture(t.tex); this.got.delete(id); this.pics.delete(id); }
   }
 
@@ -94,10 +96,10 @@ export class Film extends Stage {
   private frameUp() {
     const film = this.shot && clipOf(this.shot.clip); if (!film) return;
     // behind a menu on an upright phone it keeps to the top, and the words have the dark underneath
-    const v = this.lens, { w, h } = this, tall = Math.min(h, w * 1.2), asp = film.w / film.h, H = Math.max(tall, w / asp) / Math.max(0.05, v.h), W = H * asp;
+    const v = this.lens, { w, h } = this, tall = Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at, H = Math.max(tall, w / asp) / Math.max(0.05, v.h), W = H * asp;
     this.low = tall / h;
     // a picture cut down to a phone's shape is cut around whoever it is about
-    const k = clamp((1.7 - w / tall) / 0.5, 0, 1), x = mix(v.x, film.at[0] + (v.x - 0.5) * 0.35, k);
+    const k = clamp((1.7 - w / tall) / 0.5, 0, 1), x = mix(v.x, at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
     this.frameMap = [clamp(w / 2 - x * W, w - W, 0), clamp(tall / 2 - v.y * H, tall - H, 0), W, H];
   }
   /** a place in the picture, on the screen, and how large things are there */
@@ -177,11 +179,12 @@ export class Film extends Stage {
     const kind = this.lk.air;
     if (this.calm || kind === 'none' || this.w < 2) return;
     this.airClock += dt;
-    if (this.airClock < { embers: 0.1, feathers: 0.6, drift: 0.2 }[kind]) return;
+    if (this.airClock < { embers: 0.1, feathers: 0.6, drift: 0.2, snow: 0.035 }[kind]) return;
     this.airClock = 0;
     const { w, h, particles: p } = this, u = h / 60, R = Math.random, x = R() * w, near = R() < 0.12 ? 3.4 : 1;
     if (kind === 'embers') p.add({ x, y: h * (0.6 + R() * 0.45), vx: u * (R() * 4 - 1), vy: -u * (3 + R() * 7), size: u * (0.12 + R() * 0.24) * near, kind: K.glow, life: 4, color: [1, 0.45, 0.12], alpha: 0.85 / near, sway: u * 4, fadeIn: 0.12 });
     else if (kind === 'feathers') p.add({ x, y: -u * 2, vx: -u * 2 * R(), vy: u * (3 + R() * 3), size: u * (0.7 + R() * 0.8) * near, stretch: 1.6, spin: R() * 2 - 1, rot: R() * 6, kind: K.feather, life: 14, color: [0.05, 0.05, 0.1], alpha: 0.9, sway: u * 6, add: false, fadeIn: 0.05 });
+    else if (kind === 'snow') p.add({ x: x * 1.4 - w * 0.4, y: -u, vx: u * (5 + R() * 6), vy: u * (7 + R() * 8), size: u * (0.14 + R() * 0.2) * near, kind: K.glow, life: 9, color: [0.92, 0.96, 1], alpha: 0.8 / near, sway: u * 3, add: false, fadeIn: 0.02 });
     else p.add({ x, y: h * R(), vx: u * (0.4 + R()), vy: u * R() * 0.5, size: u * (0.16 + R() * 0.3) * near, kind: K.glow, life: 7, color: [0.8, 0.86, 0.84], alpha: 0.3 / near, sway: u * 2, fadeIn: 0.3 });
   }
 
@@ -209,6 +212,20 @@ export class Film extends Stage {
     this.rect();
   }
 
+  /** Mahery as this player knows him, with his back to us */
+  private drawHim({ him, cam }: Shot) {
+    const cut = him && cutOf(him.art), pic = him && this.got.get(him.art); if (!him || !cut || !pic) return;
+    const gl = this.gl, L = this.lk, [mx, my, mw, mh] = this.frameMap, b = 1 + this.bolt * 0.9, near = (cam.h / Math.max(0.05, this.lens.h)) ** ((him.near ?? 0) * 0.5);
+    const H = mh * him.h * near / (1 - cut.crown), W = H * cut.w / cut.h, [r, g, l] = him.light ?? [1, 1, 1], rim = him.rim ?? [0, 0, 0];
+    const u = this.use('him'); this.over();
+    this.tex(pic.tex, u.uTex);
+    gl.uniform2f(u.uSize, cut.w, cut.h); gl.uniform1f(u.uCrown, cut.crown); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uSat, L.sat);
+    gl.uniform3f(u.uTone, L.tone[0] * r * b, L.tone[1] * g * b, L.tone[2] * l * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]);
+    gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, mx + him.x * mw - cut.mid * W, my + him.y * mh - cut.crown * H, W, H);
+    if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
+    this.rect();
+  }
+
   protected override draw() { this.compose(null); }
 
   private compose(to: Target | null) {
@@ -222,7 +239,7 @@ export class Film extends Stage {
     this.old = [ox, oy, os];
     this.toScene();
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (shot) this.drawFootage(shot);
+    if (shot) { this.drawFootage(shot); this.drawHim(shot); }
     this.drawParticles(false);
     this.drawParticles(true);
     Object.assign(c, save);

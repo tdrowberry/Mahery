@@ -1,3 +1,4 @@
+import CUTS from '../data/cutouts.json';
 import CLIPS from '../data/footage.json';
 import { asset } from '../lib/asset';
 
@@ -13,6 +14,9 @@ export interface Clip {
   loop?: boolean;
 }
 export const clipOf = (id: string): Clip | undefined => (CLIPS as unknown as Record<string, Clip>)[id];
+/** A figure cut out of its picture: its size, the middle of its head, and the top of its hair, as fractions. */
+export interface Cut { w: number; h: number; mid: number; crown: number }
+export const cutOf = (id: string): Cut | undefined => (CUTS as Record<string, Cut>)[id];
 export const clipUrl = (id: string) => asset(`/art/movie/${id}.mp4`);
 export const posterUrl = (id: string) => asset(`/art/movie/${id}.webp`);
 

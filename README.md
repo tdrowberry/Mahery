@@ -39,7 +39,8 @@ The story is a hand-drawn cartoon film: every shot is a short animated clip in `
 - `opening.ts` is the prologue, `road.ts` chapters one to five, `home.ts` the last chapter and both endings, `after.ts` what became of everyone, `frames.ts` the shots behind menus.
 - Lines that depend on the animal are in `src/data/roadVoices.ts` and `fireVoices.ts`.
 - The title screen's **Scenes** list replays anything already seen. A browser without WebGL2 gets still pictures: each clip has its first frame beside it.
-- `src/data/footage.json` lists every clip, whether it loops, and which part of the picture a tall phone should look at. Mahery wears a cloak in the film, so the same clips serve all eleven animals; only the animal's own shots differ.
+- `src/data/footage.json` lists every clip, whether it loops, and which part of the picture a tall phone should look at. Before the bond Mahery is a boy, and those clips serve everyone. After it he is half animal for good, so his close shots are drawn once for each of the eleven animals (`h-<animal>-bond`, `-dawn`, `-day`, `-fire`; in a scene, `k.hero('day')`), beside the animal's own (`m-<animal>-…`, `k.beast('day')`).
+- In wide shots he has his back to us and is not part of the clip: the player's own Mahery (`h-<animal>-back.webp`, `-sit.webp`, measured in `src/data/cutouts.json`) is stood in front of it, lit to match, with `him: k.him('back', x, y, height, light)`.
 - `npm test` checks every scene for all eleven animals: every clip exists with its first frame, and no line is too long to read.
 
 ## Where things live

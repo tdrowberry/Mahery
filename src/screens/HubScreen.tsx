@@ -13,6 +13,7 @@ import { Portrait } from '../components/Portrait';
 import { Scenery } from '../components/Scenery';
 import { Still } from '../components/Sprite';
 import { Reel } from '../film/Reel';
+import { kit } from '../film/kit';
 import { mapShot } from '../film/script/frames';
 
 /** Where the camps sit along each chapter's trail, in hundredths of the map. */
@@ -37,7 +38,7 @@ export function HubScreen() {
   const reached = getChapter(save?.story.chapter ?? 1).number;
   const [shown, setShown] = useState(reached);
   const [picked, setPicked] = useState<string | null>(null);
-  const country = useMemo(() => mapShot(shown), [shown]);
+  const animalId = save?.animalId ?? 'bear', country = useMemo(() => mapShot(kit(getAnimal(animalId)), shown), [animalId, shown]);
   if (!save) return null;
 
   const animal = getAnimal(save.animalId), m = save.mahery;

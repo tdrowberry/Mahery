@@ -27,8 +27,8 @@ export function BondScreen() {
     <div className="bond-screen">
       <Reel shots={shots} acts={BOND_ACTS} />
       <header className="bond-head">
-        <h1>Something was waiting</h1>
-        <p>It had already chosen. It is for life.</p>
+        <h1>What was following you?</h1>
+        <p>Choose your animal. The bond is for life, and from tonight you are half of it.</p>
       </header>
       <div className="bond-detail" key={picked}>
         <h2>{animal.name}</h2>

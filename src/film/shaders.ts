@@ -25,6 +25,24 @@ void main(){
   o=vec4(c,1.);
 }`;
 
+/** Somebody cut out and stood in front of the film: lit like it, breathing, with the wind in his clothes. */
+export const HIM_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec3 uTone, uRim; uniform float uSat, uTime, uCrown;
+void main(){
+  float d=clamp((vUv.y-uCrown)/(1.-uCrown),0.,1.); vec2 uv=vUv;
+  uv.x+=(sin(uTime*1.15+d*4.2)*.0055+sin(uTime*2.3+d*9.)*.0018)*smoothstep(.3,1.,d)+sin(uTime*.62)*.0016*(1.-d);
+  uv.y+=sin(uTime*1.45)*.0022*(1.-d);
+  if(uv.x<=0.||uv.x>=1.||uv.y<=0.||uv.y>=1.) discard;
+  vec4 t=texture(uTex,uv); if(t.a<.004) discard;
+  vec3 c=t.rgb/t.a; float l=dot(c,vec3(.3,.59,.11));
+  c=mix(vec3(l),c,uSat)*uTone*mix(1.,.8,smoothstep(.45,1.,d));
+  float edge=t.a-min(texture(uTex,uv+vec2(0.,-7.)/uSize).a, min(texture(uTex,uv+vec2(-5.,-3.)/uSize).a, texture(uTex,uv+vec2(5.,-3.)/uSize).a));
+  c+=uRim*smoothstep(.15,.9,edge);
+  c=pow(max(c,0.),vec3(1.12));
+  o=vec4(c*t.a,t.a);
+}`;
+
 /** The last pass: light, memory, fades, and the join between two shots. */
 export const FILM_POST_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;

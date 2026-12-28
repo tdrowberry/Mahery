@@ -1,5 +1,7 @@
 import { film, type Clan, type Frame, type Kit } from '../kit';
 import type { Act, Shot } from '../types';
+import { final } from './home';
+import { ch1, ch2, ch3, ch4, ch5 } from './road';
 
 // Shots that stand behind menus: pieces of the film itself, framed to leave room for the words. On a
 // wide screen the words go to one side; on a phone held upright the film keeps to the top.
@@ -18,8 +20,8 @@ export function titleReel(k: Kit, tall: boolean, enemy: Clan): Shot[] {
     film('p15', { ...ANYWHERE, via: 'black', viaMs: 2600, ...aside(tall, 0.6, 0.5, 0.96) }),
     k.beast('day', { ...ANYWHERE, ...aside(tall, 1, 0.47) }),
     film(lair, { ...ANYWHERE, ...how, ...aside(tall, 1, 0.47) }),
-    film('c1b', { ...ANYWHERE, ...aside(tall, 1, 0.46) }),
-    film('c4a', { ...ANYWHERE, ...aside(tall, 0.8, 0.52, 0.94) }),
+    k.hero('dawn', { ...ANYWHERE, ...aside(tall, 1, 0.46) }),
+    film('n-snow', { ...ANYWHERE, ...aside(tall, 0.8, 0.52, 0.94), him: k.him('back', 0.5, 0.36, 0.56, { light: [0.74, 0.8, 0.92], rim: [0.2, 0.24, 0.3] }) }),
   ];
 }
 
@@ -32,9 +34,13 @@ export const wonShot = (k: Kit, chapter: number, tall: boolean): Shot[] => [
   k.beast(chapter === 4 ? 'snow' : chapter === 6 ? 'night' : 'day', { via: 'black', viaMs: 900, ms: 14000, look: chapter === 2 ? 'filmWood' : chapter === 3 ? 'filmRiver' : chapter === 5 ? 'filmBlack' : chapter === 6 ? 'filmFire' : 'film', ...aside(tall, -1, 0.47) }),
 ];
 
-/** The country a chapter crosses. */
-const COUNTRY = ['c1a', 'c2e', 'c3a', 'c4a', 'c5a', 'f01'];
-export const mapShot = (chapter: number): Shot[] => [film(COUNTRY[chapter - 1] ?? 'c1a', { via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.94], ms: 24000, ease: 'inOut', hand: 0.2 })];
+/** The country a chapter crosses: the shot that opens it, held. */
+const COUNTRY = [ch1, ch2, ch3, ch4, ch5, final];
+export const mapShot = (k: Kit, chapter: number): Shot[] => {
+  // chapter two opens at a fire; its country is the wood after it
+  const beats = (COUNTRY[chapter - 1] ?? ch1).beforeStage1(k), shot = (chapter === 2 ? beats.find((b) => b.shot?.clip === 'c2e') : beats[0])!.shot!;
+  return [film(shot.clip, { him: shot.him, look: shot.look, via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.94], ms: 24000, ease: 'inOut', hand: 0.2 })];
+};
 
 /** What each answer would mean, while the player is still thinking about it. */
 export const FATES: Record<'kill' | 'banish', Shot[]> = {
