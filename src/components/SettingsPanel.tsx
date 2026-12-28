@@ -2,12 +2,15 @@ import { useGame, type Screen } from '../state/gameStore';
 import { useUiStore } from '../state/uiStore';
 import { useAudioSettings } from '../state/audioStore';
 import { AI_BLURB } from '../data/terms';
+import { BATTLE_SPEEDS } from '../state/audioStore';
+import { sfx } from '../lib/sfx';
+import { DifficultyPick } from './DifficultyPick';
 
 /** Screens that already have their own Settings button - MenuStrip's (see MenuStrip.tsx) for
  * hub/inventory/shop/skills, and BattleScreen's own copy (next to its home/exit button) for
- * battle. The floating gear here only needs to cover everywhere else (title, story, bond,
+ * battle, and the title's own menu. The floating gear here covers everywhere else (story, bond,
  * results, ending), so Settings is always one click away no matter what's on screen. */
-const HAS_MENU_STRIP: Screen[] = ['hub', 'inventory', 'shop', 'skills', 'battle'];
+const HAS_MENU_STRIP: Screen[] = ['title', 'hub', 'inventory', 'shop', 'skills', 'battle'];
 
 /** Gear icon rendered once at the app root (App.tsx). The overlay it opens is shared with the
  * MenuStrip's own Settings button (see uiStore) - one settingsOpen flag, two possible triggers,
@@ -22,6 +25,9 @@ export function SettingsPanel() {
   const muted = useAudioSettings((s) => s.muted);
   const setVolume = useAudioSettings((s) => s.setVolume);
   const setMuted = useAudioSettings((s) => s.setMuted);
+  const { sfxVolume, setSfxVolume, battleSpeed, setBattleSpeed, calmMotion, setCalmMotion, autoStory, setAutoStory } = useAudioSettings();
+  const save = useGame((s) => s.save);
+  const setDifficulty = useGame((s) => s.setDifficulty);
 
   return (
     <>
@@ -32,12 +38,12 @@ export function SettingsPanel() {
           title="Settings"
           aria-label="Settings"
         >
-          ⚙
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2.2" /><circle cx="8" cy="17" r="2.2" /></svg>
         </button>
       )}
       {open && (
         <div className="settings-overlay" onClick={closeSettings}>
-          <div className="steel settings-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="leaf settings-panel" role="dialog" aria-modal="true" aria-label="Settings" onClick={(e) => e.stopPropagation()}>
             <div className="ab-title">Settings</div>
 
             <div className="settings-section">
@@ -59,6 +65,34 @@ export function SettingsPanel() {
                 {muted ? 'Unmute music' : 'Mute music'}
               </button>
             </div>
+
+            <div className="settings-section">
+              <div className="settings-row"><label htmlFor="sfx-volume">Effects volume</label><span className="muted small">{sfxVolume === 0 ? 'Off' : `${Math.round(sfxVolume * 100)}%`}</span></div>
+              <input id="sfx-volume" type="range" min={0} max={100} value={Math.round(sfxVolume * 100)} onChange={(e) => setSfxVolume(Number(e.target.value) / 100)} onPointerUp={() => sfx.hit(0, 0.8)} className="settings-slider" />
+            </div>
+
+            <div className="settings-section">
+              <div className="settings-row"><span>Battle speed</span></div>
+              <div className="pick"><div className="pick-row" role="radiogroup" aria-label="Battle speed">
+                {BATTLE_SPEEDS.map((v) => <button key={v} role="radio" aria-checked={battleSpeed === v} className={battleSpeed === v ? 'on' : ''} onClick={() => setBattleSpeed(v)}>{v}×</button>)}
+              </div></div>
+              <label className="settings-check">
+                <input type="checkbox" checked={autoStory} onChange={(e) => setAutoStory(e.target.checked)} />
+                <span><b>Scenes play by themselves</b><i>Off: every line waits for you</i></span>
+              </label>
+              <label className="settings-check">
+                <input type="checkbox" checked={calmMotion} onChange={(e) => setCalmMotion(e.target.checked)} />
+                <span><b>Calm motion</b><i>No camera shake, zoom or flashes</i></span>
+              </label>
+            </div>
+
+            {save && screen !== 'title' && (
+              <div className="settings-section">
+                <div className="settings-row"><span>Difficulty</span></div>
+                <DifficultyPick value={save.settings.difficulty} onPick={setDifficulty} />
+                {screen === 'battle' && <p className="muted small">Takes effect from the next fight.</p>}
+              </div>
+            )}
 
             <div className="settings-section">
               <div className="settings-row"><span>Cloud save</span></div>

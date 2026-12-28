@@ -1,6 +1,9 @@
-import { useGame } from './state/gameStore';
+import { useEffect, useRef } from 'react';
+import { sfx } from './lib/sfx';
+import { useGame, type Screen } from './state/gameStore';
 import { useTerms } from './state/termsStore';
 import { Embers } from './components/Embers';
+import { PaintDefs } from './components/Paint';
 import { MusicPlayer } from './components/MusicPlayer';
 import { SettingsPanel } from './components/SettingsPanel';
 import { TermsViewer } from './components/TermsViewer';
@@ -32,8 +35,22 @@ function CurrentScreen() {
   }
 }
 
+/** Screens that are all part of one place. Anywhere else is a cut, and a cut comes up out of black. */
+const CAMP = new Set<Screen>(['hub', 'skills', 'inventory', 'shop']);
+function Curtain() {
+  const screen = useGame((s) => s.screen), last = useRef(screen), cuts = useRef(0);
+  if (last.current !== screen) { if (!(CAMP.has(last.current) && CAMP.has(screen))) cuts.current += 1; last.current = screen; }
+  return cuts.current ? <div key={cuts.current} className="curtain" aria-hidden="true" /> : null;
+}
+
 export default function App() {
   const termsAccepted = useTerms((s) => s.accepted);
+  useEffect(() => {
+    // fights make their own sounds
+    const click = (e: MouseEvent) => { const b = (e.target as Element).closest?.('button'); if (b && !b.closest('.fight')) sfx.tick(); };
+    document.addEventListener('click', click, true);
+    return () => document.removeEventListener('click', click, true);
+  }, []);
   // Nothing but the acceptance screen mounts until the terms are accepted - not even the music.
   if (!termsAccepted) {
     return (
@@ -45,8 +62,10 @@ export default function App() {
   }
   return (
     <>
+      <PaintDefs />
       <Embers />
       <CurrentScreen />
+      <Curtain />
       <MusicPlayer />
       <SettingsPanel />
       <TermsViewer />

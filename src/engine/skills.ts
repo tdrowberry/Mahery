@@ -70,6 +70,7 @@ export function getCompanionSkills(animal: AnimalDef): SkillDef[] {
     target: 'ally',
     ranks: COMPANION_SIGNATURE_RANKS,
     requires: COMPANION_FINISHERS.map((kind) => ({ skillId: companionSkillId(animal.id, kind), rank: 1 })),
+    requiresAny: true,
     minLevel: 2,
   };
   return [...shared, signature];
@@ -93,6 +94,8 @@ export function resolveSkill(def: SkillDef, rank: number): ActiveSkill {
     effects: rd.effects,
     summary: rd.summary,
     rank: r,
+    impact: rd.impact,
+    free: rd.free,
   };
 }
 
@@ -121,7 +124,12 @@ export function checkUnlock(
   const satisfied = (req: { skillId: string; rank: number }) => (skillRanks[req.skillId] ?? 0) >= req.rank;
   if (def.requires) {
     const missing = def.requires.find((r) => !satisfied(r));
-    if (missing) return { ok: false, reason: `Requires ${nameOf(missing.skillId)} rank ${missing.rank}.`, nextRank };
+    if (def.requiresAny) {
+      if (!def.requires.some(satisfied)) {
+        const names = def.requires.map((r) => nameOf(r.skillId));
+        return { ok: false, reason: `Finish any one branch first: ${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}.`, nextRank };
+      }
+    } else if (missing) return { ok: false, reason: `Requires ${nameOf(missing.skillId)} rank ${missing.rank}.`, nextRank };
   }
   return { ok: true, nextRank };
 }

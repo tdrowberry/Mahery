@@ -1,400 +1,365 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { paintId } from '../components/Paint';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { resolveEncounter, useGame } from '../state/gameStore';
 import { useUiStore } from '../state/uiStore';
-import { CHAPTER_BACKGROUNDS } from '../data/backgrounds';
-import type { ActiveSkill, Stance, StatusId } from '../data/types';
+import { BATTLE_SPEEDS, useAudioSettings } from '../state/audioStore';
+import { useBattleView } from '../state/battleView';
+import { ROLE_INFO, TIPS } from '../data/glossary';
+import type { ActiveSkill, Stance } from '../data/types';
 import {
-  activeUnit, canSelect, checkSkillUsable, otherPartyUnit, statusLabel, validTargets, type Unit,
+  aliveEnemies, BOND_FULL, canBondStrike, checkSkillUsable, DIFFICULTY, estimate, hasStatus, isPartyId, turnOrder, validTargets,
+  type BattleState, type Estimate, type UnitId,
 } from '../engine/combat';
-import { UnitSprite, attackTimingFor } from '../components/Sprite';
-import { usePresentedHealth } from '../components/usePresentedHealth';
-import { asset } from '../lib/asset';
-import { SkillIcon } from '../components/Icon';
+import { useStage } from '../battle/useStage';
+import { EnemyPlate, IntentBadge, PartyPlate, Pips, Tip } from '../battle/bits';
+import { Glyph } from '../components/Icon';
+import { Portrait } from '../components/Portrait';
 import { CombatLog } from '../components/CombatLog';
+import { Still } from '../components/Sprite';
+import { sfx } from '../lib/sfx';
+import '../styles/battle.css';
 
-const ENEMY_STEP_MS = 700;
-const BASE_SIZE = 165;
-
-/** A slot's position and depth: 'front' fighters read as closer (lower on the field, larger),
- * 'back' ones read as farther away (higher up, smaller) - real depth staggering instead of a
- * flat line-up, so an attacker's hop to its actual target reads as a clean, direct move instead
- * of two lines of fighters just trading blows in place across a flat row. */
-interface SlotLayout { style: CSSProperties; scale: number }
-const front = (side: 'left' | 'right', x: number): SlotLayout => ({ style: { [side]: `${x}%`, bottom: '8%' }, scale: 1 });
-const back = (side: 'left' | 'right', x: number): SlotLayout => ({ style: { [side]: `${x}%`, bottom: '30%' }, scale: 0.78 });
-
-/** Mahery is always the closer, larger figure; the bonded companion is staggered back and to
- * the side - smaller, further from the fight, exactly mirrored by the enemy front/back split
- * below so connecting all four (with two enemies) traces a trapezoid: wide at the front line,
- * narrower at the back. */
-function partySlotLayout(role: 'mahery' | 'companion'): SlotLayout {
-  return role === 'mahery' ? front('left', 10) : back('left', 22);
-}
-
-/** One enemy: centered, full size. Two: front/back mirroring the party exactly, completing the
- * trapezoid. Three: two forward side by side (the wedge's base) and one staggered further back
- * *and* further right - deeper into the enemy's own side - so the three form a triangle whose
- * point leans away from the party, "pointing right" the way a real skirmish line would refuse
- * its flank rather than stand in a flat row. */
-function enemySlotLayout(index: number, count: number): SlotLayout {
-  if (count <= 1) return front('right', 14);
-  if (count === 2) return index === 0 ? front('right', 10) : back('right', 22);
-  if (index === 0) return { style: { right: '32%', bottom: '6%' }, scale: 0.92 };
-  if (index === 1) return { style: { right: '12%', bottom: '6%' }, scale: 0.92 };
-  return { style: { right: '2%', bottom: '30%' }, scale: 0.75 };
-}
-const BUFFS: StatusId[] = ['strengthUp', 'instinctUp', 'speedUp', 'resolve', 'standTogether', 'guard', 'airborne'];
 const STANCES: { id: Stance; label: string; hint: string }[] = [
-  { id: 'aggressive', label: 'Aggressive', hint: 'Always swings for the biggest hit it can afford.' },
-  { id: 'balanced', label: 'Balanced', hint: 'Fights, but breaks off to heal or buff when it matters.' },
-  { id: 'support', label: 'Support', hint: 'Leans on healing and defense, attacks when there is nothing better to do.' },
+  { id: 'manual', label: 'You decide', hint: 'You give both of them their orders.' },
+  { id: 'aggressive', label: 'Attack', hint: 'It looks for the most damage it can do.' },
+  { id: 'balanced', label: 'Balanced', hint: 'It weighs hurting them against keeping you both standing.' },
+  { id: 'support', label: 'Support', hint: 'It heals, shields and protects first.' },
 ];
+const BOND = 'bond';
+type Armed = string | null;
 
-/** Health as the bars show it: a hit's damage lands when the attacker actually arrives - the same
- * moment the slash marks and damage number appear on the target - not the instant the engine
- * resolves the action. hitDelayMs is that arrival time (see hitDelayFor in BattleScreen). */
-function usePresentedUnitHealth(unit: Unit, hitDelayMs: number) {
-  const shield = unit.statuses.find((s) => s.id === 'guard')?.magnitude ?? 0;
-  return usePresentedHealth(unit, shield, hitDelayMs);
-}
-
-/** The teammate readout under the "Direct X instead" button - same timing as the HUD bars. */
-function TeamMeta({ unit, hitDelayMs }: { unit: Unit; hitDelayMs: number }) {
-  const shown = usePresentedUnitHealth(unit, hitDelayMs);
-  return <span className="muted small">{unit.name} · {shown.health}/{unit.maxHealth}</span>;
-}
-
-function HudRow({ unit, active, directing, align, hitDelayMs }: { unit: Unit; active?: boolean; directing?: boolean; align: 'left' | 'right'; hitDelayMs: number }) {
-  const shown = usePresentedUnitHealth(unit, hitDelayMs);
-  const hp = Math.max(0, shown.health) / unit.maxHealth;
-  const sp = unit.maxSpirit > 0 ? unit.spirit / unit.maxSpirit : 0;
-  return (
-    <div className={`hud-row ${align} ${active ? 'active' : ''} ${shown.health <= 0 ? 'down' : ''}`} data-testid={`hud-${unit.id}`}>
-      <div className="hud-bar hp">
-        <div className="fill" style={{ width: `${hp * 100}%` }} />
-        <span className="hud-name">{unit.name}{directing && <span className="dir-badge" title="You are directing this one">★</span>}</span>
-        <span className="hud-num">{shown.health} <span className="max">{unit.maxHealth}</span>{shown.shield > 0 && <span className="shield-num"> +{shown.shield}</span>}</span>
-      </div>
-      <div className="hud-bar sp">
-        <div className="fill" style={{ width: `${sp * 100}%` }} />
-        <span className="hud-num">{unit.spirit} <span className="max">{unit.maxSpirit}</span></span>
-      </div>
-      <div className="hud-statuses">
-        {unit.statuses.map((st) => (
-          <span key={st.id} className={`chip ${BUFFS.includes(st.id) ? 'buff' : 'debuff'}`} title={`${statusLabel(st.id)}: ${st.remainingTurns} turn(s)`}>
-            {statusLabel(st.id)}{st.id === 'guard' ? ` ${st.magnitude}` : ''} · {st.remainingTurns}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
+const describeEstimate = (e: Estimate, heal: boolean) => (heal
+  ? [e.heal > 0 && `+${e.heal}`, e.shield > 0 && `+${e.shield} shield`].filter(Boolean).join(' ')
+  : e.damage > 0 ? `≈${e.damage}` : '');
 
 export function BattleScreen() {
   const battle = useGame((s) => s.battle);
-  const battleRun = useGame((s) => s.battleRun);
-  const roamingEncounter = useGame((s) => s.roamingEncounter);
-  const battleUseSkill = useGame((s) => s.battleUseSkill);
-  const battleSelect = useGame((s) => s.battleSelect);
-  const battleSetStance = useGame((s) => s.battleSetStance);
-  const battleWait = useGame((s) => s.battleWait);
-  const battleAdvance = useGame((s) => s.battleAdvance);
-  const retryBattle = useGame((s) => s.retryBattle);
-  const leaveBattle = useGame((s) => s.leaveBattle);
-  const finishBattle = useGame((s) => s.finishBattle);
+  const run = useGame((s) => s.battleRun);
+  return battle ? <Fight key={run} /> : null;
+}
+
+function Fight() {
+  const battle = useGame((s) => s.battle);
+  const roaming = useGame((s) => s.roamingEncounter);
+  const flags = useGame((s) => s.save?.story.flags);
+  const { battleUseSkill, battleBond, battleWait, battleSetStance, retryBattle, leaveBattle, finishBattle, seeTip, setDifficulty } = useGame.getState();
   const openSettings = useUiStore((s) => s.openSettings);
-  const [targetId, setTargetId] = useState<string | null>(null);
-  const [settledSeq, setSettledSeq] = useState(0);
+  const busy = useBattleView((s) => s.busy);
+  const bond = useBattleView((s) => s.bond);
+  const callout = useBattleView((s) => s.callout);
+  const speed = useAudioSettings((s) => s.battleSpeed);
+  const setSpeed = useAudioSettings((s) => s.setBattleSpeed);
+  const [armed, setArmed] = useState<Armed>(null);
+  const [hovered, setHovered] = useState<Armed>(null);
+  const [ring, setRing] = useState<UnitId | null>(null);
+  const [pointed, setPointed] = useState<UnitId | null>(null);
   const [showLog, setShowLog] = useState(false);
-  const [confirmingExit, setConfirmingExit] = useState(false);
-  // Each party/enemy slot registers its own DOM node here so an attacking unit's sprite can
-  // measure the real on-screen distance to its target and travel there, rather than lunging a
-  // fixed amount in place. Slots are stable for the whole battle (nothing re-mounts them turn
-  // to turn), so reading a rect from a previous commit here is always still valid.
-  const slotRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const setSlotRef = (id: string) => (el: HTMLDivElement | null) => { slotRefs.current[id] = el; };
+  const [leaving, setLeaving] = useState(false);
 
-  // How far (in px, both axes) this unit's own last action should hop toward its target before
-  // playing the attack and hopping back - undefined for moves with no target (self-buffs, aoe)
-  // or before both slots have measurable positions. Defined up here (not down with the other
-  // battle-derived helpers below) because the enemy-turn pacing effect needs it too, and effects
-  // must run before the `if (!battle)` early return - it doesn't touch `battle` itself, only
-  // whatever unit it's given, so it's safe to define before battle is known non-null.
-  const travelVectorFor = (unit: Unit): { dx: number; dy: number } | undefined => {
-    const recipient = Object.values(battle?.units ?? {}).find((candidate) =>
-      candidate.side !== unit.side && candidate.lastHit?.actionSeq === unit.lastAction?.seq &&
-      ['damage', 'crit', 'miss'].includes(candidate.lastHit?.kind ?? ''));
-    const targetId = recipient?.id ?? unit.lastAction?.targetId;
-    if (!targetId) return undefined;
-    const from = slotRefs.current[unit.id];
-    const to = slotRefs.current[targetId];
-    if (!from || !to) return undefined;
-    const a = from.getBoundingClientRect();
-    const b = to.getBoundingClientRect();
-    const rawDx = (b.left + b.width / 2) - (a.left + a.width / 2);
-    const rawDy = b.bottom - a.bottom;
-    const dist = Math.hypot(rawDx, rawDy);
-    const STOP_SHORT_PX = (a.width + b.width) * 0.28; // leave a gap so attacker and target don't fully overlap at full reach
-    if (dist <= STOP_SHORT_PX) return { dx: 0, dy: 0 };
-    const scale = (dist - STOP_SHORT_PX) / dist;
-    return { dx: rawDx * scale, dy: rawDy * scale };
+  const host = useRef<HTMLDivElement>(null), pops = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null), dock = useRef<HTMLDivElement>(null);
+  const tags = useRef<Record<string, HTMLElement | null>>({});
+  const insets = useCallback(() => ({ top: (top.current?.offsetHeight ?? 0) * 0.62, bottom: dock.current?.offsetHeight ?? 0 }), []);
+  const { ready, flat, stage } = useStage(host, pops, tags, insets);
+
+  const last = useRef<BattleState>(battle!);
+  if (battle) last.current = battle;
+  const b = battle ?? last.current;
+  const enc = resolveEncounter(roaming, b.encounterId);
+  const actor = b.phase === 'playerTurn' && b.currentActor && isPartyId(b.currentActor) ? b.units[b.currentActor] : null;
+  const mine = !!actor && !busy;
+  const over = !busy && (b.phase === 'victory' || b.phase === 'defeat');
+  const foes = aliveEnemies(b);
+
+  const reset = useCallback(() => { setArmed(null); setHovered(null); setRing(null); }, []);
+  useEffect(() => { reset(); }, [b.beat, reset]);
+  useLayoutEffect(() => {
+    if (!mine) return;
+    // once now, and once more when the stage has finished moving everyone into place
+    let settle = 0;
+    const tidy = () => { stackBadges(Object.values(tags.current)); clearTimeout(settle); settle = window.setTimeout(() => stackBadges(Object.values(tags.current)), 260); };
+    tidy();
+    window.addEventListener('resize', tidy);
+    return () => { clearTimeout(settle); window.removeEventListener('resize', tidy); };
+  }, [mine, b.beat]);
+  useEffect(() => { if (mine) sfx.turn(); }, [mine, actor?.id, b.round]);
+
+  const skillOf = (id: Armed): ActiveSkill | null => actor?.skills.find((k) => k?.id === id) ?? null;
+  const bondProblem = canBondStrike(b);
+  const problemWith = (id: string) => (id === BOND ? bondProblem : actor ? (skillOf(id) ? checkSkillUsable(b, actor.id, skillOf(id)!) : 'Empty slot') : 'Not your turn.');
+  const targetsOf = (id: Armed): UnitId[] => (id === BOND ? foes.map((u) => u.id) : actor && skillOf(id) ? validTargets(b, actor.id, skillOf(id)!.target, skillOf(id)!) : []);
+
+  const fire = useCallback((id: string, target: UnitId) => {
+    sfx.select();
+    reset();
+    useBattleView.getState().set({ busy: true });
+    if (id === BOND) battleBond(target); else battleUseSkill(id, target);
+  }, [battleBond, battleUseSkill, reset]);
+
+  /** First press picks the move and shows what it would do; the second, or a target, sets it off. */
+  const press = (id: string) => {
+    if (!mine) return;
+    const why = problemWith(id);
+    if (why) { sfx.deny(); setArmed(null); setHovered(id); return; }
+    setRing(null);
+    const t = targetsOf(id);
+    if (armed === id) { if (t.length === 1 || skillOf(id)?.target !== 'enemy' && id !== BOND) fire(id, t[0]); else { sfx.tick(); setArmed(null); } return; }
+    sfx.tick();
+    setArmed(id);
   };
+  const touch = (id: UnitId) => {
+    if (!mine) return;
+    if (armed) { if (targetsOf(armed).includes(id)) { fire(armed, id); return; } sfx.deny(); setArmed(null); return; }
+    sfx.tick();
+    setRing((r) => (r === id ? null : id));
+  };
+  const wait = () => { if (mine) { sfx.tick(); reset(); useBattleView.getState().set({ busy: true }); battleWait(); } };
 
-  // Enemy and auto-ally turns play out one beat at a time, waiting exactly as long as whichever
-  // unit just acted needs to finish its own hop-out/hold/hop-back before letting the next beat
-  // start - a fixed pacing here was fine back when attacks were a quick in-place lunge, but now
-  // that they genuinely cross the field at a deliberately unhurried pace, a fixed delay shorter
-  // than the animation meant the next attacker could start hopping in while the last one was
-  // still mid-flight home. ENEMY_STEP_MS only remains as a fallback for the rare beat with
-  // nothing to time (a "hesitates" turn, or before any action has happened yet).
+  // Keyboard: 1-7 for moves, Tab through targets, Space to wait, Escape to step back.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (e.key === 'Escape') { if (armed || ring) reset(); return; }
+    if (!mine || leaving || (e.target as HTMLElement)?.closest?.('input, .settings-panel')) return;
+    if (/^[1-9]$/.test(e.key)) { const k = actor!.skills[Number(e.key) - 1]; if (k) press(k.id); } else if (e.key === 'b' || e.key === 'B') press(BOND);
+    else if (e.key === 'w' || e.key === 'W') wait();
+  };
+  useEffect(() => { const on = (e: KeyboardEvent) => keys.current(e); window.addEventListener('keydown', on); return () => window.removeEventListener('keydown', on); }, []);
+
+  const looking = armed ?? hovered;
+  const info = looking === BOND ? null : skillOf(looking);
+  const estimates = useMemo(() => {
+    if (!actor || !looking) return {} as Record<UnitId, Estimate>;
+    const sk = looking === BOND ? 'bond' as const : actor.skills.find((k) => k?.id === looking);
+    if (!sk) return {};
+    const to = sk === 'bond' ? aliveEnemies(b).map((u) => u.id) : validTargets(b, actor.id, sk.target, sk);
+    return Object.fromEntries(to.map((id) => [id, estimate(b, actor.id, sk, id)]));
+  }, [b, actor, looking]);
+
+  /** what the move in hand would do to this fighter, counting anyone who would step in */
+  const hitOn = (id: UnitId) => Object.values(estimates).find((e) => e.targetId === id && (e.damage > 0 || e.impact > 0) && b.units[id].side === 'enemy');
+
+  // Light up whoever is acting, whoever can be chosen, and whoever the pointer is on.
+  const aimedIds = armed ? targetsOf(armed) : [];
   useEffect(() => {
-    if (!battle || battle.phase !== 'enemyTurn') return;
-    const latestSeq = Math.max(0, ...Object.values(battle.units).map((u) => u.lastAction?.seq ?? 0));
-    const actor = Object.values(battle.units).find((u) => u.lastAction?.seq === latestSeq);
-    const v = actor ? travelVectorFor(actor) : undefined;
-    const stepMs = (actor && attackTimingFor(actor, v ? Math.hypot(v.dx, v.dy) : undefined)?.totalMs) || ENEMY_STEP_MS;
-    const t = setTimeout(() => battleAdvance(), stepMs);
-    return () => clearTimeout(t);
-  }, [battle, battleAdvance]);
+    const s = stage.current;
+    if (!s) return;
+    for (const f of s.fighters.values()) {
+      const aimed = mine && aimedIds.includes(f.id), over = mine && (pointed === f.id || ring === f.id), acting = mine && actor?.id === f.id;
+      f.mark = aimed || over ? { color: f.side === 'enemy' ? [1, 0.5, 0.32] : [0.6, 1, 0.5], power: over ? 1 : 0.6 } : null;
+      f.ringTo = acting ? [1, 0.8, 0.42, 0.95] : aimed ? [1, 0.42, 0.28, 0.75] : [1, 0.8, 0.42, 0];
+    }
+  });
 
-  const latestSeq = Math.max(0, ...Object.values(battle?.units ?? {}).map((u) => u.lastAction?.seq ?? 0));
-  useEffect(() => {
-    setSettledSeq(0);
-    if (!battle || !latestSeq) return;
-    const actor = Object.values(battle.units).find((u) => u.lastAction?.seq === latestSeq)!;
-    const v = travelVectorFor(actor);
-    const duration = attackTimingFor(actor, v ? Math.hypot(v.dx, v.dy) : undefined)?.totalMs ?? ENEMY_STEP_MS;
-    const timer = setTimeout(() => setSettledSeq(latestSeq), duration);
-    return () => clearTimeout(timer);
-  }, [latestSeq, battleRun]);
-  useEffect(() => { setTargetId(null); }, [battle?.currentActor, battle?.round, battle?.activeId]);
-  useEffect(() => {
-    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') setTargetId(null); };
-    window.addEventListener('keydown', close);
-    return () => window.removeEventListener('keydown', close);
-  }, []);
+  // One piece of advice at a time, the first time it matters.
+  const tip = useMemo(() => {
+    if (!mine || !flags) return null;
+    const seen = (id: string) => flags[`tip:${id}`];
+    const m = b.units.mahery;
+    const want: [string, boolean][] = [
+      ['intent', true], ['windup', foes.some((u) => !!u.charged)], ['footing', b.round >= 2 || foes.some((u) => u.footing < u.maxFooting)],
+      ['bond', bond >= BOND_FULL], ['guardian', foes.length > 1 && foes.some((u) => hasStatus(u, 'protect'))], ['mender', foes.some((u) => u.role === 'mender')],
+      ['slow', hasStatus(m, 'speedDown') || hasStatus(b.units.companion, 'speedDown')], ['poison', (m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2],
+      ['weaken', foes.some((u) => hasStatus(u, 'weaken'))], ['low', b.units.companion.health <= 0],
+    ];
+    return want.find(([id, on]) => on && !seen(id))?.[0] ?? null;
+  }, [mine, flags, b, bond, foes]);
 
-  if (!battle) return null;
-  const enc = resolveEncounter(roamingEncounter, battle.encounterId);
-  const bg = CHAPTER_BACKGROUNDS[enc.chapter];
-  const directed = battle.phase === 'playerTurn' && battle.currentActor ? battle.units[battle.currentActor] : activeUnit(battle); // who the player is currently giving orders to
-  const other = otherPartyUnit(battle); // fights automatically per the ally stance
-  const acting = battle.currentActor ? battle.units[battle.currentActor] : null;
-  const enemies = battle.enemyIds.map((id) => battle.units[id]);
-  const playerTurn = battle.phase === 'playerTurn' && settledSeq >= latestSeq;
-  const selectProblem = canSelect(battle, other.id === 'mahery' ? 'mahery' : 'companion');
-  const over = battle.phase === 'victory' || battle.phase === 'defeat';
+  const order = useMemo(() => {
+    const now = b.currentActor ? [b.currentActor] : [];
+    const rest = b.queue.filter((id) => b.units[id]?.health > 0 && !now.includes(id));
+    const next = turnOrder(b);
+    return { now: [...now, ...rest].filter((id) => b.units[id]?.health > 0), next: next.slice(0, Math.max(0, 8 - now.length - rest.length)) };
+  }, [b]);
 
-  const target = targetId ? battle.units[targetId] : undefined;
-  const targetSkills = target ? directed.skills.filter((skill): skill is ActiveSkill =>
-    !!skill && validTargets(battle, directed.id, skill.target).includes(target.id)) : [];
-  const pick = (skill: ActiveSkill) => {
-    if (!playerTurn || !target || checkSkillUsable(battle, directed.id, skill)) return;
-    battleUseSkill(skill.id, target.id);
-    setTargetId(null);
-  };
-  const chooseTarget = (id: string) => {
-    if (playerTurn && battle.units[id].health > 0) setTargetId(id);
-  };
-
-  const select = (unitId: 'mahery' | 'companion') => {
-    if (unitId === battle.activeId) return;
-    battleSelect(unitId);
-  };
-
-  // The most recently resolved action across the whole battle - whoever's lastAction.seq matches
-  // this is the one currently in motion, so a target only picks up a hit-delay from an attack
-  // that's genuinely still in flight toward it, not some earlier turn's stale lastAction.
-  const latestActionSeq = Math.max(0, ...Object.values(battle.units).map((u) => u.lastAction?.seq ?? 0));
-
-  // How long this unit should hold its hit reaction (flinch/impact flash/floating number) before
-  // showing it, timed to when whichever attacker is currently traveling toward it actually
-  // arrives - see attackTimingFor. 0 when nothing is currently attacking this unit (heals,
-  // poison ticks, and other hits with no in-flight attacker stay instant).
-  const hitDelayFor = (target: Unit): number => {
-    const attacker = Object.values(battle.units).find((u) => (
-      u.lastAction?.seq === target.lastHit?.actionSeq && u.lastAction?.seq === latestActionSeq
-    ));
-    if (!attacker) return 0;
-    const v = travelVectorFor(attacker);
-    return attackTimingFor(attacker, v ? Math.hypot(v.dx, v.dy) : undefined)?.impactMs ?? 0;
-  };
+  const ringUnit = ring ? b.units[ring] : null;
+  const ringSkills = ringUnit && actor ? actor.skills.filter((k): k is ActiveSkill => !!k && validTargets(b, actor.id, k.target, k).includes(ringUnit.id)) : [];
+  const ringBond = !!ringUnit && ringUnit.side === 'enemy' && !bondProblem;
 
   return (
-    <div className="game arena" key={battleRun}>
-      {/* top HUD: party left, enemies right, round in the middle */}
-      <div className="steel hud">
-        <div className="hud-side">
-          <HudRow unit={battle.units.mahery} active={battle.currentActor === 'mahery'} directing={battle.activeId === 'mahery'} align="left" hitDelayMs={hitDelayFor(battle.units.mahery)} />
-          <HudRow unit={battle.units.companion} active={battle.currentActor === 'companion'} directing={battle.activeId === 'companion'} align="left" hitDelayMs={hitDelayFor(battle.units.companion)} />
-        </div>
-        <div className="hud-mid">
-          <div className="round-badge" title="Round">{battle.round}</div>
-          <div className="hud-next">
-            {playerTurn ? <span className="now">{directed.name}</span> : acting ? <span>{acting.name}</span> : <span>...</span>}
-          </div>
-        </div>
-        <div className="hud-side right">
-          {enemies.map((e) => <HudRow key={e.id} unit={e} active={battle.currentActor === e.id} align="right" hitDelayMs={hitDelayFor(e)} />)}
-        </div>
-      </div>
+    <div className={`fight ${ready ? 'ready' : ''} ${mine ? 'mine' : ''} ${armed ? 'aiming' : ''}`} data-testid="battle">
+      <div className="stage" ref={host} onClick={() => { if (armed || ring) reset(); }} />
+      {!ready && <div className="stage-loading"><span>{enc.name}</span></div>}
 
-      {/* battlefield */}
-      <div className="field">
-        <div
-          className={`field-bg ${bg ? 'has-photo' : ''} ${bg?.tint ? `tint-${bg.tint}` : ''}`}
-          style={bg ? { backgroundImage: `linear-gradient(rgba(10,8,6,0.35), rgba(10,8,6,0.55)), url(${bg.url})` } : undefined}
-        />
-        <div className="field-title">{enc.name}</div>
-        {battle.banner && <div className="banner" data-testid="banner">{battle.banner}</div>}
-        {playerTurn && !battle.banner && <div className="banner hint-banner">{target ? `Choose a move for ${target.name}` : "Select an enemy to attack, or a teammate to heal or buff."}</div>}
-        <div className="field-party">
-          {(['mahery', 'companion'] as const).map((role) => {
-            const { style, scale } = partySlotLayout(role);
-            const unit = battle.units[role];
-            const v = travelVectorFor(unit);
-            return (
-              <div
-                key={role}
-                ref={setSlotRef(role)}
-                style={style}
-                className={`party-slot ${battle.activeId === role ? 'directing' : ''} ${targetId === role ? 'chosen-target' : ''}`} role="button" tabIndex={playerTurn && unit.health > 0 ? 0 : -1} aria-label={`Target ${unit.name}`} aria-pressed={targetId === role} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseTarget(role); } }}
-                onClick={() => chooseTarget(role)}
-                data-testid={`select-${role}`}
-              >
-                <UnitSprite
-                  unit={unit}
-                  size={(battle.activeId === role ? BASE_SIZE + 25 : BASE_SIZE) * scale}
-                  active={battle.currentActor === role}
-                  label={null}
-                  delay={role === 'companion' ? 0.5 : 0}
-                  travelDx={v?.dx}
-                  travelDy={v?.dy}
-                  hitDelayMs={hitDelayFor(unit)}
-                  idleSlot={role === 'mahery' ? 0 : 1}
-                />
-              </div>
-            );
-          })}
-        </div>
-        <div className="field-enemies">
-          {enemies.map((e, i) => {
-            const { style, scale } = enemySlotLayout(i, enemies.length);
-            const v = travelVectorFor(e);
-            return (
-              <div key={e.id} ref={setSlotRef(e.id)} style={style} className={`enemy-slot ${targetId === e.id ? 'chosen-target' : ''}`} role="button" tabIndex={playerTurn && e.health > 0 ? 0 : -1} aria-label={`Target ${e.name}`} aria-pressed={targetId === e.id} onClick={() => chooseTarget(e.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseTarget(e.id); } }} data-testid={`enemy-${e.id}`}>
-                <UnitSprite
-                  unit={e}
-                  size={BASE_SIZE * scale}
-                  active={battle.currentActor === e.id}
-                  targetable={playerTurn}
-
-                  label={playerTurn && e.health > 0 ? e.name : null}
-                  delay={0.4 * (i + 1)}
-                  travelDx={v?.dx}
-                  travelDy={v?.dy}
-                  hitDelayMs={hitDelayFor(e)}
-                  idleSlot={2 + i}
-                />
-              </div>
-            );
-          })}
-        </div>
-
-        {over && settledSeq >= latestSeq && (
-          <div className="overlay">
-            <div className="box">
-              <h2>{battle.phase === 'victory' ? 'Victory' : 'Defeat'}</h2>
-              {battle.phase === 'victory' ? (
-                <>
-                  <div className="muted" style={{ marginBottom: 12 }}>{enc.xpReward} XP earned.</div>
-                  <button className="btn btn-primary" onClick={finishBattle} data-testid="continue-btn">Continue</button>
-                </>
-              ) : (
-                <div className="row" style={{ justifyContent: 'center' }}>
-                  <button className="btn btn-primary" onClick={retryBattle}>Retry</button>
-                  <button className="btn" onClick={leaveBattle}>Back to camp</button>
+      {/* a clear button over every fighter, moved by the stage each frame */}
+      <div className={`tags ${flat ? 'flat' : ''}`}>
+        {Object.values(b.units).filter((u) => u.side === 'player' || u.health > 0 || busy).map((u) => {
+          const est = estimates[u.id];
+          const aimed = !!armed && targetsOf(armed).includes(u.id);
+          return (
+            <div key={u.id} className={`tag ${u.side} ${aimed ? 'aimed' : ''} ${ring === u.id ? 'ringed' : ''} ${actor?.id === u.id && mine ? 'acting' : ''} ${armed && !aimed ? 'faded' : ''}`} ref={(el) => { tags.current[u.id] = el; }}
+              style={flat ? ({ left: u.side === 'player' ? (u.id === 'mahery' ? '24%' : '8%') : `${56 + (u.slot % 3) * 14}%`, bottom: u.slot % 2 ? '30%' : '20%' } as CSSProperties) : undefined}>
+              {flat && u.health > 0 && <Still art={u.art} paint={paintId(u)} side={u.side} />}
+              {u.health > 0 && <button className="tag-hit" aria-label={`${u.name}, ${u.health} of ${u.maxHealth} Health`} disabled={!mine} onClick={() => touch(u.id)} onPointerEnter={() => setPointed(u.id)} onPointerLeave={() => setPointed(null)} onFocus={() => setPointed(u.id)} onBlur={() => setPointed(null)} data-testid={`target-${u.id}`} />}
+              {u.side === 'enemy' && u.health > 0 && (
+                <div className="tag-top">
+                  {mine && <IntentBadge battle={b} unit={u} />}
                 </div>
               )}
+              {mine && est && looking && (
+                <div className={`est ${est.kills ? 'kills' : est.breaks ? 'breaks' : ''}`}>
+                  <b>{describeEstimate(est, u.side === 'player')}</b>
+                  {est.kills ? <span>Defeats</span> : est.breaks ? <span>Staggers</span> : est.impact > 0 && est.targetId === u.id ? <span>{est.impact} Impact</span> : null}
+                  {est.targetId !== u.id && <span>{b.units[est.targetId].name} steps in</span>}
+                </div>
+              )}
+              {u.side === 'enemy' && u.health > 0 && <Footing id={u.id} taken={mine ? hitOn(u.id)?.impact : 0} />}
             </div>
+          );
+        })}
+      </div>
+      <div className="pops" ref={pops} aria-hidden="true" />
+
+      <div className="hud-top" ref={top}>
+        <div className="plates">
+          <PartyPlate unit={b.units.mahery} acting={b.currentActor === 'mahery'} />
+          <PartyPlate unit={b.units.companion} acting={b.currentActor === 'companion'} />
+        </div>
+        <div className="order" aria-label="Turn order">
+          <div className="order-round">Round {Math.max(1, b.round)}</div>
+          <div className="order-row">
+            {order.now.map((id, i) => <Tip key={`n${id}`} side="down" className={i === 0 ? 'now' : ''} tip={<><b>{b.units[id].name}</b>{i === 0 ? 'Acting now.' : 'Still to act this round.'}</>}><Portrait art={b.units[id].art} paint={paintId(b.units[id])} side={b.units[id].side} size={i === 0 ? 40 : 30} /></Tip>)}
+            <span className="order-gap" />
+            {order.next.map((id) => <span key={`x${id}`} className="later"><Portrait art={b.units[id].art} paint={paintId(b.units[id])} side={b.units[id].side} size={24} /></span>)}
           </div>
-        )}
+        </div>
+        <div className="plates right">
+          {b.enemyIds.map((id) => <EnemyPlate key={id} unit={b.units[id]} acting={b.currentActor === id} onClick={() => touch(id)} est={mine ? hitOn(id) : undefined} />)}
+        </div>
       </div>
 
-      {/* bottom controls: teammate + stance, home/exit + settings + log, action bar + skip turn */}
-      <div className="controls">
-        <div className="steel ctl-left">
-          <button className="team-btn" disabled={!!selectProblem || settledSeq < latestSeq} onClick={() => select(other.id === 'mahery' ? 'mahery' : 'companion')} title={selectProblem ?? `Direct ${other.name} instead`} data-testid="select-other-btn">
-            &lt; Direct {other.name} instead &gt;
-          </button>
-          <div className="team-meta">
-            <TeamMeta unit={other} hitDelayMs={hitDelayFor(other)} />
-          </div>
-          <div className="stance-row">
-            {STANCES.map((st) => (
-              <button
-                key={st.id}
-                className={`stance-btn ${battle.allyStance === st.id ? 'on' : ''}`}
-                onClick={() => battleSetStance(st.id)}
-                title={st.hint}
-                data-testid={`stance-${st.id}`}
-              >
-                {st.label}
+      {callout && <div key={callout.key} className={`callout ${callout.tone}`}><b>{callout.title}</b>{callout.line && <span>{callout.line}</span>}</div>}
+
+      {/* the ring of moves around whoever was clicked */}
+      {mine && ringUnit && actor && (
+        <Ring anchor={tags.current[ringUnit.id]}>
+          {[...ringSkills.map((k) => k.id), ...(ringBond ? [BOND] : [])].map((id, i, all) => {
+            const k = skillOf(id), why = problemWith(id), a = -Math.PI / 2 + ((i - (all.length - 1) / 2) * Math.PI * 1.36) / Math.max(4, all.length - 1);
+            return (
+              <button key={id} className={`ring-btn ${why ? 'off' : ''} ${id === BOND ? 'bond' : ''}`} style={{ '--x': Math.cos(a).toFixed(3), '--y': Math.sin(a).toFixed(3), '--i': i } as CSSProperties}
+                onMouseEnter={() => setHovered(id)} onFocus={() => setHovered(id)} onMouseLeave={() => setHovered(null)} aria-label={k?.name ?? 'Bond Strike'}
+                onClick={() => { if (why) { sfx.deny(); return; } fire(id, id === BOND || k!.target === 'enemy' ? ringUnit.id : targetsOf(id)[0]); }} data-testid={`ring-${id}`}>
+                <Glyph icon={k?.icon ?? 'bond'} />{k && k.spiritCost > 0 && <i>{k.spiritCost}</i>}
               </button>
-            ))}
-          </div>
+            );
+          })}
+          {ringUnit.side === 'enemy' && !hovered && <div className="ring-info"><b>{ringUnit.name}</b><em>{ROLE_INFO[ringUnit.role ?? 'striker'].label}</em>{ROLE_INFO[ringUnit.role ?? 'striker'].text}</div>}
+        </Ring>
+      )}
+
+      <div className="dock" ref={dock}>
+        <div className="dock-info" aria-live="polite">
+          {info ? (
+            <><b>{info.name}</b><span className="meta">{info.spiritCost ? `${info.spiritCost} Spirit` : 'Free'}{info.cooldown ? ` · ${info.cooldown} turn cooldown` : ''}{info.free ? ' · keeps your turn' : ''}</span><p>{info.summary}</p>
+              {problemWith(info.id) ? <em className="why">{problemWith(info.id)}</em> : armed && <em>{info.target === 'enemy' ? 'Choose who to hit.' : 'Press again to use it.'}</em>}</>
+          ) : looking === BOND ? (
+            <><b>Bond Strike</b><span className="meta">Uses the whole Bond gauge</span><p>Mahery and {b.units.companion.name} strike together for 220% Strength each, ignoring half of any shield, with 6 Impact between them.</p>{bondProblem ? <em className="why">{bondProblem}</em> : armed && <em>Choose who to hit.</em>}</>
+          ) : mine && actor ? <><b>{actor.name}'s turn</b><p className="quiet">Pick a move, or tap a fighter to see what reaches them.</p></> : <p className="quiet">{over ? '' : 'Watch what they do.'}</p>}
         </div>
-        <div className="steel ctl-center">
-          <button className="round-btn" onClick={() => setConfirmingExit(true)} title="Exit fight and return to camp" data-testid="home-exit-btn">
-            <img className="round-btn-img" src={asset('/art/branding/logo-alt.jpg')} alt="" />
+        <div className="dock-row">
+          <button className={`bond-orb ${bond >= BOND_FULL ? 'full' : ''} ${armed === BOND ? 'armed' : ''}`} style={{ '--p': `${bond}%` } as CSSProperties} onClick={() => press(BOND)} onMouseEnter={() => setHovered(BOND)} onMouseLeave={() => setHovered(null)} disabled={!mine} aria-label={`Bond Strike, gauge ${Math.round(bond)} of 100`} data-testid="bond-btn">
+            <Glyph icon="bond" /><span>{bond >= BOND_FULL ? 'Ready' : `${Math.round(bond)}%`}</span>
           </button>
-          <div className="ctl-center-row">
-            <button className="mini-btn" onClick={openSettings} title="Settings" data-testid="battle-settings-btn">⚙</button>
-            <button className="mini-btn" onClick={() => setShowLog((v) => !v)} title="Combat log">{showLog ? '▾' : '▸'}</button>
+          <div className={`skillbar ${actor?.id ?? ''}`}>
+            {(actor ?? b.units[b.activeId]).skills.map((k, i) => {
+              if (!k) return <span key={i} className="skillbar-slot empty" aria-hidden="true" />;
+              const owner = actor ?? b.units[b.activeId], cd = owner.cooldowns[k.id] ?? 0, why = actor ? checkSkillUsable(b, actor.id, k) : null;
+              return (
+                <button key={k.id} className={`skillbar-slot ${armed === k.id ? 'armed' : ''} ${why ? 'off' : ''}`} onClick={() => press(k.id)} onMouseEnter={() => setHovered(k.id)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(k.id)} onBlur={() => setHovered(null)} aria-disabled={!mine || !!why} aria-label={`${k.name}${why ? `. ${why}` : ''}`} data-testid={`skill-${k.id}`}>
+                  <Glyph icon={k.icon} />
+                  <span className="slot-name">{k.name}</span>
+                  {k.spiritCost > 0 && <i className="cost">{k.spiritCost}</i>}
+                  <i className="key">{i + 1}</i>
+                  {cd > 0 && <span className="cd">{cd}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <div className="dock-side">
+            <button className="side-btn wide" onClick={wait} disabled={!mine} title="End this turn and recover 4 Spirit (W)" data-testid="skip-turn-btn">Wait</button>
+            <button className="side-btn" onClick={() => setSpeed(BATTLE_SPEEDS[(BATTLE_SPEEDS.findIndex((s) => s === speed) + 1) % BATTLE_SPEEDS.length])} title="Battle speed" aria-label={`Battle speed ${speed}`}>{speed}×</button>
+            <button className={`side-btn ${showLog ? 'on' : ''}`} onClick={() => setShowLog((v) => !v)} title="Combat log" aria-label="Combat log">☰</button>
+            <button className="side-btn" onClick={openSettings} title="Settings" aria-label="Settings" data-testid="battle-settings-btn">⚙</button>
+            <button className="side-btn" onClick={() => setLeaving(true)} title="Leave the fight" aria-label="Leave the fight" data-testid="home-exit-btn">✕</button>
           </div>
         </div>
-        <div className="steel ctl-right">
-          <div className="ctl-actor">{directed.name} {playerTurn ? 'acts' : <span className="muted">waiting...</span>}</div>
-          <div className="ctl-acts-row">
-            <div className="target-moves" aria-live="polite">
-              {playerTurn && target ? <>
-                <div className="target-menu-heading"><strong>{directed.name} / {target.name}</strong><button className="btn btn-sm" onClick={() => setTargetId(null)} aria-label="Close moves">Close</button></div>
-                <div className="target-move-grid">{targetSkills.map((skill) => {
-                  const problem = checkSkillUsable(battle, directed.id, skill);
-                  return <button key={skill.id} className="target-move" disabled={!!problem} onClick={() => pick(skill)} data-testid={`skill-${skill.id}`} title={problem ?? skill.summary}>
-                    <SkillIcon icon={skill.icon} color={directed.color} size={32} dim={!!problem} />
-                    <span><strong>{skill.name}</strong><small>{problem ?? `${skill.spiritCost} Spirit${skill.target === 'allEnemies' ? ' / All enemies' : ''}`}</small><small>{skill.summary}</small></span>
-                  </button>;
-                })}</div>
-                {!targetSkills.length && <span className="muted">No equipped moves for this target. Select another fighter.</span>}
-              </> : <span className="muted">{playerTurn ? 'Click a fighter to see available moves.' : 'Resolving the turn...'}</span>}
-            </div>
-            <button className="btn btn-sm skip-turn-btn" disabled={!playerTurn} onClick={battleWait} title="Skip your turn without acting" data-testid="skip-turn-btn">
-              Skip Turn
-            </button>
-          </div>
-          <div className="error" data-testid="battle-error">{battle.lastError ?? ''}</div>
+        <div className="stance" role="radiogroup" aria-label={`Who commands ${b.units.companion.name}`}>
+          <span>{b.units.companion.name}</span>
+          {STANCES.map((st) => <button key={st.id} role="radio" aria-checked={b.allyStance === st.id} className={b.allyStance === st.id ? 'on' : ''} title={st.hint} disabled={!mine} onClick={() => { sfx.tick(); battleSetStance(st.id); }} data-testid={`stance-${st.id}`}>{st.label}</button>)}
         </div>
       </div>
 
-      {confirmingExit && (
-        <div className="overlay" onClick={() => setConfirmingExit(false)}>
-          <div className="box" onClick={(e) => e.stopPropagation()}>
-            <h2>Exit Fight?</h2>
-            <div className="muted small" style={{ marginBottom: 14 }}>Leave this fight and return to camp?</div>
-            <div className="row" style={{ justifyContent: 'center' }}>
-              <button className="btn btn-primary" onClick={leaveBattle} data-testid="confirm-exit-btn">Yes</button>
-              <button className="btn btn-sm" onClick={() => setConfirmingExit(false)}>No</button>
-            </div>
+      {tip && <div className="coach" key={tip}><b>{TIPS[tip].title}</b><p>{TIPS[tip].text}</p><button onClick={() => { sfx.tick(); seeTip(tip); }} data-testid="tip-ok">Got it</button></div>}
+      {showLog && <div className="log-drawer"><CombatLog entries={b.log} /></div>}
+
+      {over && battle && (
+        <div className={`verdict ${b.phase}`}>
+          <div className="verdict-box">
+            <h2>{b.phase === 'victory' ? 'Victory' : 'Mahery falls'}</h2>
+            {b.phase === 'victory' ? (
+              <><p>{enc.name}, won in {b.round} {b.round === 1 ? 'round' : 'rounds'}.</p><button className="btn btn-primary" onClick={finishBattle} data-testid="continue-btn" autoFocus>Continue</button></>
+            ) : (
+              <>
+                <p>{advice(b)}</p>
+                <div className="verdict-row"><button className="btn btn-primary" onClick={retryBattle} data-testid="retry-btn" autoFocus>Try again</button><button className="btn" onClick={leaveBattle}>Back to camp</button></div>
+                {b.difficulty !== 'story' && <button className="linkish" onClick={() => { setDifficulty(b.difficulty === 'heroic' ? 'hunter' : 'story'); retryBattle(); }}>Try again on {DIFFICULTY[b.difficulty === 'heroic' ? 'hunter' : 'story'].label}</button>}
+              </>
+            )}
           </div>
         </div>
       )}
-
-      {showLog && (
-        <div className="steel log-panel">
-          <CombatLog entries={battle.log} />
+      {leaving && (
+        <div className="verdict" onClick={() => setLeaving(false)}>
+          <div className="verdict-box" onClick={(e) => e.stopPropagation()}>
+            <h2>Leave this fight?</h2><p>You go back to camp. Nothing from this fight is kept.</p>
+            <div className="verdict-row"><button className="btn btn-primary" onClick={leaveBattle} data-testid="confirm-exit-btn">Leave</button><button className="btn" onClick={() => setLeaving(false)}>Keep fighting</button></div>
+          </div>
         </div>
       )}
     </div>
   );
+}
+
+function Footing({ id, taken }: { id: UnitId; taken?: number }) {
+  const v = useBattleView((s) => s.units[id]);
+  if (!v || v.down) return null;
+  return <div className="tag-foot"><Pips left={v.footing} max={v.maxFooting} taken={taken} /></div>;
+}
+
+/** Keeps the ring centred on a fighter and inside the screen. */
+function Ring({ anchor, children }: { anchor: HTMLElement | null; children: React.ReactNode }) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    if (!anchor) return;
+    const r = anchor.getBoundingClientRect(), pad = 118;
+    setAt({ x: Math.min(innerWidth - pad, Math.max(pad, r.left + r.width / 2)), y: Math.min(innerHeight - pad - 60, Math.max(pad + 30, r.top + r.height * 0.5)) });
+  }, [anchor]);
+  return at && <div className="moves-ring" style={{ left: at.x, top: at.y }}>{children}</div>;
+}
+
+/** What to try next time, from how this one was lost. */
+function advice(b: BattleState): string {
+  const foes = aliveEnemies(b), m = b.units.mahery;
+  if (foes.some((u) => u.role === 'mender') && foes.length > 1) return 'Their mender was still standing. Bring it down first, or stagger it on the turn it means to heal.';
+  if (b.bond >= BOND_FULL) return 'The Bond was full when you fell. A Bond Strike can stagger almost anything and end a fight early.';
+  if (foes.some((u) => u.role === 'guardian') && foes.length > 1) return 'The guardian soaked up your attacks. Break its Footing to strip its armor and get at the others.';
+  if ((m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2) return 'Poison did much of the work. Second Wind clears every stack at once.';
+  if (b.units.companion.health <= 0) return 'You were fighting alone. Rally can bring your companion back, and shields keep it from falling at all.';
+  if (foes.some((u) => u.isBoss)) return 'Leaders repeat a pattern. Save your hardest hits to break them on the turn they wind up.';
+  return 'Watch the badges above them. Stagger, brace against or redirect the biggest hit each round, and take the rest.';
+}
+
+/** Badges over enemies step aside for each other and for the health plates, by the shortest way. */
+function stackBadges(tags: (HTMLElement | null)[]) {
+  const tops = tags.flatMap((t) => { const el = t?.querySelector<HTMLElement>('.tag-top'); return el?.firstElementChild ? [el] : []; });
+  for (const el of tops) el.style.setProperty('--up', '0px');
+  const taken = [...document.querySelectorAll('.plates .plate')].map((p) => p.getBoundingClientRect() as { left: number; right: number; top: number; bottom: number });
+  const boxes = tops.map((el) => ({ el, r: el.getBoundingClientRect() })).sort((p, q) => q.r.bottom - p.r.bottom);
+  for (const { el, r } of boxes) {
+    const near = taken.filter((o) => r.left < o.right + 4 && r.right + 4 > o.left);
+    const free = (up: number) => r.top - up >= 2 && near.every((o) => r.top - up >= o.bottom + 3 || r.bottom - up <= o.top - 3);
+    const ways = [0, ...near.flatMap((o) => [r.bottom - o.top + 4, r.top - o.bottom - 4])].filter(free);
+    const up = ways.sort((p, q) => Math.abs(p) - Math.abs(q))[0] ?? 0;
+    taken.push({ left: r.left, right: r.right, top: r.top - up, bottom: r.bottom - up });
+    el.style.setProperty('--up', `${up.toFixed(0)}px`);
+  }
 }

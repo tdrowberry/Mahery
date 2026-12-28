@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTerms } from '../state/termsStore';
 import { AI_BLURB } from '../data/terms';
+import { Scenery } from '../components/Scenery';
 import { TermsText } from '../components/TermsText';
 
 /** First-launch gate (and again whenever TERMS_VERSION changes): nothing else in the app is
@@ -10,8 +11,9 @@ export function TermsScreen() {
   const accept = useTerms((s) => s.accept);
   const [agreed, setAgreed] = useState(false);
   return (
-    <div className="game terms-screen">
-      <div className="steel terms-card">
+    <div className="page terms-screen">
+      <Scenery chapter={1} shade={0.55} />
+      <div className="leaf terms-card">
         <h1 className="terms-title">Terms &amp; Conditions</h1>
         <div className="muted small terms-lede">Please read and accept these terms to play Mahery.</div>
         <div className="terms-scroll" tabIndex={0} role="region" aria-label="Terms and Conditions">

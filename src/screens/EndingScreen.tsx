@@ -1,40 +1,47 @@
+import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../state/gameStore';
-import { heroArtId } from '../data/animals';
-import { Sprite } from '../components/Sprite';
+import { getAnimal } from '../data/animals';
+import { kit } from '../film/kit';
+import { Reel } from '../film/Reel';
+import { FATES } from '../film/script/frames';
+import { choiceShot } from '../film/script/home';
+import { setBeds, useScore } from '../lib/score';
 
-/** The final choice: Act 2's payoff. Yorrun is beaten and kneeling; the whole clan is watching
- * to see which Mahery decides to be. Kill and Banish each play their own short epilogue scene
- * (data/story.ts: 'ending.kill' / 'ending.banish') and mark the choice on the save for flavor. */
+const WORDS = {
+  ask: 'He looked up at me. He was waiting for me to be sure.',
+  kill: 'Both clans would be mine by morning, and so would everything that came after.',
+  banish: 'It was the mercy my father died for. I would be giving it to the man who killed him for it.',
+};
+
+/** The final choice: Yorrun is beaten and kneeling, and everyone is watching to see who Mahery
+ * decides to be. Each answer is looked at before it is given. */
 export function EndingScreen() {
   const save = useGame((s) => s.save);
   const chooseEnding = useGame((s) => s.chooseEnding);
-  if (!save) return null;
-
+  const [mind, setMind] = useState<'kill' | 'banish' | null>(null);
+  const wide = useMemo(() => (save ? [choiceShot(kit(getAnimal(save.animalId)))] : null), [save]);
+  useEffect(() => {
+    useScore.getState().set({ music: 'none' });
+    return () => { setBeds({}); useScore.getState().set({ music: null }); };
+  }, []);
+  useEffect(() => { setBeds(mind === 'banish' ? { wind: 0.7, fire: 0.2 } : { fire: 0.7, heart: mind ? 1.3 : 0.9, drone: mind ? 0.7 : 0.3 }); }, [mind]);
+  if (!save || !wide) return null;
   return (
-    <div className="game title-screen">
-      <div className="panel" style={{ width: 'min(560px, 100%)', textAlign: 'center' }}>
-        <div className="row" style={{ justifyContent: 'center', gap: 24, marginBottom: 8 }}>
-          <Sprite art={heroArtId(save.animalId)} color="#c98a4b" size={130} title="Mahery" />
-          <Sprite art="oldChief" color="#4a4a52" size={130} title="Yorrun" />
-        </div>
-        <h2>The Chief's Fire</h2>
-        <p className="muted small">
-          Yorrun kneels at his own fire, beaten, out of certainty for the first time Mahery has ever seen. The clan is watching. Whatever happens next, they will remember it as who Mahery decided to be.
-        </p>
-        <div className="row" style={{ justifyContent: 'center', gap: 14, marginTop: 18, flexWrap: 'wrap' }}>
-          <button className="btn btn-danger" style={{ minWidth: 200 }} onClick={() => chooseEnding('kill')} data-testid="ending-kill">
-            Kill him
-            <div className="small" style={{ fontWeight: 400, marginTop: 4, opacity: 0.85 }}>
-              By right of conquest and blood. Both clans are yours - and so is everything that comes after.
-            </div>
-          </button>
-          <button className="btn btn-primary" style={{ minWidth: 200 }} onClick={() => chooseEnding('banish')} data-testid="ending-banish">
-            Banish him
-            <div className="small" style={{ fontWeight: 400, marginTop: 4, opacity: 0.9 }}>
-              The mercy your father died for. Prove him right, and live with what that costs instead.
-            </div>
-          </button>
-        </div>
+    <div className="film awake choosing">
+      <div className="film-frame"><Reel shots={mind ? FATES[mind] : wide} /></div>
+      <div className="film-words"><p className="over" key={mind ?? 'ask'}><span>{WORDS[mind ?? 'ask']}</span></p></div>
+      <div className="fates" key={mind ? 'sure' : 'ask'}>
+        {mind ? (
+          <>
+            <button className={`fate ${mind}`} onClick={() => chooseEnding(mind)} data-testid={`ending-${mind}-confirm`}>{mind === 'kill' ? 'End it' : 'Let him go'}</button>
+            <button className="fate back" onClick={() => setMind(null)} data-testid="ending-back">Not yet</button>
+          </>
+        ) : (
+          <>
+            <button className="fate kill" onClick={() => setMind('kill')} data-testid="ending-kill">Kill him</button>
+            <button className="fate banish" onClick={() => setMind('banish')} data-testid="ending-banish">Banish him</button>
+          </>
+        )}
       </div>
     </div>
   );

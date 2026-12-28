@@ -9,6 +9,8 @@ import { getPassive, pendingChoicePoints } from '../data/passives';
 import { SkillIcon } from '../components/Icon';
 import { SkillTooltip } from '../components/SkillTooltip';
 import { MenuStrip } from '../components/MenuStrip';
+import { Scenery } from '../components/Scenery';
+import { sfx } from '../lib/sfx';
 
 /** A skill's own rank ceiling if it set one (signature skills go to 5), else the shared default. */
 const maxRankOf = (def: SkillDef) => def.maxRank ?? MAX_RANK;
@@ -111,9 +113,11 @@ export function SkillScreen() {
   };
 
   return (
-    <div className="game">
+    <div className="page camp">
+      <Scenery chapter={save.story.chapter} shade={0.74} />
+      <div className="abilities">
       {pendingPassive && (
-        <div className="steel passive-picker">
+        <div className="leaf passive-picker">
           <div className="ab-title">Choose a Passive Perk</div>
           <div className="muted small" style={{ marginBottom: 8 }}>
             Permanent, always in effect, never takes an action-bar slot. Pick one - a respec lets
@@ -156,7 +160,7 @@ export function SkillScreen() {
           extraCharInfo={<div className="char-points"><span>Attribute Points:</span><b>{m.attributePoints}</b></div>}
           sidePanels={
             <>
-              <div className="steel ab-panel attr-panel">
+              <div className="leaf ab-panel attr-panel">
                 <div className="ab-title">Your Attributes</div>
                 {ATTRS.map((a) => (
                   <div className="attr-line" key={a.key}>
@@ -174,7 +178,7 @@ export function SkillScreen() {
                 )}
               </div>
               <ResetPanel
-                title="Reset Build"
+                title="Start Over"
                 description="Refund every Ability and Attribute Point spent (abilities back to none but the free Basic Strike, attributes back to base) and reassign from scratch."
                 cost={respecCost(m.level)}
                 marks={m.marks}
@@ -201,7 +205,7 @@ export function SkillScreen() {
           onSetBarSlot={setCompanionActionBarSlot}
           sidePanels={
             <>
-              <div className="steel ab-panel attr-panel">
+              <div className="leaf ab-panel attr-panel">
                 <div className="ab-title">About the Companion</div>
                 <div className="muted small">
                   {animal.name} fights at Mahery's side every round. Its Health, Strength, Vitality
@@ -210,7 +214,7 @@ export function SkillScreen() {
                 </div>
               </div>
               <ResetPanel
-                title="Reset Companion Build"
+                title="Start Over"
                 description="Refund every companion Ability Point spent and clear its action bar back to just the free Basic Strike, so you can reassign from scratch."
                 cost={respecCost(m.level)}
                 marks={m.marks}
@@ -220,6 +224,7 @@ export function SkillScreen() {
           }
         />
       )}
+      </div>
       <MenuStrip current="skills" />
     </div>
   );
@@ -237,7 +242,7 @@ function ResetPanel({ title, description, cost, marks, onReset }: {
     setMessage(err ?? 'Reset. Reassign from scratch.');
   };
   return (
-    <div className="steel ab-panel">
+    <div className="leaf ab-panel">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
         <div className="ab-title">{title}</div>
         <span className="small muted">Marks: <span className="marks-num">{marks}</span></span>
@@ -291,7 +296,11 @@ function AbilityTreePanel({
 
   const onUnlock = (def: SkillDef) => {
     const err = unlock(def.id);
-    setMessage(err ?? `${def.name} is now rank ${(ranks[def.id] ?? 0) + 1} of ${maxRankOf(def)}.`);
+    if (err) sfx.deny(); else sfx.buff();
+    const rank = (ranks[def.id] ?? 0) + 1, free = actionBar.slice(0, ACTION_BAR_SLOTS).indexOf(null);
+    setMessage(err ?? (rank > 1 ? `${def.name} is now rank ${rank} of ${maxRankOf(def)}.`
+      : free >= 0 ? `${def.name} learned, and carried into battle in slot ${free + 1}.`
+        : `${def.name} learned. Every battle slot is taken: choose it under Known Abilities, then the slot to replace.`));
   };
 
   const onDrop = (e: DragEvent, slot: number) => {
@@ -316,7 +325,7 @@ function AbilityTreePanel({
   return (
     <div className="ability-screen">
       {/* left: ability tree */}
-      <div className="steel ab-panel">
+      <div className="leaf ab-panel">
         <div className="ab-title">Ability Tree</div>
         <div className="tree-box" style={{ height: treeHeight }}>
           <svg className="tree-links" viewBox={`0 0 300 ${treeHeight}`} width="300" height={treeHeight}>
@@ -335,7 +344,7 @@ function AbilityTreePanel({
                 onMouseEnter={() => setHoverId(def.id)} onMouseLeave={() => setHoverId(null)}>
                 <button
                   className={`tree-node ${rank === 0 ? 'locked' : ''} ${selectedId === def.id ? 'on' : ''} ${c.ok ? 'can' : ''}`}
-                  onClick={() => { setSelectedId(def.id); setMessage(null); }}
+                  onClick={() => { setSelectedId(def.id); setMessage(null); setHoverId(null); }}
                   draggable={rank > 0}
                   onDragStart={(e) => e.dataTransfer.setData('text/skill', def.id)}
                   data-testid={`node-${def.id}`}
@@ -344,7 +353,8 @@ function AbilityTreePanel({
                   <SkillIcon icon={def.icon} color={animal.color} size={52} dim={rank === 0} />
                   <span className="node-rank">{rank}/{maxRankOf(def)}</span>
                 </button>
-                {hoverId === def.id && <SkillTooltip def={def} rank={rank} />}
+                <span className="node-name" aria-hidden="true">{def.name}</span>
+                {hoverId === def.id && selectedId !== def.id && <SkillTooltip def={def} rank={rank} />}
               </div>
             );
           })}
@@ -353,7 +363,7 @@ function AbilityTreePanel({
 
       {/* center: character + side panels (attributes/passives or companion info, reset) */}
       <div className="ab-center">
-        <div className="steel ab-panel char-panel">
+        <div className="leaf ab-panel char-panel">
           <div className="char-name">{charName}</div>
           <div className="char-class">{charClass}</div>
           <div className="char-points"><span>Ability Points:</span><b>{abilityPoints}</b></div>
@@ -379,8 +389,8 @@ function AbilityTreePanel({
             </div>
           ) : (
             <div className="char-tip">
-              You can learn new skills with Ability Points. Hold your mouse over an ability for more information, click it to select.
-              <div className="muted small" style={{ marginTop: 8 }}>Tip: drag an unlocked ability from the Ability Pool onto the Combat Action Bar, or click one and then click a slot.</div>
+              Pick an ability on the tree to see what it does and learn it.
+              <div className="muted small" style={{ marginTop: 8 }}>To carry an ability into battle, choose it under Known Abilities, then choose a slot. Dragging works too.</div>
             </div>
           )}
         </div>
@@ -388,8 +398,8 @@ function AbilityTreePanel({
       </div>
 
       {/* right: action bar ring + ability pool */}
-      <div className="steel ab-panel">
-        <div className="ab-title">Combat Action Bar</div>
+      <div className="leaf ab-panel">
+        <div className="ab-title">Carried Into Battle</div>
         <div className="ring">
           {actionBar.slice(0, ACTION_BAR_SLOTS).map((id, i) => {
             const def = id ? skills.find((s) => s.id === id) : null;
@@ -411,7 +421,7 @@ function AbilityTreePanel({
           })}
           <div className="ring-center muted small">{actionBar.filter(Boolean).length}/{ACTION_BAR_SLOTS}</div>
         </div>
-        <div className="ab-title">Ability Pool</div>
+        <div className="ab-title">Known Abilities</div>
         <div className="pool">
           {unlocked.length === 0 && <div className="muted small">Learn an ability to see it here.</div>}
           {unlocked.map((def) => (
@@ -441,8 +451,8 @@ function SkillDetail({ def, rank, all }: { def: SkillDef; rank: number; all: Ski
   const nameOf = (id: string) => all.find((s) => s.id === id)?.name ?? id;
   return (
     <div className="small stack" style={{ gap: 4 }}>
-      {current && <div><b>Current:</b> {current.summary} <span className="muted">({current.spiritCost} Spirit{current.cooldown ? `, ${current.cooldown} turn cooldown` : ''})</span></div>}
-      {next && <div className={current ? 'muted' : ''}><b>{current ? 'Next tier' : 'Tier 1'}:</b> {next.summary} <span className="muted">({next.spiritCost} Spirit{next.cooldown ? `, ${next.cooldown} turn cooldown` : ''})</span></div>}
+      {current && <div><b>Now:</b> {current.summary} <span className="muted">({current.spiritCost} Spirit{current.cooldown ? `, ${current.cooldown} turn cooldown` : ''}{current.impact ? `, ${current.impact} Impact` : ''})</span></div>}
+      {next && <div className={current ? 'muted' : ''}><b>{current ? 'Next rank' : 'Rank 1'}:</b> {next.summary} <span className="muted">({next.spiritCost} Spirit{next.cooldown ? `, ${next.cooldown} turn cooldown` : ''}{next.impact ? `, ${next.impact} Impact` : ''})</span></div>}
       {def.requires && <div className="muted">Requires: {def.requires.map((r) => `${nameOf(r.skillId)} rank ${r.rank}`).join(', ')}</div>}
       {def.minLevel && <div className="muted">Requires level {def.minLevel}</div>}
     </div>

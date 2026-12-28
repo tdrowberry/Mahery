@@ -1,11 +1,12 @@
 import { create } from 'zustand';
-import type { AnimalId, Attributes, DialogueLine, EncounterDef, Stance } from '../data/types';
+import type { AnimalId, Attributes, Difficulty, EncounterDef, Stance } from '../data/types';
 import { getAnimal } from '../data/animals';
 import { createRoamingEncounter, getChapter, getEncounter } from '../data/encounters';
 import { getEnemy } from '../data/enemies';
 import { getGem, MAX_GUARD_REDUCTION, necklaceBonuses, shopPrice } from '../data/gems';
 import { pendingChoicePoints, passiveBonuses } from '../data/passives';
 import { getScene, PROLOGUE_WAKE } from '../data/story';
+import type { Beat } from '../film/kit';
 import {
   ACTION_BAR_SLOTS, BASE_ATTRIBUTES, companionAbilityPointsForLevels, gainXp, MAX_RANK, RANK_COST, respecCost,
 } from '../data/progression';
@@ -13,7 +14,7 @@ import {
   checkUnlock, companionSkillId, findCompanionSkill, findSkill, getAnimalSkills, getCompanionSkills, sharedSkillId,
 } from '../engine/skills';
 import {
-  advance, createBattle, playerSelectUnit, playerUseSkill, playerWait,
+  advance, createBattle, playerBondStrike, playerUseSkill, playerWait,
   setAllyStance as setAllyStanceEngine, type BattleState,
 } from '../engine/combat';
 import {
@@ -23,9 +24,10 @@ import {
 export type Screen = 'title' | 'story' | 'bond' | 'hub' | 'skills' | 'battle' | 'results' | 'inventory' | 'shop' | 'ending';
 
 export interface Dialogue {
-  lines: DialogueLine[];
+  lines: Beat[];
   index: number;
-  then: 'hub' | 'battle' | 'bond' | 'choice';
+  /** 'title' is a scene being watched again: nothing about the game changes */
+  then: 'hub' | 'battle' | 'bond' | 'choice' | 'title';
   /** the scene id this came from (e.g. 'ch2.afterBoss'), so the story screen can pick a
    * background for the chapter the SCENE belongs to - not save.story.chapter, which can
    * already have advanced to the next chapter by the time an "after boss" scene plays. */
@@ -74,6 +76,8 @@ interface GameState {
 
   // story
   advanceDialogue: () => void;
+  /** play a scene again, with the bond the save in `slot` has */
+  watchScene: (slot: SlotNumber, sceneId: string) => void;
 
   // progression
   unlockSkill: (skillId: string) => string | null;
@@ -107,7 +111,7 @@ interface GameState {
   startEncounter: (encounterId: string) => void;
   startRoamingEncounter: () => void;
   battleUseSkill: (skillId: string, targetId?: string) => void;
-  battleSelect: (unitId: 'mahery' | 'companion') => void;
+  battleBond: (targetId: string) => void;
   battleSetStance: (stance: Stance) => void;
   battleWait: () => void;
   battleAdvance: () => void;
@@ -116,6 +120,11 @@ interface GameState {
   finishBattle: () => void;
   closeResults: () => void;
   chooseEnding: (kind: 'kill' | 'banish') => void;
+
+  // how the player likes to fight
+  setDifficulty: (d: Difficulty) => void;
+  /** remember that a piece of battle advice has been read */
+  seeTip: (id: string) => void;
 }
 
 function persist(get: () => GameState, save: SaveFile): SaveFile {
@@ -146,6 +155,12 @@ export function effectiveDamageReductionPct(save: SaveFile): number {
 /** Every passive perk's bonuses, summed - see src/data/passives.ts. */
 export function effectivePassiveBonuses(save: SaveFile) {
   return passiveBonuses(save.mahery.passives);
+}
+
+/** A newly learned ability goes straight into the first empty battle slot. */
+function withNewSkill(bar: (string | null)[], skillId: string, rank: number) {
+  const free = bar.slice(0, ACTION_BAR_SLOTS).indexOf(null);
+  return rank > 1 || free < 0 || bar.includes(skillId) ? bar : bar.map((id, i) => (i === free ? skillId : id));
 }
 
 export const useGame = create<GameState>((set, get) => ({
@@ -214,12 +229,23 @@ export const useGame = create<GameState>((set, get) => ({
       beginBattle(set, get, id);
       return;
     }
+    if (dialogue.then === 'title') {
+      set({ dialogue: null, screen: 'title' });
+      return;
+    }
     if (dialogue.then === 'choice') {
       set({ dialogue: null, screen: 'ending' });
       return;
     }
     if (save) persist(get, save);
     set({ dialogue: null, screen: 'hub' });
+  },
+
+  watchScene: (slot, sceneId) => {
+    const save = loadSlot(slot);
+    if (!save) return;
+    const lines = sceneId === 'prologue.wake' ? PROLOGUE_WAKE : getScene(sceneId, getAnimal(save.animalId));
+    set({ dialogue: { lines, index: 0, then: 'title', sceneId }, screen: 'story' });
   },
 
   unlockSkill: (skillId) => {
@@ -231,10 +257,10 @@ export const useGame = create<GameState>((set, get) => ({
     if (!def) return 'Unknown skill.';
     const check = checkUnlock(def, save.mahery.skillRanks, save.mahery.level, save.mahery.abilityPoints, RANK_COST, all);
     if (!check.ok) return check.reason ?? 'Cannot unlock.';
-    const skillRanks = { ...save.mahery.skillRanks, [skillId]: Math.min(MAX_RANK, check.nextRank) };
+    const skillRanks = { ...save.mahery.skillRanks, [skillId]: Math.min(def.maxRank ?? MAX_RANK, check.nextRank) };
     const next: SaveFile = {
       ...save,
-      mahery: { ...save.mahery, skillRanks, abilityPoints: save.mahery.abilityPoints - RANK_COST },
+      mahery: { ...save.mahery, skillRanks, abilityPoints: save.mahery.abilityPoints - RANK_COST, actionBar: withNewSkill(save.mahery.actionBar, skillId, check.nextRank) },
     };
     set({ save: persist(get, next) });
     return null;
@@ -329,10 +355,10 @@ export const useGame = create<GameState>((set, get) => ({
     if (!def) return 'Unknown skill.';
     const check = checkUnlock(def, save.companion.skillRanks, save.mahery.level, save.companion.abilityPoints, RANK_COST, all);
     if (!check.ok) return check.reason ?? 'Cannot unlock.';
-    const skillRanks = { ...save.companion.skillRanks, [skillId]: Math.min(MAX_RANK, check.nextRank) };
+    const skillRanks = { ...save.companion.skillRanks, [skillId]: Math.min(def.maxRank ?? MAX_RANK, check.nextRank) };
     const next: SaveFile = {
       ...save,
-      companion: { ...save.companion, skillRanks, abilityPoints: save.companion.abilityPoints - RANK_COST },
+      companion: { ...save.companion, skillRanks, abilityPoints: save.companion.abilityPoints - RANK_COST, actionBar: withNewSkill(save.companion.actionBar, skillId, check.nextRank) },
     };
     set({ save: persist(get, next) });
     return null;
@@ -462,16 +488,30 @@ export const useGame = create<GameState>((set, get) => ({
     set({ battle: playerUseSkill(battle, skillId, targetId) });
   },
 
-  battleSelect: (unitId) => {
+  battleBond: (targetId) => {
     const { battle } = get();
     if (!battle) return;
-    set({ battle: playerSelectUnit(battle, unitId) });
+    set({ battle: playerBondStrike(battle, targetId) });
   },
 
+  // Remembered for the next fight too.
   battleSetStance: (stance) => {
-    const { battle } = get();
+    const { battle, save } = get();
     if (!battle) return;
-    set({ battle: setAllyStanceEngine(battle, stance) });
+    set({
+      battle: setAllyStanceEngine(battle, stance),
+      ...(save ? { save: persist(get, { ...save, settings: { ...save.settings, stance } }) } : {}),
+    });
+  },
+
+  setDifficulty: (difficulty) => {
+    const { save } = get();
+    if (save) set({ save: persist(get, { ...save, settings: { ...save.settings, difficulty } }) });
+  },
+
+  seeTip: (id) => {
+    const { save } = get();
+    if (save) set({ save: persist(get, { ...save, story: { ...save.story, flags: { ...save.story.flags, [`tip:${id}`]: true } } }) });
   },
 
   battleWait: () => {
@@ -654,10 +694,9 @@ function beginBattle(
     companion: { skillRanks: save.companion.skillRanks, actionBar: save.companion.actionBar },
     enemies: enc.enemyIds.map(getEnemy),
     seed: Date.now() % 2147483647,
+    difficulty: save.settings.difficulty,
+    stance: save.settings.stance,
   });
-  // run until it's the player's turn so the screen opens ready to act
-  let s = battle;
-  let guard = 0;
-  while (s.phase !== 'playerTurn' && s.phase !== 'victory' && s.phase !== 'defeat' && guard++ < 80) s = advance(s);
-  set({ battle: s, battleRun: get().battleRun + 1, screen: 'battle', pendingEncounterId: null, dialogue: null });
+  // The battle screen plays it from here, one beat at a time, so faster enemies are seen acting.
+  set({ battle, battleRun: get().battleRun + 1, screen: 'battle', pendingEncounterId: null, dialogue: null });
 }

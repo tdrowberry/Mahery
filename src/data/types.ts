@@ -2,7 +2,7 @@
 // everything flows from data/ through engine/.
 
 export type Scaling = 'strength' | 'instinct' | 'vitality';
-export type TargetRule = 'enemy' | 'allEnemies' | 'self' | 'ally';
+export type TargetRule = 'enemy' | 'allEnemies' | 'self' | 'ally' | 'allAllies';
 export type SharedKind =
   | 'basicStrike' | 'guardStance' | 'instinctSurge' | 'secondWind'
   | 'powerStrike' | 'weaken' | 'rally'
@@ -16,8 +16,12 @@ export type CompanionSharedKind =
   | 'nuzzle' | 'shieldAlly' | 'lick' | 'share' | 'calm'
   | 'rallyCry' | 'quicken' | 'harry';
 
-/** How the party member you are not directly controlling picks its moves each turn. */
-export type Stance = 'aggressive' | 'balanced' | 'support';
+/** Who gives the companion its orders. 'manual' means the player directs both fighters; the other
+ * three let it act on its own, leaning the way the name says. */
+export type Stance = 'manual' | 'aggressive' | 'balanced' | 'support';
+
+/** How hard the enemies hit and how much they take. Chosen per save, changeable at any time. */
+export type Difficulty = 'story' | 'hunter' | 'heroic';
 
 export type AnimalId =
   | 'bear' | 'moose' | 'boar' | 'wolf' | 'elk' | 'platypus'
@@ -28,14 +32,15 @@ export type ArtId =
   | 'mahery' | 'mahery-bear' | 'mahery-moose' | 'mahery-boar' | 'mahery-wolf' | 'mahery-elk'
   | 'mahery-mountainLion' | 'mahery-bobcat' | 'mahery-buffalo' | 'mahery-eagle' | 'mahery-platypus' | 'mahery-falcon'
   | AnimalId | 'skulker' | 'sessik' | 'weaver' | 'vethra' | 'enemy-snake' | 'enemy-spider'
-  | 'enemy-crocodile' | 'enemy-vulture' | 'enemy-raven' | 'clanWarrior' | 'oldChief';
+  | 'enemy-crocodile' | 'enemy-vulture' | 'enemy-raven' | 'clanWarrior' | 'oldChief'
+  | 'beast-snake' | 'beast-spider' | 'beast-crocodile' | 'beast-vulture' | 'beast-raven';
 
 /** Skill glyphs available in components/Icon.tsx */
 export type IconId =
   | 'slash' | 'shield' | 'roar' | 'heal' | 'guardAlly'
   | 'resolve' | 'charge' | 'rampage' | 'pack' | 'blessing' | 'venom'
   | 'pounce' | 'shadow' | 'stampede' | 'dive' | 'wind'
-  | 'power' | 'weaken' | 'rally';
+  | 'power' | 'weaken' | 'rally' | 'bond' | 'web' | 'drain' | 'feather' | 'skull' | 'summon';
 
 /**
  * Attack animation style, played on the caster's sprite in components/Sprite.tsx.
@@ -61,8 +66,16 @@ export type StatusId =
   | 'stun'          // skip the next turn
   | 'airborne'      // Eagle: hard to hit while the dive is pending
   | 'resolve'       // magnitude = damage reduction fraction, extra = reflect fraction
-  | 'standTogether' // on Mahery: next hit redirects to the companion
-  | 'charging';     // telegraphs a heavy attack landing on this unit's next turn - a real window to punish or brace
+  | 'standTogether' // on Mahery: hits aimed at him strike the companion instead
+  | 'charging'      // winding up a heavy attack that lands on this unit's next turn
+  | 'staggered'     // lost its footing: skips its next turn and takes far more damage until then
+  | 'marked'        // magnitude = extra damage taken, as a fraction
+  | 'rot'           // magnitude = fraction of healing lost
+  | 'regen'         // magnitude = Health back at the end of each turn
+  | 'blur'          // magnitude = how many single-target hits will miss outright
+  | 'protect'       // an enemy standing in front of its allies: it takes hits meant for them
+  | 'armor'         // magnitude = damage reduction fraction; gone while staggered
+  | 'brace';        // set for the next blow: a heavy attack that lands here jars the attacker
 
 export interface Attributes {
   vitality: number;
@@ -95,6 +108,12 @@ export type Effect =
        * of `status` the target carries (Weaken/Bleed stack up to 3 - see STACKABLE_CAP in
        * engine/combat.ts); a status that doesn't stack just counts as 1 when present. */
       bonusVsStatus?: { status: StatusId; multiplier: number };
+      /** number of separate hits, each for `multiplier` */
+      hits?: number;
+      /** extra damage against a target under this fraction of its Health */
+      execute?: { belowPct: number; bonus: number };
+      /** share of the damage dealt that comes back to the caster as Health */
+      drainPct?: number;
     }
   | { kind: 'heal'; scaling: Scaling; multiplier: number }
   | { kind: 'restoreSpirit'; amount: number }
@@ -110,7 +129,14 @@ export type Effect =
       /** scale magnitude by an attribute of the caster (used by poison and bleed) */
       scaling?: Scaling;
     }
-  | { kind: 'cleanse' } // remove negative statuses from the caster
+  | { kind: 'cleanse'; only?: StatusId[] } // remove negative statuses (all of them, or just these)
+  | { kind: 'purge' }                       // strip shields and buffs from the target
+  | { kind: 'stealSpirit'; amount: number }
+  | { kind: 'stunIf'; status: StatusId }    // the target loses its next turn, but only if already set up
+  | { kind: 'interrupt'; impact: number }   // extra Impact against an enemy that is winding up
+  | { kind: 'summon'; enemyId: string; count: number }
+  | { kind: 'revive'; pct: number }         // a downed ally stands back up
+  | { kind: 'bond'; amount: number }        // fill the Bond gauge
   | { kind: 'special'; key: SpecialKey; params?: Record<string, number> };
 
 export interface RankDef {
@@ -118,6 +144,10 @@ export interface RankDef {
   cooldown: number; // turns of the caster before reuse, 0 = none
   effects: Effect[];
   summary: string;  // tooltip line for this rank
+  /** how much Footing each hit knocks out of an enemy (see engine/combat.ts) */
+  impact?: number;
+  /** does not end the turn */
+  free?: boolean;
 }
 
 export interface SkillDef {
@@ -138,6 +168,8 @@ export interface SkillDef {
    * capstone keeps paying off longer than the shared skills around it. */
   maxRank?: number;
   requires?: { skillId: string; rank: number }[];
+  /** one of `requires` is enough */
+  requiresAny?: boolean;
   minLevel?: number;
 }
 
@@ -153,6 +185,8 @@ export interface ActiveSkill {
   effects: Effect[];
   summary: string;
   rank: number;
+  impact?: number;
+  free?: boolean;
 }
 
 export interface SharedSkillTemplate {
@@ -162,6 +196,8 @@ export interface SharedSkillTemplate {
   target: TargetRule;
   ranks: [RankDef, RankDef, RankDef];
   requires?: { skillId: string; rank: number }[];
+  /** one of `requires` is enough */
+  requiresAny?: boolean;
   minLevel?: number;
 }
 
@@ -174,6 +210,8 @@ export interface CompanionSkillTemplate {
   target: TargetRule;
   ranks: [RankDef, RankDef, RankDef];
   requires?: { skillId: string; rank: number }[];
+  /** one of `requires` is enough */
+  requiresAny?: boolean;
   minLevel?: number;
 }
 
@@ -212,13 +250,36 @@ export interface AnimalDef {
 
 export interface AiRule {
   healthBelowPct?: number;        // use only when own health is below this fraction
-  targetLacksStatus?: StatusId;   // use only when the target does not have this status
+  allyHealthBelowPct?: number;    // use only when some other enemy is below this fraction
+  hasAllies?: boolean;            // use only while another enemy is standing
+  fewerThanAllies?: number;       // use only while fewer than this many other enemies stand
+  targetLacksStatus?: StatusId;   // only against someone who does not have this status
+  targetHasStatus?: StatusId;     // only against someone who does
+  selfLacksStatus?: StatusId;
   oncePerBattle?: boolean;
+  /** taken ahead of everything else whenever its conditions hold */
+  priority?: boolean;
 }
 
 export interface EnemyMove extends ActiveSkill {
   weight: number;
   ai?: AiRule;
+  /** spends one turn winding up in plain sight, then lands on the next */
+  windup?: boolean;
+}
+
+/** What a fighter is for. Shown on the battlefield, so the player knows who to deal with first. */
+export type EnemyRole = 'striker' | 'poisoner' | 'mender' | 'guardian' | 'trapper' | 'thief' | 'beast' | 'boss';
+
+/** A boss changes its ways as it is worn down. */
+export interface BossPhase {
+  atPct: number;
+  name: string;
+  line: string;
+  /** applied to the boss as the phase begins */
+  effects: Effect[];
+  /** move ids, used in order and repeated */
+  pattern: string[];
 }
 
 export interface LootDrop {
@@ -234,9 +295,21 @@ export interface EnemyDef {
   color: string;
   art: ArtId;
   attributes: Attributes;
+  /** Health, when it should not simply follow from Vitality */
+  health?: number;
+  /** how much Impact it takes to stagger (see engine/combat.ts) */
+  footing?: number;
+  role?: EnemyRole;
+  /** permanent damage reduction that only a stagger strips away */
+  armor?: number;
   evasionBonus?: number; // flat fraction added to evasion
   isBoss: boolean;
   moves: EnemyMove[];
+  /** move ids, used in order and repeated: a rhythm the player can learn */
+  pattern?: string[];
+  phases?: BossPhase[];
+  /** size on the battlefield next to a normal fighter of its kind */
+  scale?: number;
   loot?: LootDrop[];
   /** a gem id guaranteed on the first clear of this fight, on top of the chance-based `loot`
    * roll - bosses hand you something for beating them specifically, not just a lottery ticket. */

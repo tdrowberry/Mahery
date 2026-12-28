@@ -1,72 +1,64 @@
 import { useEffect, useRef } from 'react';
 import { useGame } from '../state/gameStore';
 import { useAudioSettings } from '../state/audioStore';
+import { useScore } from '../lib/score';
 import { asset } from '../lib/asset';
 
-// Three music zones instead of one track per screen: battle has its own pool, everything that
-// isn't the title screen or a fight (hub, skills, inventory, story, bond, results, ending) shares
-// the "camp" pool - all narrative/menu downtime between fights, matching how the tracks were
-// actually written. A zone only switches (and only then rolls a new random track) when the
-// screen crosses into a different zone, so navigating hub -> skills -> inventory never restarts
-// the music, and a single battle keeps whichever fight track it started with turn to turn.
-type Zone = 'title' | 'battle' | 'camp';
+// Music follows zones rather than screens: the title has the main theme, fights have their own
+// pool, and everything between fights shares the "camp" pool. Moving between screens of one zone
+// never restarts a track. A story scene can ask for something else, or for silence (useScore), and
+// every change is a crossfade.
+type Zone = 'title' | 'battle' | 'camp' | 'none';
 
 const ZONE_TRACKS: Record<Zone, string[]> = {
   title: [asset('/audio/main-theme.mp3')],
   battle: [asset('/audio/fight-1.mp3'), asset('/audio/fight-2.mp3')],
   camp: [asset('/audio/camp-1.mp3'), asset('/audio/camp-2.mp3'), asset('/audio/camp-3.mp3')],
+  none: [],
 };
+const zoneFor = (screen: string): Zone => (screen === 'title' ? 'title' : screen === 'battle' ? 'battle' : 'camp');
 
-function zoneForScreen(screen: string): Zone {
-  if (screen === 'title') return 'title';
-  if (screen === 'battle') return 'battle';
-  return 'camp';
-}
+interface Deck { el: HTMLAudioElement; level: number; to: number; rate: number }
 
-/** Pure audio engine, no UI of its own (see SettingsPanel for the volume/mute controls) - loops
- * ambient music keyed to which "zone" of the game you're in. Rendered once at the app root: a
- * single imperative Audio object outlives every screen switch, so switching screens within a
- * zone never interrupts playback. */
+/** Pure audio, no UI of its own (see SettingsPanel for the controls). Rendered once at the root. */
 export function MusicPlayer() {
   const screen = useGame((s) => s.screen);
-  const volume = useAudioSettings((s) => s.volume);
-  const muted = useAudioSettings((s) => s.muted);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const zoneRef = useRef<Zone | null>(null);
+  const asked = useScore((s) => s.music);
+  const zone: Zone = asked === 'theme' ? 'title' : asked ?? zoneFor(screen);
+  const decks = useRef<Deck[]>([]);
 
   useEffect(() => {
-    const audio = new Audio();
-    audio.loop = true;
-    audioRef.current = audio;
-    return () => { audio.pause(); audioRef.current = null; };
+    const mine = decks.current;
+    let last = performance.now();
+    const t = setInterval(() => {
+      const now = performance.now(), dt = Math.min(0.3, (now - last) / 1000), { volume, muted } = useAudioSettings.getState(), duck = useScore.getState().duck;
+      last = now;
+      for (const d of [...mine]) {
+        d.level += Math.sign(d.to - d.level) * Math.min(Math.abs(d.to - d.level), dt * d.rate);
+        const v = volume * d.level * (d.to > 0 ? duck : 1);
+        d.el.volume = Math.min(1, Math.max(0, d.el.volume + (v - d.el.volume) * Math.min(1, dt * 5)));
+        d.el.muted = muted;
+        if (d.to === 0 && d.level <= 0.001) { d.el.pause(); d.el.removeAttribute('src'); mine.splice(mine.indexOf(d), 1); }
+      }
+    }, 50);
+    return () => { clearInterval(t); for (const d of mine) d.el.pause(); mine.length = 0; };
   }, []);
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (audio) audio.volume = volume;
-  }, [volume]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (audio) audio.muted = muted;
-  }, [muted]);
-
-  useEffect(() => {
-    const zone = zoneForScreen(screen);
-    if (zone === zoneRef.current) return;
-    zoneRef.current = zone;
-    const audio = audioRef.current;
-    if (!audio) return;
+    const mine = decks.current;
+    for (const d of mine) { d.to = 0; d.rate = zone === 'battle' ? 1.6 : 0.55; }
     const pool = ZONE_TRACKS[zone];
-    audio.src = pool[Math.floor(Math.random() * pool.length)];
-    audio.currentTime = 0;
-    const tryPlay = () => { audio.play().catch(() => { /* blocked until a user gesture */ }); };
-    tryPlay();
-    // Browsers refuse autoplay with sound until the page has seen a user gesture; once this
-    // fires, whichever zone is active at that moment picks the retry back up.
-    document.addEventListener('pointerdown', tryPlay, { once: true });
-    return () => document.removeEventListener('pointerdown', tryPlay);
-  }, [screen]);
+    if (!pool.length) return;
+    const el = new Audio(pool[Math.floor(Math.random() * pool.length)]);
+    el.loop = true; el.volume = 0;
+    mine.push({ el, level: 0, to: 1, rate: zone === 'battle' ? 2 : 0.5 });
+    // Browsers refuse sound until the page has been touched; try again on the first press.
+    const play = () => { el.play().catch(() => { /* waiting for a gesture */ }); };
+    play();
+    document.addEventListener('pointerdown', play, { once: true });
+    document.addEventListener('keydown', play, { once: true });
+    return () => { document.removeEventListener('pointerdown', play); document.removeEventListener('keydown', play); };
+  }, [zone]);
 
   return null;
 }

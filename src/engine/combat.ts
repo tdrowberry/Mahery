@@ -1,24 +1,36 @@
 import type {
-  ActiveSkill, AnimalDef, AnimStyle, ArtId, Attributes, Effect, EnemyDef, EnemyMove, Stance, StatusId, VoiceLines,
+  ActiveSkill, AnimalDef, ArtId, Attributes, BossPhase, Difficulty, Effect, EnemyDef, EnemyMove, EnemyRole, Stance, StatusId, VoiceLines,
 } from '../data/types';
 import { COMPANION_RATIOS, STAND_TOGETHER } from '../data/companion';
 import { heroArtId } from '../data/animals';
+import { getEnemy } from '../data/enemies';
 import { createRng, type Rng } from './rng';
 import {
   applyVariance, CRIT_MULTIPLIER, critChance, evasionChance, maxHealth, maxSpirit, round, scaledValue,
 } from './formulas';
 import { resolveActionBar, resolveCompanionActionBar, resolveCompanionSkills, resolveSkill } from './skills';
-import { chooseEnemyMove } from './ai';
-import { chooseAllyMove } from './allyAi';
+import { chooseIntent } from './ai';
+import { planAction } from './planner';
+import type { BattleEvent } from './events';
 
-// ---------- Types ----------
+// How a fight works
+// -----------------
+// Everyone acts once a round, fastest first. The player directs both Mahery and his companion
+// (or hands the companion to its own judgement with a stance).
+//
+//  - INTENT. Every enemy decides its next move ahead of time, and the player can see it: what
+//    it is, who it is for and how hard it will land. Nothing an enemy does is a surprise.
+//  - FOOTING. Hits knock an enemy off balance by their Impact. At zero it is STAGGERED: whatever
+//    it was preparing is cancelled, it loses its next turn, and it takes 50% more damage until
+//    then. Breaking an enemy at the right moment is how hard fights are won.
+//  - WIND-UPS. The heaviest attacks take a turn to prepare. Stagger the attacker to stop one, or
+//    brace for it, or have the companion take it.
+//  - SETUPS. Many moves pay off a status someone else applied, on both sides. Clearing Slow
+//    before the spider bites matters as much as stacking Weaken before a Power Strike.
+//  - BOND. Fighting fills a shared gauge. Full, it buys one strike from both fighters at once.
 
 export type UnitId = string;
 export type Side = 'player' | 'enemy';
-/** Mahery and the companion always fight side by side now: both take their own turn every
- * round, ordered by their own Speed alongside the enemies. `activeId` is only about input
- * routing - which of the two the player is currently giving manual orders to. Whichever one
- * is NOT selected still acts every round, automatically, per `allyStance`. */
 export type PartyId = 'mahery' | 'companion';
 
 export interface StatusInstance {
@@ -29,119 +41,112 @@ export interface StatusInstance {
   sourceId: UnitId;
   /** applied during the owner's own side's turn: skip the first end-of-turn decrement */
   fresh: boolean;
-  /** for stackable debuffs (Weaken, Bleed): how many applications are folded into `magnitude`
-   * right now, capped - see STACKABLE_CAP in addStatus. Absent/1 for everything else. */
   stacks?: number;
 }
 
 /** Eagle's Skyfall Dive: a strike waiting for the caster's next turn. */
-export interface PendingStrike {
-  name: string;
-  targetId: UnitId;
-  multiplier: number;
-  ignoreGuardPct: number;
-}
+export interface PendingStrike { name: string; targetId: UnitId; multiplier: number; ignoreGuardPct: number }
 
-/**
- * A telegraphed heavy attack: the caster winds up this turn (dealing nothing) and unleashes it
- * at the start of its next turn, for bonus damage over just casting it plainly. It's a real
- * timing choice for whoever it's aimed at - brace (guard/shield), heal through it, or punish the
- * wind-up: if the caster takes enough damage while charging (breakThresholdPct of its max
- * Health), the strike is staggered and lands for much less instead.
- */
-export interface ChargedAttack {
-  name: string;
-  targetId: UnitId;
-  multiplier: number;
-  ignoreGuardPct: number;
-  healthAtChargeStart: number;
-  breakThresholdPct: number;
-}
-
-/** A momentary "this unit just acted" marker for triggering an attack animation in the UI. */
-export interface UnitLastAction {
-  seq: number;
-  anim: AnimStyle;
-  /** The concrete move lets the renderer choose bite vs claw vs sweep artwork. */
-  skillId?: string;
-  name?: string;
-  /** Who this hit was aimed at - lets the renderer travel the attacker's sprite to the actual
-   * target's position instead of just lunging in place. Absent for self/ally/aoe moves, which
-   * don't cross the field. */
-  targetId?: UnitId;
-}
+/** What an enemy is going to do on its next turn. */
+export interface Intent { moveId: string; targetId?: UnitId; /** the wound-up blow itself, landing next turn */ release?: boolean }
 
 export interface Unit {
   id: UnitId;
+  defId?: string;
   name: string;
   side: Side;
   kind: 'mahery' | 'companion' | 'enemy';
   color: string;
   art: ArtId;
+  /** where it stands on the field, 0 first; freed when it falls */
+  slot: number;
+  scale: number;
   attributes: Attributes;
   maxHealth: number;
   health: number;
   maxSpirit: number;
   spirit: number;
   evasionBonus: number;
-  /** passive fraction (0..1) of incoming damage reduced, from Mahery's equipped guard gems
-   * and/or a chosen passive perk */
+  armor: number;
   damageReductionPct?: number;
-  /** flat bonus (0..1) added to crit chance, from a chosen passive perk */
   critChanceBonus?: number;
-  /** flat bonus Spirit regenerated per turn on top of SPIRIT_REGEN_PER_TURN, from a passive */
   spiritRegenBonus?: number;
   statuses: StatusInstance[];
   cooldowns: Record<string, number>;
   usedOnce: Record<string, boolean>;
-  /** action bar for player units (null = empty slot); enemies keep their moves here too */
+  /** action bar for party members (null = empty slot) */
   skills: (ActiveSkill | null)[];
-  moves?: EnemyMove[];
   isBoss: boolean;
-  /** renders bigger with a red-eyed tint - see EnemyDef.corrupted */
   corrupted?: boolean;
   pending?: PendingStrike;
-  chargedAttack?: ChargedAttack;
-  /** effectAnim: which skill.anim landed this hit, so the UI can show a matching impact effect
-   * (slash marks, a beam, ...) on the unit that took it - set only for a real weapon-style hit,
-   * not heals/shields/DoT ticks. */
-  lastHit?: { amount: number; kind: 'damage' | 'heal' | 'miss' | 'crit' | 'shield' | 'poison'; seq: number; effectAnim?: AnimStyle; actionSeq?: number };
-  lastAction?: UnitLastAction;
+  // enemies only
+  moves?: EnemyMove[];
+  role?: EnemyRole;
+  footing: number;
+  maxFooting: number;
+  intent?: Intent;
+  charged?: { moveId: string; targetId?: UnitId };
+  pattern?: string[];
+  patternAt: number;
+  phases?: BossPhase[];
+  phaseAt: number;
+  lastMoves: string[];
 }
 
 export type LogKind = 'info' | 'damage' | 'heal' | 'status' | 'system' | 'voice';
 export interface LogEntry { seq: number; text: string; kind: LogKind }
-
 export type Phase = 'playerTurn' | 'enemyTurn' | 'victory' | 'defeat';
 
 export interface BattleState {
   encounterId: string;
   units: Record<UnitId, Unit>;
   enemyIds: UnitId[];
-  queue: string[];       // remaining actors this round: 'mahery' | 'companion' | an enemy id
+  queue: string[];
   round: number;
   phase: Phase;
   activeId: PartyId;
-  /** how the non-selected party member picks its moves */
   allyStance: Stance;
   currentActor: string | null;
+  /** 0-100: at 100 both fighters can strike as one */
+  bond: number;
+  difficulty: Difficulty;
+  /** what happened in the beat that produced this state, for the stage to play back */
+  events: BattleEvent[];
+  /** goes up by one for every beat, so the UI can tell one beat from the next */
+  beat: number;
   log: LogEntry[];
   seq: number;
   rngState: number;
   voice: VoiceLines | null;
   animalName: string;
+  companionArt: ArtId;
+  heroArt: ArtId;
   flags: Record<string, boolean>;
-  /** set when the player's most recent action was rejected */
   lastError: string | null;
-  /** short banner text for the battlefield, cleared on the next action */
   banner: string | null;
+  /** set on the copies the planner thinks with: no log, no events */
+  quiet?: boolean;
 }
 
 export const SPIRIT_REGEN_PER_TURN = 3;
-export const NEGATIVE_STATUSES: StatusId[] = ['poison', 'bleed', 'weaken', 'speedDown', 'stun', 'charging'];
-export const INVALID_TARGET_MESSAGE = "The target's status does not meet the requirements of this move.";
-const AIRBORNE_EVASION = 0.4;
+export const STAGGER_BONUS = 0.5;
+export const BOND_FULL = 100;
+export const BOND_STRIKE_MULTIPLIER = 2.2;
+export const BRACE_IMPACT = 3;
+export const BRACE_REDUCTION = 0.3;
+export const PROTECT_REDUCTION = 0.25;
+export const MAX_ENEMIES = 4;
+export const NEGATIVE_STATUSES: StatusId[] = ['poison', 'bleed', 'weaken', 'speedDown', 'stun', 'marked', 'rot'];
+const BUFFS: StatusId[] = ['guard', 'strengthUp', 'instinctUp', 'speedUp', 'regen', 'blur', 'protect', 'armor', 'resolve', 'brace'];
+export const INVALID_TARGET_MESSAGE = 'There is no one that move can reach.';
+const AIRBORNE_EVASION = 0.6;
 const PARTY_IDS: PartyId[] = ['mahery', 'companion'];
+
+export const DIFFICULTY: Record<Difficulty, { label: string; health: number; damage: number; footing: number; blurb: string }> = {
+  story: { label: 'Wanderer', health: 0.75, damage: 0.65, footing: -1, blurb: 'For the story. Enemies are softer and forgive mistakes.' },
+  hunter: { label: 'Hunter', health: 1, damage: 1, footing: 0, blurb: 'The intended fight. Read what is coming and answer it.' },
+  heroic: { label: 'Heroic', health: 1.15, damage: 1.12, footing: 1, blurb: 'Every turn counts. Expect to lose, learn and come back.' },
+};
 
 // ---------- Setup ----------
 
@@ -149,34 +154,42 @@ export interface MaherySetup {
   attributes: Attributes;
   skillRanks: Record<string, number>;
   actionBar: (string | null)[];
-  /** passive fraction (0..1) of incoming damage reduced, from equipped necklace guard gems
-   * plus any chosen passive perk */
   damageReductionPct?: number;
-  /** fraction (0..1) added to max Health, from a chosen passive perk */
   maxHealthPct?: number;
-  /** fraction (0..1) every equipped skill's Spirit cost is reduced by, from a passive perk */
   spiritCostReduction?: number;
   critChanceBonus?: number;
   evasionBonus?: number;
   spiritRegenBonus?: number;
 }
-
-export interface CompanionSetup {
-  skillRanks: Record<string, number>;
-  actionBar: (string | null)[];
-}
-
+export interface CompanionSetup { skillRanks: Record<string, number>; actionBar: (string | null)[] }
 export interface BattleSetup {
   encounterId: string;
   animal: AnimalDef;
   mahery: MaherySetup;
-  /** The companion's own action bar, independently unlocked/equipped from Mahery's - omit to
-   * fall back to the old "knows everything Mahery does" behavior (every simulated/test battle
-   * that doesn't care about companion-bar specifics; real play always passes this explicitly,
-   * see beginBattle in state/gameStore.ts). */
   companion?: CompanionSetup;
   enemies: EnemyDef[];
   seed: number;
+  difficulty?: Difficulty;
+  stance?: Stance;
+}
+
+const blankCombat = {
+  statuses: [] as StatusInstance[], cooldowns: {}, usedOnce: {}, armor: 0, footing: 0, maxFooting: 0, patternAt: 0, phaseAt: 0,
+};
+
+function makeEnemy(s: BattleState, def: EnemyDef, id: UnitId, name: string, slot: number): Unit {
+  const d = DIFFICULTY[s.difficulty];
+  const hp = Math.round((def.health ?? maxHealth(def.attributes)) * d.health);
+  const footing = Math.max(2, (def.footing ?? 4) + (def.role === 'beast' ? Math.min(0, d.footing) : d.footing));
+  return {
+    ...blankCombat, statuses: [], cooldowns: {}, usedOnce: {}, lastMoves: [],
+    id, defId: def.id, name, side: 'enemy', kind: 'enemy', color: def.color, slot, scale: def.scale ?? (def.isBoss ? 1.18 : 1),
+    art: def.corrupted ? (def.role === 'beast' ? s.companionArt : s.heroArt) : def.art,
+    attributes: { ...def.attributes, strength: def.attributes.strength * d.damage, instinct: def.attributes.instinct * d.damage },
+    maxHealth: hp, health: hp, maxSpirit: 0, spirit: 0,
+    evasionBonus: def.evasionBonus ?? 0, armor: def.armor ?? 0, skills: [], moves: def.moves, isBoss: def.isBoss, corrupted: def.corrupted,
+    role: def.role ?? (def.isBoss ? 'boss' : 'striker'), footing, maxFooting: footing, pattern: def.pattern, phases: def.phases,
+  };
 }
 
 export function createBattle(setup: BattleSetup): BattleState {
@@ -184,22 +197,17 @@ export function createBattle(setup: BattleSetup): BattleState {
   const mAttrs = mahery.attributes;
   const mHealth = Math.round(maxHealth(mAttrs) * (1 + (mahery.maxHealthPct ?? 0)));
   const mSpirit = maxSpirit(mAttrs);
-
-  const bar = resolveActionBar(animal, mahery.actionBar, mahery.skillRanks);
   const discount = mahery.spiritCostReduction ?? 0;
-  const skills = discount > 0
-    ? bar.map((sk) => (sk ? { ...sk, spiritCost: Math.max(0, Math.round(sk.spiritCost * (1 - discount))) } : null))
-    : bar;
+  const skills = resolveActionBar(animal, mahery.actionBar, mahery.skillRanks)
+    .map((sk) => (sk && discount > 0 ? { ...sk, spiritCost: Math.max(0, Math.round(sk.spiritCost * (1 - discount))) } : sk));
 
   const maheryUnit: Unit = {
-    id: 'mahery', name: 'Mahery', side: 'player', kind: 'mahery', color: '#c98a4b', art: heroArtId(animal.id),
+    ...blankCombat, statuses: [], cooldowns: {}, usedOnce: {}, lastMoves: [],
+    id: 'mahery', name: 'Mahery', side: 'player', kind: 'mahery', color: '#c98a4b', art: heroArtId(animal.id), slot: 0, scale: 1,
     attributes: { ...mAttrs }, maxHealth: mHealth, health: mHealth, maxSpirit: mSpirit, spirit: mSpirit,
     evasionBonus: mahery.evasionBonus ?? 0, damageReductionPct: mahery.damageReductionPct,
-    critChanceBonus: mahery.critChanceBonus, spiritRegenBonus: mahery.spiritRegenBonus,
-    statuses: [], cooldowns: {}, usedOnce: {},
-    skills, isBoss: false,
+    critChanceBonus: mahery.critChanceBonus, spiritRegenBonus: mahery.spiritRegenBonus, skills, isBoss: false,
   };
-
   const cAttrs: Attributes = {
     vitality: Math.round(mAttrs.vitality * COMPANION_RATIOS.vitality),
     strength: Math.round(mAttrs.strength * COMPANION_RATIOS.strength),
@@ -208,57 +216,45 @@ export function createBattle(setup: BattleSetup): BattleState {
   };
   const cHealth = Math.round(mHealth * COMPANION_RATIOS.health);
   const cSpirit = Math.round(mSpirit * COMPANION_RATIOS.spirit);
-  // The companion's own action bar, unlocked and equipped independently of Mahery's (see
-  // CompanionSetup) - Stand Together rides along regardless, since it's the bond itself, not a
-  // learnable move competing for one of the 6 slots.
-  const companionSkills: (ActiveSkill | null)[] = companionSetup
-    ? [...resolveCompanionActionBar(animal, companionSetup.actionBar, companionSetup.skillRanks), resolveSkill(STAND_TOGETHER, 1)]
-    : resolveCompanionSkills(animal, mahery.skillRanks);
   const companion: Unit = {
-    id: 'companion', name: animal.name, side: 'player', kind: 'companion', color: animal.color, art: animal.art,
-    attributes: cAttrs, maxHealth: cHealth, health: cHealth, maxSpirit: cSpirit, spirit: cSpirit,
-    evasionBonus: 0, statuses: [], cooldowns: {}, usedOnce: {},
-    skills: companionSkills, isBoss: false,
+    ...blankCombat, statuses: [], cooldowns: {}, usedOnce: {}, lastMoves: [],
+    id: 'companion', name: animal.name, side: 'player', kind: 'companion', color: animal.color, art: animal.art, slot: 1, scale: 1,
+    attributes: cAttrs, maxHealth: cHealth, health: cHealth, maxSpirit: cSpirit, spirit: cSpirit, evasionBonus: 0,
+    skills: companionSetup
+      ? [...resolveCompanionActionBar(animal, companionSetup.actionBar, companionSetup.skillRanks), resolveSkill(STAND_TOGETHER, 1)]
+      : resolveCompanionSkills(animal, mahery.skillRanks),
+    isBoss: false,
   };
 
-  const units: Record<UnitId, Unit> = { mahery: maheryUnit, companion };
-  const enemyIds: UnitId[] = [];
-  const nameCounts: Record<string, number> = {};
+  const s: BattleState = {
+    encounterId: setup.encounterId, units: { mahery: maheryUnit, companion }, enemyIds: [], queue: [], round: 0, phase: 'enemyTurn',
+    activeId: 'mahery', allyStance: setup.stance ?? 'manual', currentActor: null, bond: 0, difficulty: setup.difficulty ?? 'hunter',
+    events: [], beat: 0, log: [], seq: 0, rngState: setup.seed >>> 0, voice: animal.voice, animalName: animal.name,
+    companionArt: animal.art, heroArt: heroArtId(animal.id), flags: {}, lastError: null, banner: null,
+  };
+  const seen: Record<string, number> = {};
   enemies.forEach((def, i) => {
-    const id = `${def.id}_${i}`;
-    nameCounts[def.id] = (nameCounts[def.id] ?? 0) + 1;
+    seen[def.id] = (seen[def.id] ?? 0) + 1;
     const dupes = enemies.filter((e) => e.id === def.id).length;
-    const suffix = dupes > 1 ? ` ${String.fromCharCode(64 + nameCounts[def.id])}` : '';
-    const hp = maxHealth(def.attributes);
-    const sp = maxSpirit(def.attributes);
-    units[id] = {
-      id, name: def.title ? `${def.name} ${def.title}` : `${def.name}${suffix}`, side: 'enemy', kind: 'enemy',
-      color: def.color, art: def.corrupted ? heroArtId(animal.id) : def.art, attributes: { ...def.attributes },
-      maxHealth: hp, health: hp, maxSpirit: sp, spirit: sp, evasionBonus: def.evasionBonus ?? 0,
-      statuses: [], cooldowns: {}, usedOnce: {}, skills: def.moves, moves: def.moves, isBoss: def.isBoss,
-      corrupted: def.corrupted,
-    };
-    enemyIds.push(id);
+    const name = def.title ? `${def.name} ${def.title}` : dupes > 1 ? `${def.name} ${String.fromCharCode(64 + seen[def.id])}` : def.name;
+    const id = `${def.id}_${i}`;
+    s.units[id] = makeEnemy(s, def, id, name, i);
+    s.enemyIds.push(id);
   });
-
-  const state: BattleState = {
-    encounterId: setup.encounterId, units, enemyIds, queue: [], round: 0, phase: 'enemyTurn',
-    activeId: 'mahery', allyStance: 'balanced', currentActor: null, log: [], seq: 0,
-    rngState: setup.seed >>> 0, voice: animal.voice, animalName: animal.name, flags: {}, lastError: null, banner: null,
-  };
-  pushLog(state, 'system', enemies.length === 1
-    ? `${units[enemyIds[0]].name} blocks the way.`
-    : `${enemies.length} enemies block the way.`);
-  return state;
+  for (const id of s.enemyIds) planIntent(s, s.units[id]);
+  pushLog(s, 'system', enemies.length === 1 ? `${s.units[s.enemyIds[0]].name} blocks the way.` : `${enemies.length} enemies block the way.`);
+  return s;
 }
 
 // ---------- Helpers ----------
 
 function pushLog(s: BattleState, kind: LogKind, text: string) {
+  if (s.quiet) return;
   s.seq += 1;
   s.log.push({ seq: s.seq, text, kind });
   if (s.log.length > 200) s.log.shift();
 }
+function emit(s: BattleState, e: BattleEvent) { if (!s.quiet) s.events.push(e); }
 
 function withRng<T>(s: BattleState, fn: (rng: Rng) => T): T {
   const rng = createRng(s.rngState);
@@ -267,64 +263,83 @@ function withRng<T>(s: BattleState, fn: (rng: Rng) => T): T {
   return out;
 }
 
-const clone = <T,>(v: T): T => structuredClone(v);
+/** A new state to build the next beat on. Skills and moves never change, so they are shared. */
+export function cloneBattle(v: BattleState): BattleState {
+  const units: Record<UnitId, Unit> = {};
+  for (const id in v.units) {
+    const u = v.units[id];
+    units[id] = {
+      ...u, statuses: u.statuses.map((x) => ({ ...x })), cooldowns: { ...u.cooldowns }, usedOnce: { ...u.usedOnce },
+      lastMoves: u.lastMoves.slice(), intent: u.intent && { ...u.intent }, charged: u.charged && { ...u.charged },
+    };
+  }
+  return { ...v, units, enemyIds: v.enemyIds.slice(), queue: v.queue.slice(), flags: { ...v.flags }, log: v.quiet ? v.log : v.log.slice(), events: [], beat: v.beat + 1 };
+}
 
 export const isAlive = (u: Unit) => u.health > 0;
 export const hasStatus = (u: Unit, id: StatusId) => u.statuses.some((st) => st.id === id);
 export const getStatus = (u: Unit, id: StatusId) => u.statuses.find((st) => st.id === id);
-export const negativeStatusCount = (u: Unit) => u.statuses.filter((st) => NEGATIVE_STATUSES.includes(st.id)).length;
-/** Like negativeStatusCount, but a stacked Weaken/Bleed counts for each stack it holds, not just
- * once - rewards actually piling debuffs up, not merely having a few different ones active. */
+export const isStaggered = (u: Unit) => hasStatus(u, 'staggered');
+export const isNegative = (id: StatusId) => NEGATIVE_STATUSES.includes(id) || id === 'staggered';
+export const negativeStatusCount = (u: Unit) => u.statuses.filter((st) => isNegative(st.id)).length;
+/** A stacked Weaken or Bleed counts once per stack: rewards piling debuffs up. */
 export const negativeStatusWeight = (u: Unit) =>
-  u.statuses.filter((st) => NEGATIVE_STATUSES.includes(st.id)).reduce((sum, st) => sum + (st.stacks ?? 1), 0);
+  u.statuses.filter((st) => isNegative(st.id)).reduce((sum, st) => sum + (st.stacks ?? 1), 0);
+export const guardOf = (u: Unit) => Math.round(getStatus(u, 'guard')?.magnitude ?? 0);
+export const armorOf = (u: Unit) => (isStaggered(u) ? 0 : Math.max(u.armor, getStatus(u, 'armor')?.magnitude ?? 0));
 
 export function effectiveAttributes(u: Unit): Attributes {
   const a = { ...u.attributes };
+  let str = 1, ins = 1, spd = 1;
   for (const st of u.statuses) {
-    if (st.id === 'strengthUp') a.strength = Math.round(a.strength * (1 + st.magnitude));
-    if (st.id === 'weaken') a.strength = Math.round(a.strength * (1 - st.magnitude));
-    if (st.id === 'instinctUp') a.instinct = Math.round(a.instinct * (1 + st.magnitude));
-    if (st.id === 'speedUp') a.speed = Math.round(a.speed * (1 + st.magnitude));
-    if (st.id === 'speedDown') a.speed = Math.round(a.speed * (1 - st.magnitude));
+    if (st.id === 'strengthUp') str *= 1 + st.magnitude;
+    if (st.id === 'weaken') str *= 1 - st.magnitude;
+    if (st.id === 'instinctUp') ins *= 1 + st.magnitude;
+    if (st.id === 'speedUp') spd *= 1 + st.magnitude;
+    if (st.id === 'speedDown') spd *= 1 - st.magnitude;
   }
+  a.strength *= str; a.instinct *= ins; a.speed *= spd;
   return a;
 }
 
 export const activeUnit = (s: BattleState) => s.units[s.activeId];
-/** The party member the player is NOT currently directing - still fights, just automatically. */
 export const otherPartyUnit = (s: BattleState) => s.units[s.activeId === 'mahery' ? 'companion' : 'mahery'];
 export const aliveEnemies = (s: BattleState) => s.enemyIds.map((id) => s.units[id]).filter(isAlive);
 export const alivePartyIds = (s: BattleState) => PARTY_IDS.filter((id) => isAlive(s.units[id]));
+export const isBattleOver = (s: BattleState) => s.phase === 'victory' || s.phase === 'defeat';
+export function isPartyId(id: string): id is PartyId { return id === 'mahery' || id === 'companion'; }
 
 function sayVoice(s: BattleState, key: keyof VoiceLines) {
   const lines = s.voice?.[key];
-  if (!lines || lines.length === 0) return;
+  if (s.quiet || !lines || lines.length === 0) return;
   const line = withRng(s, (rng) => lines[rng.int(0, lines.length - 1)]);
   pushLog(s, 'voice', `${s.animalName}: "${line}"`);
 }
 
-function setLastHit(s: BattleState, u: Unit, amount: number, kind: NonNullable<Unit['lastHit']>['kind'], effectAnim?: AnimStyle, actionSeq?: number) {
-  s.seq += 1;
-  u.lastHit = { amount, kind, seq: s.seq, effectAnim, actionSeq };
+function gainBond(s: BattleState, n: number) {
+  if (s.bond >= BOND_FULL) return;
+  s.bond = Math.min(BOND_FULL, s.bond + n);
+  emit(s, { t: 'bond', value: s.bond });
 }
 
 // ---------- Targeting ----------
 
-export function validTargets(s: BattleState, casterId: UnitId, rule: ActiveSkill['target']): UnitId[] {
+const canRevive = (skill?: ActiveSkill) => !!skill?.effects.some((e) => e.kind === 'revive');
+
+export function validTargets(s: BattleState, casterId: UnitId, rule: ActiveSkill['target'], skill?: ActiveSkill): UnitId[] {
   const caster = s.units[casterId];
   switch (rule) {
-    case 'self':
-      return [casterId];
-    case 'ally': {
+    case 'self': return [casterId];
+    case 'allAllies': return caster.side === 'player' ? alivePartyIds(s) : aliveEnemies(s).map((u) => u.id);
+    case 'ally':
       if (caster.side === 'player') {
         const other = casterId === 'mahery' ? 'companion' : 'mahery';
-        return isAlive(s.units[other]) ? [other] : [];
+        return isAlive(s.units[other]) || canRevive(skill) ? [other] : [];
       }
-      return s.enemyIds.filter((id) => id !== casterId && isAlive(s.units[id]));
-    }
+      return aliveEnemies(s).filter((u) => u.id !== casterId).map((u) => u.id);
     case 'enemy':
     case 'allEnemies':
-      return caster.side === 'player' ? s.enemyIds.filter((id) => isAlive(s.units[id])) : alivePartyIds(s);
+      return caster.side === 'player' ? aliveEnemies(s).map((u) => u.id) : alivePartyIds(s);
   }
 }
 
@@ -333,364 +348,547 @@ export const needsTargetPick = (skill: ActiveSkill) => skill.target === 'enemy';
 
 export function checkSkillUsable(s: BattleState, casterId: UnitId, skill: ActiveSkill): string | null {
   const caster = s.units[casterId];
-  if ((caster.cooldowns[skill.id] ?? 0) > 0) return `${skill.name} is on cooldown (${caster.cooldowns[skill.id]}).`;
+  if ((caster.cooldowns[skill.id] ?? 0) > 0) return `${skill.name} is ready in ${caster.cooldowns[skill.id]} turn${caster.cooldowns[skill.id] === 1 ? '' : 's'}.`;
   if (caster.spirit < skill.spiritCost) return `Not enough Spirit for ${skill.name}.`;
-  if (validTargets(s, casterId, skill.target).length === 0) return INVALID_TARGET_MESSAGE;
+  if (validTargets(s, casterId, skill.target, skill).length === 0) return INVALID_TARGET_MESSAGE;
   return null;
 }
 
-/** Which of one or two party members an enemy focuses this turn: leans toward the weaker one. */
-function pickEnemyTarget(s: BattleState, _casterId: UnitId, rng: Rng): UnitId | null {
-  const targets = alivePartyIds(s);
-  if (targets.length === 0) return null;
-  if (targets.length === 1) return targets[0];
-  const [a, b] = targets;
-  const pa = s.units[a].health / s.units[a].maxHealth;
-  const pb = s.units[b].health / s.units[b].maxHealth;
-  const weightA = 1.5 - pa;
-  const weightB = 1.5 - pb;
-  return rng.chance(weightA / (weightA + weightB)) ? a : b;
+// ---------- Damage ----------
+
+interface DamageOpts {
+  canMiss?: boolean; canCrit?: boolean; forceCrit?: boolean; ignoreGuardPct?: number;
+  /** a wound-up blow: Brace answers it */
+  heavy?: boolean;
+  /** hits everyone at once, so nobody can step in front and Blur does not help */
+  area?: boolean;
+}
+interface HitResult { landedId: UnitId; dealt: number; hit: boolean; crit: boolean }
+
+/** Everything about a hit except luck: shared by the real thing and by the numbers shown on intents. */
+function mitigation(target: Unit, heavy: boolean): number {
+  let m = 1;
+  if (isStaggered(target)) m *= 1 + STAGGER_BONUS;
+  const mark = getStatus(target, 'marked');
+  if (mark) m *= 1 + mark.magnitude;
+  m *= 1 - armorOf(target);
+  if (target.damageReductionPct) m *= 1 - target.damageReductionPct;
+  const resolve = getStatus(target, 'resolve');
+  if (resolve) m *= 1 - resolve.magnitude;
+  if (heavy && hasStatus(target, 'brace')) m *= 1 - BRACE_REDUCTION;
+  return m;
 }
 
-// ---------- Damage pipeline ----------
+/** Who a single-target hit really lands on once someone has stepped in front. */
+export function interceptor(s: BattleState, target: Unit): Unit {
+  if (target.id === 'mahery' && hasStatus(target, 'standTogether') && isAlive(s.units.companion)) return s.units.companion;
+  if (target.side === 'enemy' && !hasStatus(target, 'protect')) {
+    const g = aliveEnemies(s).find((u) => u.id !== target.id && hasStatus(u, 'protect') && !isStaggered(u));
+    if (g) return g;
+  }
+  return target;
+}
 
-interface DamageOpts { canMiss?: boolean; canCrit?: boolean; forceCrit?: boolean; ignoreGuardPct?: number }
-
-/** Returns the unit that actually took the hit (Stand Together can redirect it). */
-function dealDamage(s: BattleState, attackerId: UnitId, targetId: UnitId, base: number, opts: DamageOpts = {}): UnitId {
+function dealDamage(s: BattleState, attackerId: UnitId, targetId: UnitId, base: number, opts: DamageOpts = {}): HitResult {
   const attacker = s.units[attackerId];
   let target = s.units[targetId];
-  if (!isAlive(target)) return targetId;
-  const { canMiss = true, canCrit = true, forceCrit = false, ignoreGuardPct = 0 } = opts;
-  const aAttrs = effectiveAttributes(attacker);
+  if (!isAlive(target)) return { landedId: targetId, dealt: 0, hit: false, crit: false };
+  const { canMiss = true, canCrit = true, forceCrit = false, ignoreGuardPct = 0, heavy = false, area = false } = opts;
 
-  // 1. evasion
-  if (canMiss && !forceCrit) {
-    const tAttrs = effectiveAttributes(target);
-    const bonus = target.evasionBonus + (hasStatus(target, 'airborne') ? AIRBORNE_EVASION : 0);
-    const dodged = withRng(s, (rng) => rng.chance(Math.min(0.75, evasionChance(tAttrs.speed, bonus))));
-    if (dodged) {
+  let shielded = 1;
+  if (!area) {
+    const stepIn = interceptor(s, target);
+    if (stepIn !== target) {
+      emit(s, { t: 'redirect', from: target.id, to: stepIn.id });
+      pushLog(s, 'status', `${stepIn.name} steps in front of ${target.name}.`);
+      if (stepIn.side === 'enemy') shielded = 1 - PROTECT_REDUCTION;
+      target = stepIn;
+    }
+  }
+
+  const blur = !area && !isStaggered(target) ? getStatus(target, 'blur') : undefined;
+  if (blur) {
+    blur.magnitude -= 1;
+    if (blur.magnitude <= 0) removeStatus(s, target, 'blur');
+    emit(s, { t: 'miss', unit: target.id, from: attackerId, blur: true });
+    applyImpact(s, target.id, 1);
+    pushLog(s, 'info', `${attacker.name} strikes only shadow.`);
+    return { landedId: target.id, dealt: 0, hit: false, crit: false };
+  }
+  if (canMiss && !forceCrit && !heavy && !isStaggered(target)) {
+    const speed = effectiveAttributes(target).speed;
+    const chance = hasStatus(target, 'speedDown') ? 0 : evasionChance(speed, target.evasionBonus) + (hasStatus(target, 'airborne') ? AIRBORNE_EVASION : 0);
+    if (withRng(s, (rng) => rng.chance(chance))) {
+      emit(s, { t: 'miss', unit: target.id, from: attackerId });
       pushLog(s, 'info', `${target.name} evades ${attacker.name}'s attack.`);
-      setLastHit(s, target, 0, 'miss', attacker.lastAction?.anim, attacker.lastAction?.seq);
-      return targetId;
+      return { landedId: target.id, dealt: 0, hit: false, crit: false };
     }
   }
 
-  // 2. crit and variance
-  let amount = base;
   let crit = forceCrit;
-  if (canCrit && !forceCrit) {
-    crit = withRng(s, (rng) => rng.chance(critChance(aAttrs.speed, attacker.critChanceBonus ?? 0)));
-  }
-  if (crit) amount *= CRIT_MULTIPLIER;
-  amount = withRng(s, (rng) => applyVariance(amount, rng.next()));
-  amount = round(amount);
+  if (canCrit && !forceCrit) crit = withRng(s, (rng) => rng.chance(critChance(effectiveAttributes(attacker).speed, attacker.critChanceBonus ?? 0)));
+  let amount = withRng(s, (rng) => applyVariance(base * (crit ? CRIT_MULTIPLIER : 1), rng.next()));
 
-  // 3. Stand Together redirect
-  if (target.kind === 'mahery' && hasStatus(target, 'standTogether') && isAlive(s.units.companion)) {
-    target.statuses = target.statuses.filter((st) => st.id !== 'standTogether');
-    target = s.units.companion;
-    pushLog(s, 'status', `${target.name} steps in front of Mahery and takes the hit.`);
-  }
-
-  // 3.5. Necklace guard gems: a passive % reduction on whoever actually ends up taking the hit
-  // (so a Stand Together redirect to the companion correctly does NOT get Mahery's protection).
-  if (target.damageReductionPct) {
-    amount = round(amount * (1 - target.damageReductionPct));
-  }
-
-  // 4. Hibernator's Resolve: reduce and reflect
   const resolve = getStatus(target, 'resolve');
-  if (resolve) {
-    const reflected = round(amount * (resolve.extra ?? 0));
-    amount = round(amount * (1 - resolve.magnitude));
-    if (reflected > 0 && isAlive(attacker)) {
-      attacker.health = Math.max(0, attacker.health - reflected);
-      setLastHit(s, attacker, reflected, 'damage');
-      pushLog(s, 'damage', `${target.name}'s Resolve reflects ${reflected} damage to ${attacker.name}.`);
+  if (resolve?.extra) {
+    const back = round(amount * resolve.extra);
+    if (back > 0 && isAlive(attacker)) {
+      attacker.health = Math.max(0, attacker.health - back);
+      emit(s, { t: 'tick', unit: attackerId, amount: back, status: 'resolve', health: attacker.health });
+      pushLog(s, 'damage', `${target.name} throws ${back} back at ${attacker.name}.`);
     }
   }
+  amount = round(amount * mitigation(target, heavy) * shielded);
 
-  // 5. shield
+  let absorbed = 0;
   const guard = getStatus(target, 'guard');
   if (guard && guard.magnitude > 0) {
-    const shieldable = round(amount * (1 - ignoreGuardPct));
-    const absorbed = Math.min(guard.magnitude, shieldable);
+    absorbed = Math.min(Math.round(guard.magnitude), round(amount * (1 - ignoreGuardPct)));
     guard.magnitude -= absorbed;
     amount -= absorbed;
-    if (absorbed > 0) pushLog(s, 'status', `${target.name}'s shield absorbs ${absorbed}.`);
-    if (guard.magnitude <= 0) target.statuses = target.statuses.filter((st) => st !== guard);
+    if (guard.magnitude <= 0.5) removeStatus(s, target, 'guard');
   }
-
-  // 6. apply
   target.health = Math.max(0, target.health - amount);
-  setLastHit(s, target, amount, crit ? 'crit' : 'damage', attacker.lastAction?.anim, attacker.lastAction?.seq);
-  pushLog(s, 'damage', `${attacker.name} hits ${target.name} for ${amount}${crit ? ' (critical!)' : ''}.`);
-  if (!isAlive(target)) onUnitDown(s, target);
+  emit(s, { t: 'hit', unit: target.id, from: attackerId, amount, absorbed, crit, heavy, health: target.health, guard: guardOf(target) });
+  pushLog(s, 'damage', `${attacker.name} hits ${target.name} for ${amount}${absorbed ? ` (${absorbed} blocked)` : ''}${crit ? ' - critical!' : ''}.`);
+
+  if (heavy && hasStatus(target, 'brace')) {
+    removeStatus(s, target, 'brace');
+    pushLog(s, 'status', `${target.name} was braced for it. ${attacker.name} reels.`);
+    applyImpact(s, attackerId, BRACE_IMPACT);
+  }
+  gainBond(s, target.side === 'player' ? 5 : 4);
+  if (!isAlive(target)) onUnitDown(s, target); else checkPhase(s, target);
   if (!isAlive(attacker)) onUnitDown(s, attacker);
-  return target.id;
+  return { landedId: target.id, dealt: amount, hit: true, crit };
 }
+
+/** What one hit of `multiplier` would do right now, without luck: the number shown to the player. */
+export function previewHit(s: BattleState, targetId: UnitId, base: number, opts: { heavy?: boolean; area?: boolean } = {}): number {
+  const t0 = s.units[targetId];
+  const t = opts.area ? t0 : interceptor(s, t0);
+  const share = t !== t0 && t.side === 'enemy' ? 1 - PROTECT_REDUCTION : 1;
+  return round(base * mitigation(t, !!opts.heavy) * share);
+}
+
+export interface Estimate { targetId: UnitId; damage: number; hits: number; impact: number; breaks: boolean; kills: boolean; heal: number; shield: number }
+
+/** What a move would do to a target right now, leaving out luck. Shown while the player is choosing. */
+export function estimate(s: BattleState, casterId: UnitId, skill: ActiveSkill | 'bond', targetId: UnitId): Estimate {
+  const caster = s.units[casterId];
+  const area = skill === 'bond' || skill.target === 'allEnemies';
+  const seen = area ? s.units[targetId] : interceptor(s, s.units[targetId]);
+  const attrs = effectiveAttributes(caster), str = attrs.strength;
+  let raw = 0, hits = 0, impact = 0, heal = 0, shield = 0;
+  if (skill === 'bond') {
+    raw = (effectiveAttributes(s.units.mahery).strength + effectiveAttributes(s.units.companion).strength) * BOND_STRIKE_MULTIPLIER; hits = 2; impact = 6;
+  } else {
+    impact = skill.target === 'enemy' || skill.target === 'allEnemies' ? skill.impact ?? 1 : 0;
+    for (const e of skill.effects) {
+      if (e.kind === 'damage') {
+        let m = e.multiplier;
+        const b = e.bonusVsStatus && getStatus(seen, e.bonusVsStatus.status);
+        if (b) m *= 1 + e.bonusVsStatus!.multiplier * (b.stacks ?? 1);
+        if (e.execute && seen.health / seen.maxHealth < e.execute.belowPct) m *= 1 + e.execute.bonus;
+        raw += scaledValue(attrs, e.scaling, m) * (e.hits ?? 1); hits += e.hits ?? 1;
+      } else if (e.kind === 'special') {
+        const p = e.params ?? {};
+        const m = e.key === 'rampage' ? (p.base ?? 1) + (p.bonus ?? 1.5) * (1 - caster.health / caster.maxHealth)
+          : e.key === 'packInstinct' ? (p.base ?? 1) + (p.perDebuff ?? 0.35) * Math.min(p.cap ?? 5, negativeStatusWeight(seen))
+          : e.key === 'ambush' ? (p.multiplier ?? 1.5) * (s.round <= 1 ? 1 + (p.openingBonus ?? 0.5) : 1) * (seen.health / seen.maxHealth < (p.executeThreshold ?? 0.3) ? 1 + (p.executeBonus ?? 1) : 1)
+          : e.key === 'guaranteedCrit' ? (p.multiplier ?? 1.2) * CRIT_MULTIPLIER
+          : e.key === 'skyfall' ? p.multiplier ?? 2 : 0;
+        if (m > 0) { raw += str * m; hits++; }
+        if (e.key === 'guaranteedCrit') impact++; // criticals always hit footing harder
+      } else if (e.kind === 'interrupt' && seen.charged) impact += e.impact;
+      else if (e.kind === 'heal') heal += scaledValue(attrs, e.scaling, e.multiplier);
+      else if (e.kind === 'shield') shield += scaledValue(attrs, e.scaling, e.multiplier);
+    }
+  }
+  const damage = raw > 0 ? round(raw * mitigation(seen, false) * (seen.id !== targetId && seen.side === 'enemy' ? 1 - PROTECT_REDUCTION : 1)) : 0;
+  const rot = getStatus(s.units[targetId], 'rot')?.magnitude ?? 0;
+  return {
+    targetId: seen.id, damage, hits, impact, heal: round(heal * (1 - rot)), shield: round(shield),
+    breaks: seen.side === 'enemy' && !isStaggered(seen) && impact >= seen.footing && !hasStatus(seen, 'blur'),
+    kills: seen.side === 'enemy' && damage * 0.95 >= seen.health + guardOf(seen) && !hasStatus(seen, 'blur'),
+  };
+}
+
+// ---------- Footing ----------
+
+function applyImpact(s: BattleState, targetId: UnitId, n: number) {
+  const u = s.units[targetId];
+  if (u.side !== 'enemy' || n <= 0 || !isAlive(u) || isStaggered(u) || u.maxFooting <= 0) return;
+  u.footing = Math.max(0, u.footing - n);
+  emit(s, { t: 'footing', unit: u.id, left: u.footing, max: u.maxFooting });
+  if (u.footing > 0) return;
+  const winding = u.charged && u.moves?.find((m) => m.id === u.charged!.moveId)?.name;
+  u.charged = undefined;
+  u.intent = undefined;
+  u.statuses = u.statuses.filter((st) => !['charging', 'protect', 'blur', 'brace'].includes(st.id));
+  u.statuses.push({ id: 'staggered', remainingTurns: 99, magnitude: STAGGER_BONUS, sourceId: u.id, fresh: false });
+  emit(s, { t: 'stagger', unit: u.id, cancelled: winding });
+  pushLog(s, 'status', winding ? `${u.name} is staggered! ${winding} is broken.` : `${u.name} is staggered!`);
+  gainBond(s, 12);
+}
+
+// ---------- Falling, rising, changing ----------
 
 function onUnitDown(s: BattleState, u: Unit) {
   if (s.flags[`down:${u.id}`]) return;
   s.flags[`down:${u.id}`] = true;
   u.statuses = [];
   u.pending = undefined;
-  u.chargedAttack = undefined;
-  u.lastAction = undefined;
+  u.charged = undefined;
+  u.intent = undefined;
+  emit(s, { t: 'down', unit: u.id });
   pushLog(s, 'system', `${u.name} is down.`);
-  // if you were directing the one that just fell, hand control to the survivor automatically
-  if (isPartyId(u.id) && s.activeId === u.id) {
-    const other: PartyId = u.id === 'mahery' ? 'companion' : 'mahery';
-    if (isAlive(s.units[other])) {
-      s.activeId = other;
-      pushLog(s, 'system', `${s.units[other].name} takes the lead.`);
-    }
-  }
+  if (u.side === 'enemy') gainBond(s, 10);
 }
 
-// Weaken and Bleed compound instead of refreshing: landing a second one while the first is still
-// active adds to it rather than replacing it, capped at this many applications' worth. Everything
-// that reads these statuses (Strength reduction, DoT tick damage) already just reads `magnitude`,
-// so accumulating it here is the only change those consumers need - the cap is expressed as a
-// multiple of whatever this application's own magnitude is, not a fixed number, since magnitude
-// itself scales with the caster's stats and rank.
-const STACKABLE_CAP: Partial<Record<StatusId, number>> = { weaken: 3, bleed: 3 };
+function checkPhase(s: BattleState, u: Unit) {
+  const next = u.phases?.[u.phaseAt];
+  if (!next || u.health / u.maxHealth > next.atPct) return;
+  u.phaseAt += 1;
+  u.pattern = next.pattern;
+  u.patternAt = 0;
+  u.charged = undefined;
+  u.statuses = u.statuses.filter((st) => !isNegative(st.id) && st.id !== 'charging');
+  u.footing = u.maxFooting;
+  emit(s, { t: 'phase', unit: u.id, name: next.name, line: next.line });
+  pushLog(s, 'system', `${u.name}: ${next.name}.`);
+  applyEffects(s, u.id, u.id, { id: `${u.defId}.phase${u.phaseAt}`, name: next.name, icon: 'roar', anim: 'cast', target: 'self', spiritCost: 0, cooldown: 0, effects: next.effects, summary: '', rank: 1 });
+  planIntent(s, u);
+}
+
+const STACK_CAP: Partial<Record<StatusId, number>> = { weaken: 3, bleed: 3, poison: 3 };
+
+function removeStatus(s: BattleState, u: Unit, id: StatusId) {
+  if (!hasStatus(u, id)) return;
+  u.statuses = u.statuses.filter((st) => st.id !== id);
+  emit(s, { t: 'status', unit: u.id, id, on: false });
+}
 
 function addStatus(s: BattleState, ownerId: UnitId, sourceId: UnitId, id: StatusId, duration: number, magnitude: number, extra?: number) {
   const owner = s.units[ownerId];
   if (!isAlive(owner)) return;
-  // applied during the owner's own side's turn: skip the first end-of-turn decrement
+  if (id === 'stun' && owner.side === 'enemy') { applyImpact(s, ownerId, 3); return; }
   const fresh = s.units[sourceId].side === owner.side;
   const existing = getStatus(owner, id);
-  const cap = STACKABLE_CAP[id];
+  const cap = STACK_CAP[id];
   if (existing) {
     existing.remainingTurns = Math.max(existing.remainingTurns, duration);
-    if (id === 'guard') {
-      existing.magnitude = Math.max(existing.magnitude, magnitude);
-    } else if (cap) {
-      existing.magnitude = Math.min(existing.magnitude + magnitude, magnitude * cap);
+    if (id === 'guard') existing.magnitude = Math.max(existing.magnitude, magnitude);
+    else if (cap) {
+      const per = existing.magnitude / (existing.stacks ?? 1);
       existing.stacks = Math.min((existing.stacks ?? 1) + 1, cap);
-    } else {
-      existing.magnitude = magnitude;
-    }
+      existing.magnitude = Math.max(per, magnitude) * existing.stacks;
+      if (id === 'weaken') existing.magnitude = Math.min(0.6, existing.magnitude);
+    } else existing.magnitude = Math.max(existing.magnitude, magnitude);
     existing.extra = extra;
     existing.fresh = fresh;
     existing.sourceId = sourceId;
   } else {
     owner.statuses.push({ id, remainingTurns: duration, magnitude, extra, sourceId, fresh, stacks: cap ? 1 : undefined });
   }
+  emit(s, { t: 'status', unit: ownerId, id, on: true, stacks: getStatus(owner, id)?.stacks });
 }
 
 const STATUS_LABEL: Record<StatusId, string> = {
   guard: 'Shield', strengthUp: 'Strength Up', instinctUp: 'Instinct Up', speedUp: 'Speed Up', speedDown: 'Slowed',
   poison: 'Poisoned', bleed: 'Bleeding', weaken: 'Weakened', stun: 'Stunned', airborne: 'Airborne',
-  resolve: 'Resolve', standTogether: 'Stand Together', charging: 'Winding Up',
+  resolve: 'Resolve', standTogether: 'Protected', charging: 'Winding Up', staggered: 'Staggered', marked: 'Marked', rot: 'Rotting',
+  regen: 'Mending', blur: 'Blur', protect: 'Guarding', armor: 'Hardened', brace: 'Braced',
 };
 export const statusLabel = (id: StatusId) => STATUS_LABEL[id];
 
-function logStatus(s: BattleState, tid: UnitId, id: StatusId, duration: number) {
-  pushLog(s, 'status', `${s.units[tid].name}: ${statusLabel(id)} (${duration} turn${duration === 1 ? '' : 's'}).`);
+function healUnit(s: BattleState, u: Unit, raw: number): number {
+  if (!isAlive(u)) return 0;
+  const rot = getStatus(u, 'rot');
+  const healed = Math.min(round(raw * (1 - (rot?.magnitude ?? 0))), u.maxHealth - u.health);
+  u.health += healed;
+  emit(s, { t: 'heal', unit: u.id, amount: healed, health: u.health });
+  if (healed > 0) pushLog(s, 'heal', `${u.name} recovers ${healed} Health.`);
+  return healed;
 }
 
-function applySpecial(
-  s: BattleState, casterId: UnitId, targetId: UnitId, key: Extract<Effect, { kind: 'special' }>['key'],
-  p: Record<string, number>, skill: ActiveSkill,
-): UnitId {
+function summon(s: BattleState, enemyId: string, count: number) {
+  for (let i = 0; i < count; i++) {
+    const alive = aliveEnemies(s);
+    if (alive.length >= MAX_ENEMIES) return;
+    const def = getEnemy(enemyId);
+    const used = new Set(alive.map((u) => u.slot));
+    let slot = 0;
+    while (used.has(slot)) slot++;
+    const id = `${enemyId}_s${s.enemyIds.length}`;
+    s.units[id] = makeEnemy(s, def, id, def.name, slot);
+    s.enemyIds.push(id);
+    planIntent(s, s.units[id]);
+    emit(s, { t: 'summon', unit: id });
+    pushLog(s, 'system', `${def.name} joins the fight.`);
+  }
+}
+
+// ---------- Effects ----------
+
+function applySpecial(s: BattleState, casterId: UnitId, targetId: UnitId, e: Extract<Effect, { kind: 'special' }>, skill: ActiveSkill): HitResult | null {
   const caster = s.units[casterId];
-  const cAttrs = effectiveAttributes(caster);
+  const str = effectiveAttributes(caster).strength;
   const target = s.units[targetId];
-  switch (key) {
+  const p = e.params ?? {};
+  switch (e.key) {
     case 'splashBehind': {
-      const idx = s.enemyIds.indexOf(targetId);
-      const behind = s.enemyIds.slice(idx + 1).concat(s.enemyIds.slice(0, idx)).find((id) => id !== targetId && isAlive(s.units[id]));
+      const behind = aliveEnemies(s).find((u) => u.id !== targetId);
       if (behind) {
-        pushLog(s, 'info', `${caster.name} crashes through into ${s.units[behind].name}.`);
-        dealDamage(s, casterId, behind, scaledValue(cAttrs, 'strength', p.multiplier ?? 0.5));
+        dealDamage(s, casterId, behind.id, str * (p.multiplier ?? 0.5), { area: true });
+        applyImpact(s, behind.id, 1);
       }
-      return targetId;
+      return null;
     }
-    case 'stunChance': {
-      if (!isAlive(target)) return targetId;
-      if (withRng(s, (rng) => rng.chance(p.chance ?? 0.25))) {
-        addStatus(s, targetId, casterId, 'stun', p.duration ?? 1, 1);
-        logStatus(s, targetId, 'stun', p.duration ?? 1);
-      }
-      return targetId;
-    }
+    case 'stunChance':
+      if (isAlive(target) && withRng(s, (rng) => rng.chance(p.chance ?? 0.25))) addStatus(s, targetId, casterId, 'stun', p.duration ?? 1, 1);
+      return null;
     case 'rampage': {
       const missing = 1 - caster.health / caster.maxHealth;
-      const mult = (p.base ?? 1) + (p.bonus ?? 1.5) * missing;
-      if (missing > 0.3) pushLog(s, 'info', `${caster.name} fights harder the more it bleeds.`);
-      return dealDamage(s, casterId, targetId, scaledValue(cAttrs, 'strength', mult));
+      return dealDamage(s, casterId, targetId, str * ((p.base ?? 1) + (p.bonus ?? 1.5) * missing));
     }
     case 'packInstinct': {
-      const debuffs = negativeStatusCount(target);
-      const weight = negativeStatusWeight(target);
-      const mult = (p.base ?? 1) + (p.perDebuff ?? 0.35) * weight;
-      if (debuffs > 0) pushLog(s, 'info', `${caster.name} presses ${debuffs} weakness${debuffs === 1 ? '' : 'es'}${weight > debuffs ? ` (stacked x${weight})` : ''}.`);
-      return dealDamage(s, casterId, targetId, scaledValue(cAttrs, 'strength', mult));
+      const weight = Math.min(p.cap ?? 5, negativeStatusWeight(interceptor(s, target)));
+      return dealDamage(s, casterId, targetId, str * ((p.base ?? 1) + (p.perDebuff ?? 0.35) * weight));
     }
     case 'herdBlessing': {
-      const otherId = casterId === 'mahery' ? 'companion' : 'mahery';
-      const other = s.units[otherId];
-      const magnitude = p.magnitude ?? 0.2;
-      const duration = p.duration ?? 3;
-      if (caster.side === 'player' && isAlive(other)) {
-        // the herd is the two of them: both gain Strength and Speed
-        for (const id of [otherId, casterId]) {
-          addStatus(s, id, casterId, 'strengthUp', duration, magnitude);
-          addStatus(s, id, casterId, 'speedUp', duration, magnitude);
-        }
-        pushLog(s, 'status', `${caster.name} and ${other.name}: Strength Up and Speed Up (${duration} turns).`);
+      const magnitude = p.magnitude ?? 0.2, duration = p.duration ?? 3;
+      const alive = alivePartyIds(s);
+      if (alive.length > 1) {
+        for (const id of alive) { addStatus(s, id, casterId, 'strengthUp', duration, magnitude); addStatus(s, id, casterId, 'speedUp', duration, magnitude); }
+        gainBond(s, p.bond ?? 0);
       } else {
         addStatus(s, casterId, casterId, 'instinctUp', duration, magnitude);
-        const shield = round(scaledValue(cAttrs, 'vitality', p.shieldMult ?? 2));
+        const shield = round(effectiveAttributes(caster).vitality * (p.shieldMult ?? 2));
         addStatus(s, casterId, casterId, 'guard', 2, shield);
-        setLastHit(s, caster, shield, 'shield');
-        pushLog(s, 'status', `${caster.name} gathers inward: Instinct Up and a ${shield} point shield.`);
+        emit(s, { t: 'shield', unit: casterId, amount: shield, guard: guardOf(caster) });
       }
-      return targetId;
+      return null;
     }
     case 'ambush': {
       let mult = p.multiplier ?? 1.5;
-      if (s.round <= 1) { mult *= 1 + (p.openingBonus ?? 0.5); pushLog(s, 'info', `${caster.name} strikes from ambush!`); }
-      if (isAlive(target) && target.health / target.maxHealth < (p.executeThreshold ?? 0.3)) {
-        mult *= 1 + (p.executeBonus ?? 1);
-        pushLog(s, 'info', `${caster.name} goes for the kill.`);
-      }
-      return dealDamage(s, casterId, targetId, scaledValue(cAttrs, 'strength', mult));
+      if (s.round <= 1) mult *= 1 + (p.openingBonus ?? 0.5);
+      if (isAlive(target) && target.health / target.maxHealth < (p.executeThreshold ?? 0.3)) mult *= 1 + (p.executeBonus ?? 1);
+      return dealDamage(s, casterId, targetId, str * mult);
     }
     case 'guaranteedCrit':
-      return dealDamage(s, casterId, targetId, scaledValue(cAttrs, 'strength', p.multiplier ?? 1.2), { forceCrit: true });
-    case 'skyfall': {
+      return dealDamage(s, casterId, targetId, str * (p.multiplier ?? 1.2), { forceCrit: true });
+    case 'skyfall':
       caster.pending = { name: skill.name, targetId, multiplier: p.multiplier ?? 2, ignoreGuardPct: p.ignoreGuardPct ?? 0.5 };
       addStatus(s, casterId, casterId, 'airborne', 1, AIRBORNE_EVASION);
-      pushLog(s, 'status', `${caster.name} leaps out of reach. The dive comes next turn.`);
-      return targetId;
-    }
-    case 'telegraph': {
-      caster.chargedAttack = {
-        name: skill.name, targetId, multiplier: p.multiplier ?? 2, ignoreGuardPct: p.ignoreGuardPct ?? 0.3,
-        healthAtChargeStart: caster.health, breakThresholdPct: p.breakThresholdPct ?? 0.15,
-      };
-      addStatus(s, casterId, casterId, 'charging', 1, 1);
-      pushLog(s, 'status', `${caster.name} winds up for ${skill.name}! Hit back hard or brace for it.`);
-      return targetId;
-    }
+      return null;
     case 'lifesteal': {
-      const before = target.health;
-      const landedId = dealDamage(s, casterId, targetId, scaledValue(cAttrs, 'strength', p.multiplier ?? 0.8));
-      const dealt = Math.max(0, before - s.units[landedId].health);
-      const healed = round(dealt * (p.drainPct ?? 0.5));
-      if (healed > 0 && isAlive(caster)) {
-        const capped = Math.min(healed, caster.maxHealth - caster.health);
-        caster.health += capped;
-        setLastHit(s, caster, capped, 'heal');
-        pushLog(s, 'heal', `${caster.name} drains ${capped} Health.`);
-      }
-      return landedId;
+      const r = dealDamage(s, casterId, targetId, str * (p.multiplier ?? 0.8));
+      if (r.dealt > 0) healUnit(s, caster, r.dealt * (p.drainPct ?? 0.5));
+      return r;
     }
+    case 'telegraph': // superseded by EnemyMove.windup
     case 'extraAction':
-      return targetId; // handled in playerUseSkill
+      return null;
   }
 }
 
-function applyEffects(s: BattleState, casterId: UnitId, primaryTargetId: UnitId, skill: ActiveSkill) {
+function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill: ActiveSkill, heavy = false) {
   const caster = s.units[casterId];
-  const cAttrs = effectiveAttributes(caster);
-  const targets = skill.target === 'allEnemies'
-    ? validTargets(s, casterId, 'allEnemies')
-    : [primaryTargetId];
-  // If a hit gets redirected (Stand Together), later effects on that target follow the hit.
-  const landedOn: Record<UnitId, UnitId> = {};
-  const actual = (tid: UnitId) => landedOn[tid] ?? tid;
+  const area = skill.target === 'allEnemies';
+  const targets = area || skill.target === 'allAllies' ? validTargets(s, casterId, skill.target) : [primaryId];
+  // If someone steps in front, everything after the hit follows it.
+  const landed: Record<UnitId, UnitId> = {};
+  const missed = new Set<UnitId>();
+  const actual = (id: UnitId) => landed[id] ?? id;
+  let anyCrit = false;
+  let struck = false;
+  const note = (id: UnitId, r: HitResult) => {
+    landed[id] = r.landedId; struck = true;
+    if (!r.hit) missed.add(id); else missed.delete(id);
+    if (r.crit) anyCrit = true;
+  };
 
-  for (const effect of skill.effects as Effect[]) {
-    switch (effect.kind) {
+  for (const e of skill.effects) {
+    if (!isAlive(caster)) return;
+    const attrs = effectiveAttributes(caster);
+    switch (e.kind) {
       case 'damage':
-        for (const tid of targets) {
-          const landedId = actual(tid);
-          // bonusVsStatus.multiplier is a fraction ADDED per stack (see STACKABLE_CAP above) -
-          // for a status that doesn't stack, presence just counts as 1 "stack".
-          const bonus = effect.bonusVsStatus;
-          const bonusStatus = bonus && getStatus(s.units[landedId], bonus.status);
-          const bonusStacks = bonusStatus?.stacks ?? (bonusStatus ? 1 : 0);
-          const multiplier = bonusStatus ? effect.multiplier * (1 + bonus!.multiplier * bonusStacks) : effect.multiplier;
-          if (bonusStatus) {
-            const stackNote = bonusStacks > 1 ? ` (x${bonusStacks})` : '';
-            pushLog(s, 'info', `${caster.name} punishes ${s.units[landedId].name}'s ${statusLabel(bonus!.status)}${stackNote}.`);
+        for (const id of targets) {
+          for (let h = 0; h < (e.hits ?? 1); h++) {
+            if (!isAlive(s.units[id]) || !isAlive(caster)) break;
+            const seen = area ? s.units[id] : interceptor(s, s.units[id]);
+            let mult = e.multiplier;
+            const b = e.bonusVsStatus && getStatus(seen, e.bonusVsStatus.status);
+            if (b) mult *= 1 + e.bonusVsStatus!.multiplier * (b.stacks ?? 1);
+            if (e.execute && seen.health / seen.maxHealth < e.execute.belowPct) mult *= 1 + e.execute.bonus;
+            const r = dealDamage(s, casterId, id, scaledValue(attrs, e.scaling, mult), { ignoreGuardPct: e.ignoreGuardPct, heavy, area });
+            note(id, r);
+            if (e.drainPct && r.dealt > 0) healUnit(s, caster, r.dealt * e.drainPct);
           }
-          landedOn[tid] = dealDamage(s, casterId, landedId, scaledValue(cAttrs, effect.scaling, multiplier), {
-            ignoreGuardPct: effect.ignoreGuardPct,
-          });
         }
         break;
-      case 'heal': {
-        const t = skill.target === 'allEnemies' ? caster : s.units[primaryTargetId];
-        const amount = round(scaledValue(cAttrs, effect.scaling, effect.multiplier));
-        const healed = Math.min(amount, t.maxHealth - t.health);
-        t.health += healed;
-        setLastHit(s, t, healed, 'heal', skill.anim, caster.lastAction?.seq);
-        pushLog(s, 'heal', `${t.name} recovers ${healed} Health.`);
+      case 'heal':
+        for (const id of area ? [casterId] : targets) healUnit(s, s.units[id], scaledValue(attrs, e.scaling, e.multiplier));
         break;
-      }
       case 'restoreSpirit': {
-        const t = s.units[primaryTargetId];
-        t.spirit = Math.min(t.maxSpirit, t.spirit + effect.amount);
-        pushLog(s, 'heal', `${t.name} restores ${effect.amount} Spirit.`);
+        const u = skill.target === 'ally' ? s.units[primaryId] : caster;
+        const got = Math.min(e.amount, u.maxSpirit - u.spirit);
+        u.spirit += got;
+        if (got > 0) emit(s, { t: 'spirit', unit: u.id, amount: got, spirit: u.spirit });
         break;
       }
-      case 'shield': {
-        const amount = round(scaledValue(cAttrs, effect.scaling, effect.multiplier));
-        addStatus(s, primaryTargetId, casterId, 'guard', effect.duration, amount);
-        setLastHit(s, s.units[primaryTargetId], amount, 'shield', skill.anim, caster.lastAction?.seq);
-        pushLog(s, 'status', `${s.units[primaryTargetId].name} gains a ${amount} point shield.`);
+      case 'stealSpirit': {
+        const u = s.units[actual(primaryId)];
+        if (missed.has(primaryId)) break;
+        const got = Math.min(e.amount, u.spirit);
+        u.spirit -= got;
+        emit(s, { t: 'spirit', unit: u.id, amount: -got, spirit: u.spirit });
+        pushLog(s, 'status', `${caster.name} takes ${got} Spirit from ${u.name}.`);
         break;
       }
+      case 'shield':
+        for (const id of area ? [casterId] : targets) {
+          const amount = round(scaledValue(attrs, e.scaling, e.multiplier));
+          addStatus(s, id, casterId, 'guard', e.duration, amount);
+          emit(s, { t: 'shield', unit: id, amount, guard: guardOf(s.units[id]) });
+          pushLog(s, 'status', `${s.units[id].name} gains a ${amount} point shield.`);
+        }
+        break;
       case 'status': {
-        const isBuff = !NEGATIVE_STATUSES.includes(effect.status);
-        const explicit = effect.target;
-        const ownerId = explicit === 'self' || (!explicit && isBuff) ? casterId : actual(primaryTargetId);
-        const magnitude = effect.scaling ? round(scaledValue(cAttrs, effect.scaling, effect.magnitude)) : effect.magnitude;
-        for (const tid of skill.target === 'allEnemies' && ownerId !== casterId ? targets.map(actual) : [ownerId]) {
-          if (!isAlive(s.units[tid])) continue;
-          addStatus(s, tid, casterId, effect.status, effect.duration, magnitude, effect.extra);
-          logStatus(s, tid, effect.status, effect.duration);
+        const toSelf = e.target === 'self' || (!e.target && !isNegative(e.status) && skill.target !== 'ally' && skill.target !== 'allAllies');
+        const magnitude = e.scaling ? round(scaledValue(attrs, e.scaling, e.magnitude)) : e.magnitude;
+        for (const id of toSelf ? [casterId] : targets) {
+          if (!toSelf && missed.has(id)) continue;
+          const to = toSelf ? casterId : actual(id);
+          if (!isAlive(s.units[to])) continue;
+          addStatus(s, to, casterId, e.status, e.duration, magnitude, e.extra);
+          pushLog(s, 'status', `${s.units[to].name}: ${statusLabel(e.status)}.`);
+          if (e.status === 'resolve' && caster.side === 'player') draw(s, casterId);
         }
         break;
       }
-      case 'cleanse': {
-        // 'ally' skills (Rally) cleanse the ally; every other target rule (self, allEnemies,
-        // even 'enemy' in principle) cleanses the caster - Stampede's primary target is an
-        // enemy for the damage effect, but the cleanse is always about shaking off your own.
-        const t = skill.target === 'ally' ? s.units[primaryTargetId] : caster;
-        const before = t.statuses.length;
-        t.statuses = t.statuses.filter((st) => !NEGATIVE_STATUSES.includes(st.id));
-        if (t.statuses.length !== before) pushLog(s, 'status', `${t.name} shakes off negative effects.`);
+      case 'cleanse':
+        for (const id of skill.target === 'ally' || skill.target === 'allAllies' ? targets : [casterId]) {
+          const u = s.units[id];
+          for (const st of [...u.statuses]) if (NEGATIVE_STATUSES.includes(st.id) && (!e.only || e.only.includes(st.id))) removeStatus(s, u, st.id);
+        }
+        break;
+      case 'purge': {
+        const u = s.units[actual(primaryId)];
+        if (!missed.has(primaryId)) for (const st of [...u.statuses]) if (BUFFS.includes(st.id)) removeStatus(s, u, st.id);
         break;
       }
-      case 'special':
-        landedOn[primaryTargetId] = applySpecial(s, casterId, actual(primaryTargetId), effect.key, effect.params ?? {}, skill);
+      case 'stunIf': {
+        const u = s.units[actual(primaryId)];
+        if (!missed.has(primaryId) && isAlive(u) && hasStatus(u, e.status)) {
+          addStatus(s, u.id, casterId, 'stun', 1, 1);
+          pushLog(s, 'status', `${u.name} is caught fast and cannot move.`);
+        }
         break;
+      }
+      case 'interrupt': {
+        const u = s.units[actual(primaryId)];
+        if (!missed.has(primaryId) && u.charged) applyImpact(s, u.id, e.impact);
+        break;
+      }
+      case 'summon': summon(s, e.enemyId, e.count); break;
+      case 'revive': {
+        const u = s.units[primaryId];
+        if (isAlive(u)) break;
+        u.health = Math.round(u.maxHealth * e.pct);
+        u.statuses = [];
+        delete s.flags[`down:${u.id}`];
+        emit(s, { t: 'revive', unit: u.id, health: u.health });
+        pushLog(s, 'heal', `${u.name} gets back up.`);
+        break;
+      }
+      case 'bond': gainBond(s, e.amount); break;
+      case 'special': {
+        const r = applySpecial(s, casterId, actual(primaryId), e, skill);
+        if (r) note(primaryId, r);
+        break;
+      }
     }
   }
+  if (struck && caster.side === 'player') {
+    const impact = (skill.impact ?? 1) + (anyCrit ? 1 : 0);
+    for (const id of targets) if (!missed.has(id)) applyImpact(s, actual(id), impact);
+  }
 }
 
-const hasExtraAction = (skill: ActiveSkill) =>
-  skill.effects.some((e) => e.kind === 'special' && e.key === 'extraAction');
+/** Every enemy aiming at one of the party turns on this one instead. */
+function draw(s: BattleState, id: UnitId) {
+  for (const u of aliveEnemies(s)) {
+    if (u.intent?.targetId && isPartyId(u.intent.targetId)) u.intent.targetId = id;
+    if (u.charged?.targetId) u.charged.targetId = id;
+  }
+}
+
+const isFree = (skill: ActiveSkill) => !!skill.free || skill.effects.some((e) => e.kind === 'special' && e.key === 'extraAction');
 
 function useSkill(s: BattleState, casterId: UnitId, skill: ActiveSkill, targetId: UnitId) {
   const caster = s.units[casterId];
-  caster.spirit -= skill.spiritCost;
+  caster.spirit = Math.max(0, caster.spirit - (caster.side === 'player' ? skill.spiritCost : 0));
   if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown + 1;
   caster.usedOnce[skill.id] = true;
-  s.seq += 1;
-  caster.lastAction = { seq: s.seq, anim: skill.anim, skillId: skill.id, name: skill.name, targetId };
-  const target = s.units[targetId];
-  const onSomeone = skill.target === 'enemy' || skill.target === 'ally';
-  pushLog(s, 'info', `${caster.name} uses ${skill.name}${onSomeone ? ` on ${target.name}` : ''}.`);
+  const many = skill.target === 'allEnemies' || skill.target === 'allAllies';
+  emit(s, { t: 'act', unit: casterId, skill: { id: skill.id, name: skill.name, icon: skill.icon, anim: skill.anim, target: skill.target }, targets: many ? validTargets(s, casterId, skill.target) : [targetId] });
+  pushLog(s, 'info', `${caster.name} uses ${skill.name}${skill.target === 'enemy' || skill.target === 'ally' ? ` on ${s.units[targetId].name}` : ''}.`);
   applyEffects(s, casterId, targetId, skill);
+}
+
+// ---------- Enemy intent ----------
+
+function planIntent(s: BattleState, u: Unit) {
+  if (!isAlive(u)) return;
+  if (u.charged) { u.intent = { moveId: u.charged.moveId, targetId: u.charged.targetId, release: true }; return; }
+  u.intent = withRng(s, (rng) => chooseIntent(s, u, rng)) ?? undefined;
+}
+
+/** The target an intent will really go for: whoever it was aimed at, or the survivor. */
+export function intentTarget(s: BattleState, u: Unit): UnitId | undefined {
+  const id = u.intent?.targetId;
+  if (!id) return undefined;
+  if (isAlive(s.units[id])) return id;
+  return isPartyId(id) ? alivePartyIds(s)[0] : aliveEnemies(s).find((e) => e.id !== u.id)?.id;
+}
+
+function enemyActs(s: BattleState, u: Unit) {
+  if (isStaggered(u)) {
+    u.statuses = u.statuses.filter((st) => st.id !== 'staggered');
+    // A boss that has been broken once is harder to break again.
+    if (u.isBoss) u.maxFooting += 1;
+    u.footing = u.maxFooting;
+    emit(s, { t: 'skip', unit: u.id, reason: 'stagger' });
+    emit(s, { t: 'status', unit: u.id, id: 'staggered', on: false });
+    pushLog(s, 'status', `${u.name} finds its footing again.`);
+    return;
+  }
+  removeStatus(s, u, 'protect');
+  if (!u.intent) planIntent(s, u);
+  const intent = u.intent;
+  const move = intent && u.moves?.find((m) => m.id === intent.moveId);
+  if (!intent || !move) { pushLog(s, 'info', `${u.name} hesitates.`); return; }
+  const targetId = intentTarget(s, u) ?? u.id;
+  u.lastMoves = [move.id, ...u.lastMoves].slice(0, 3);
+  if (move.windup && !intent.release) {
+    u.charged = { moveId: move.id, targetId: move.target === 'enemy' ? targetId : undefined };
+    u.statuses.push({ id: 'charging', remainingTurns: 99, magnitude: 1, sourceId: u.id, fresh: false });
+    emit(s, { t: 'act', unit: u.id, skill: { id: move.id, name: move.name, icon: move.icon, anim: 'cast', target: 'self' }, targets: [u.id], windup: true });
+    pushLog(s, 'status', `${u.name} winds up for ${move.name}!`);
+    return;
+  }
+  if (intent.release) {
+    u.charged = undefined;
+    u.statuses = u.statuses.filter((st) => st.id !== 'charging');
+    if (move.cooldown > 0) u.cooldowns[move.id] = move.cooldown + 1;
+    emit(s, { t: 'act', unit: u.id, skill: { id: move.id, name: move.name, icon: move.icon, anim: move.anim, target: move.target }, targets: move.target === 'allEnemies' ? alivePartyIds(s) : [targetId], heavy: true });
+    pushLog(s, 'info', `${u.name} unleashes ${move.name}!`);
+    applyEffects(s, u.id, targetId, move, true);
+    return;
+  }
+  useSkill(s, u.id, move, targetId);
 }
 
 // ---------- Turn flow ----------
@@ -698,35 +896,38 @@ function useSkill(s: BattleState, casterId: UnitId, skill: ActiveSkill, targetId
 function endTurnFor(s: BattleState, unitId: UnitId) {
   const u = s.units[unitId];
   if (!isAlive(u)) return;
-  // cooldowns
   for (const k of Object.keys(u.cooldowns)) {
-    u.cooldowns[k] = Math.max(0, u.cooldowns[k] - 1);
-    if (u.cooldowns[k] === 0) delete u.cooldowns[k];
+    u.cooldowns[k] -= 1;
+    if (u.cooldowns[k] <= 0) delete u.cooldowns[k];
   }
-  // spirit regen
-  u.spirit = Math.min(u.maxSpirit, u.spirit + SPIRIT_REGEN_PER_TURN + (u.spiritRegenBonus ?? 0));
-  // statuses: damage over time ticks, then durations
+  if (u.maxSpirit > 0) u.spirit = Math.min(u.maxSpirit, u.spirit + SPIRIT_REGEN_PER_TURN + (u.spiritRegenBonus ?? 0));
   for (const st of [...u.statuses]) {
     if (st.id === 'poison' || st.id === 'bleed') {
       const dmg = round(st.magnitude);
       u.health = Math.max(0, u.health - dmg);
-      setLastHit(s, u, dmg, 'poison');
+      emit(s, { t: 'tick', unit: u.id, amount: dmg, status: st.id, health: u.health });
       pushLog(s, 'damage', `${u.name} takes ${dmg} ${st.id} damage.`);
       if (!isAlive(u)) { onUnitDown(s, u); return; }
+      checkPhase(s, u);
     }
+    if (st.id === 'regen') healUnit(s, u, st.magnitude);
+    if (st.id === 'staggered' || st.id === 'charging' || st.id === 'blur' || st.id === 'standTogether' || st.id === 'protect') continue;
     if (st.fresh) { st.fresh = false; continue; }
     st.remainingTurns -= 1;
-    if (st.remainingTurns <= 0) {
-      u.statuses = u.statuses.filter((x) => x !== st);
-      pushLog(s, 'status', `${u.name}: ${statusLabel(st.id)} fades.`);
+    if (st.remainingTurns <= 0 && u.statuses.includes(st)) {
+      // A shield left standing feeds whoever was hiding in it.
+      if (st.id === 'guard' && st.extra && st.magnitude > 0) healUnit(s, u, st.magnitude * st.extra);
+      removeStatus(s, u, st.id);
     }
   }
 }
 
 function checkOutcome(s: BattleState): boolean {
+  if (isBattleOver(s)) return true;
   if (!isAlive(s.units.mahery)) {
     s.phase = 'defeat';
     s.currentActor = null;
+    emit(s, { t: 'end', victory: false });
     pushLog(s, 'system', 'Mahery falls. The road wins this time.');
     sayVoice(s, 'onDefeat');
     return true;
@@ -734,6 +935,7 @@ function checkOutcome(s: BattleState): boolean {
   if (aliveEnemies(s).length === 0) {
     s.phase = 'victory';
     s.currentActor = null;
+    emit(s, { t: 'end', victory: true });
     pushLog(s, 'system', 'Victory.');
     sayVoice(s, 'onVictory');
     return true;
@@ -741,225 +943,187 @@ function checkOutcome(s: BattleState): boolean {
   return false;
 }
 
-function buildQueue(s: BattleState) {
-  s.round += 1;
-  const entries: { id: string; speed: number; tie: number }[] = [];
-  withRng(s, (rng) => {
-    for (const id of PARTY_IDS) {
-      const u = s.units[id];
-      if (isAlive(u)) entries.push({ id, speed: effectiveAttributes(u).speed, tie: rng.next() });
-    }
-    for (const id of s.enemyIds) {
-      const u = s.units[id];
-      if (isAlive(u)) entries.push({ id, speed: effectiveAttributes(u).speed, tie: rng.next() });
-    }
-  });
-  entries.sort((a, b) => b.speed - a.speed || a.tie - b.tie);
-  s.queue = entries.map((e) => e.id);
-  pushLog(s, 'system', `Round ${s.round}.`);
+/** Everyone still standing, fastest first. Also used to show the order of the round to come. */
+export function turnOrder(s: BattleState): UnitId[] {
+  return [...PARTY_IDS, ...s.enemyIds]
+    .map((id, i) => ({ id: id as UnitId, i, u: s.units[id] }))
+    .filter((e) => isAlive(e.u))
+    .sort((a, b) => effectiveAttributes(b.u).speed - effectiveAttributes(a.u).speed || a.i - b.i)
+    .map((e) => e.id);
 }
 
-/** Resolve one party member's pending Skyfall Dive strike. Does not consume their turn. */
-function resolveOnePendingStrike(s: BattleState, id: PartyId) {
+function resolvePendingStrike(s: BattleState, id: PartyId) {
   const u = s.units[id];
-  const p = u.pending;
-  if (!p) return;
+  const p = u.pending!;
   u.pending = undefined;
   u.statuses = u.statuses.filter((st) => st.id !== 'airborne');
   const targetId = isAlive(s.units[p.targetId]) ? p.targetId : aliveEnemies(s)[0]?.id;
   if (!targetId) return;
-  s.seq += 1;
-  u.lastAction = { seq: s.seq, anim: 'diveStrike', name: p.name, targetId };
+  emit(s, { t: 'act', unit: id, skill: { id: 'skyfall', name: p.name, icon: 'dive', anim: 'diveStrike', target: 'enemy' }, targets: [targetId] });
   pushLog(s, 'info', `${u.name} comes down on ${s.units[targetId].name}: ${p.name}!`);
-  dealDamage(s, id, targetId, scaledValue(effectiveAttributes(u), 'strength', p.multiplier), { canMiss: false, ignoreGuardPct: p.ignoreGuardPct });
-}
-
-/** Resolve one unit's telegraphed charge attack. Does not consume their turn. */
-function resolveOneChargedAttack(s: BattleState, casterId: UnitId) {
-  const caster = s.units[casterId];
-  const c = caster.chargedAttack;
-  if (!c) return;
-  caster.chargedAttack = undefined;
-  caster.statuses = caster.statuses.filter((st) => st.id !== 'charging');
-  const fallback = caster.side === 'enemy' ? alivePartyIds(s)[0] : aliveEnemies(s)[0]?.id;
-  const targetId = isAlive(s.units[c.targetId]) ? c.targetId : fallback;
-  if (!targetId) return;
-  const damageTaken = c.healthAtChargeStart - caster.health;
-  const broken = damageTaken >= c.breakThresholdPct * caster.maxHealth;
-  s.seq += 1;
-  caster.lastAction = { seq: s.seq, anim: 'diveStrike', name: c.name, targetId };
-  const attrs = effectiveAttributes(caster);
-  if (broken) {
-    pushLog(s, 'info', `${caster.name} was staggered mid-charge - ${c.name} lands weakly.`);
-    dealDamage(s, casterId, targetId, scaledValue(attrs, 'strength', c.multiplier * 0.35), { ignoreGuardPct: c.ignoreGuardPct });
-  } else {
-    pushLog(s, 'info', `${caster.name} unleashes ${c.name}!`);
-    dealDamage(s, casterId, targetId, scaledValue(attrs, 'strength', c.multiplier), { canMiss: false, ignoreGuardPct: c.ignoreGuardPct });
-  }
-}
-
-function consumeStun(s: BattleState, u: Unit): boolean {
-  const st = getStatus(u, 'stun');
-  if (!st) return false;
-  u.statuses = u.statuses.filter((x) => x !== st);
-  pushLog(s, 'status', `${u.name} is stunned and cannot act.`);
-  return true;
-}
-
-function isPartyId(id: string): id is PartyId {
-  return id === 'mahery' || id === 'companion';
+  const r = dealDamage(s, id, targetId, effectiveAttributes(u).strength * p.multiplier, { canMiss: false, ignoreGuardPct: p.ignoreGuardPct });
+  if (r.hit) applyImpact(s, r.landedId, 4 + (r.crit ? 1 : 0));
 }
 
 /**
- * Move the battle forward by one beat: either it becomes the player's turn for the unit they
- * are directing (returns with phase 'playerTurn'), or exactly one other actor - the auto-acting
- * party member, or an enemy - resolves its turn.
+ * Move the battle forward by one beat. Either it becomes the player's turn, or exactly one other
+ * actor takes its turn; what it did is in the new state's `events`.
  */
 export function advance(state: BattleState): BattleState {
-  if (state.phase === 'victory' || state.phase === 'defeat' || state.phase === 'playerTurn') return state;
-  const s = clone(state);
+  if (isBattleOver(state) || state.phase === 'playerTurn') return state;
+  const s = cloneBattle(state);
   s.lastError = null;
   for (;;) {
-    if (s.queue.length === 0) buildQueue(s);
+    if (s.queue.length === 0) {
+      s.round += 1;
+      s.queue = turnOrder(s);
+      pushLog(s, 'system', `Round ${s.round}.`);
+    }
     const actor = s.queue[0];
-    const unit = s.units[actor];
-    if (!unit || !isAlive(unit)) { s.queue.shift(); continue; }
+    const u = s.units[actor];
+    if (!u || !isAlive(u)) { s.queue.shift(); continue; }
+    s.currentActor = actor;
 
-    if (isPartyId(actor)) {
-      // A pending Skyfall Dive resolves as its own beat before the unit's real turn, and does
-      // not consume the queue slot - the same actor comes back around for their normal action.
-      if (unit.pending) {
-        s.currentActor = actor;
-        resolveOnePendingStrike(s, actor);
-        checkOutcome(s);
-        return s;
-      }
-      s.queue.shift();
-      s.currentActor = actor;
-      if (consumeStun(s, unit)) {
-        endTurnFor(s, actor);
-        checkOutcome(s);
-        return s;
-      }
-      if (actor === s.activeId) {
-        if (actor === 'mahery' && unit.health > 0 && unit.health / unit.maxHealth < 0.3 && !s.flags.lowHealthSaid) {
-          s.flags.lowHealthSaid = true;
-          sayVoice(s, 'onLowHealth');
-        }
-        s.phase = 'playerTurn';
-        return s;
-      }
-      // the other party member acts automatically, per the chosen stance
-      s.phase = 'enemyTurn'; // reuses the "not waiting on you" pacing the UI already drives
-      const choice = withRng(s, (rng) => chooseAllyMove(s, unit, s.allyStance, rng));
-      if (choice) useSkill(s, actor, choice.skill, choice.targetId);
-      else pushLog(s, 'info', `${unit.name} hesitates.`);
+    if (isPartyId(actor) && u.pending) {
+      // Skyfall Dive lands as its own beat; the turn itself still follows.
+      resolvePendingStrike(s, actor);
+      checkOutcome(s);
+      return s;
+    }
+    s.queue.shift();
+    s.phase = 'enemyTurn';
+
+    if (hasStatus(u, 'stun')) {
+      u.statuses = u.statuses.filter((st) => st.id !== 'stun');
+      emit(s, { t: 'skip', unit: actor, reason: 'stun' });
+      emit(s, { t: 'status', unit: actor, id: 'stun', on: false });
+      pushLog(s, 'status', `${u.name} is stunned and cannot act.`);
       endTurnFor(s, actor);
       checkOutcome(s);
       return s;
     }
 
-    // enemy turn: a telegraphed charge resolves as its own beat first, same as the party's
-    // pending-strike handling above, and doesn't consume the queue slot - this enemy's normal
-    // move selection happens on the next call once the charge is spent.
-    if (unit.chargedAttack) {
-      s.currentActor = actor;
-      resolveOneChargedAttack(s, actor);
-      checkOutcome(s);
+    if (isPartyId(actor)) {
+      if (actor === 'companion') removeStatus(s, s.units.mahery, 'standTogether');
+      if (actor === 'mahery' && u.health / u.maxHealth < 0.3 && !s.flags.lowHealthSaid) { s.flags.lowHealthSaid = true; sayVoice(s, 'onLowHealth'); }
+      if (s.allyStance === 'manual' || actor === s.activeId) {
+        s.activeId = actor;
+        s.phase = 'playerTurn';
+        return s;
+      }
+      autoAct(s, actor);
       return s;
     }
-    // pick who to focus once (used for AI filtering and any offensive move), then a move
-    // filtered against that focus. A move that targets 'self' still goes to the caster.
-    s.queue.shift();
-    s.phase = 'enemyTurn';
-    s.currentActor = actor;
-    if (!consumeStun(s, unit)) {
-      const focusId = withRng(s, (rng) => pickEnemyTarget(s, actor, rng));
-      const move = focusId ? withRng(s, (rng) => chooseEnemyMove(s, unit, focusId, rng)) : null;
-      if (move) {
-        useSkill(s, actor, move, move.target === 'self' ? actor : (focusId ?? actor));
-      } else {
-        pushLog(s, 'info', `${unit.name} hesitates.`);
-      }
-    }
+
+    enemyActs(s, u);
     endTurnFor(s, actor);
-    checkOutcome(s);
+    if (!checkOutcome(s)) planIntent(s, u);
     return s;
   }
+}
+
+/** The companion (or whoever is not being directed) decides for itself. */
+function autoAct(s: BattleState, actor: PartyId) {
+  for (let i = 0; i < 3; i++) {
+    const a = planAction(s, actor, s.allyStance);
+    if (!a) { emit(s, { t: 'skip', unit: actor, reason: 'wait' }); break; }
+    useSkill(s, actor, a.skill, a.targetId);
+    if (checkOutcome(s)) return;
+    if (!isFree(a.skill)) break;
+  }
+  endTurnFor(s, actor);
+  checkOutcome(s);
 }
 
 function endPlayerTurn(s: BattleState, casterId: UnitId) {
   endTurnFor(s, casterId);
-  if (!checkOutcome(s)) {
-    s.phase = 'enemyTurn';
-    s.currentActor = null;
-  }
+  if (!checkOutcome(s)) { s.phase = 'enemyTurn'; s.currentActor = null; }
 }
 
-export function playerUseSkill(state: BattleState, skillId: string, targetId?: UnitId): BattleState {
-  const s = clone(state);
+function begin(state: BattleState): BattleState {
+  const s = cloneBattle(state);
   s.lastError = null;
   s.banner = null;
-  if (s.phase !== 'playerTurn' || !s.currentActor) { s.lastError = 'Not your turn.'; return s; }
-  const casterId = s.currentActor;
-  const caster = s.units[casterId];
-  const skill = caster.skills.find((k) => k && k.id === skillId) ?? null;
-  if (!skill) { s.lastError = 'That skill is not equipped.'; return s; }
-  const usable = checkSkillUsable(s, casterId, skill);
-  if (usable) { s.lastError = usable; s.banner = usable; return s; }
-  const targets = validTargets(s, casterId, skill.target);
-  let chosen = targetId ?? targets[0];
-  if (skill.target === 'self' || skill.target === 'ally') chosen = targets[0];
-  if (!targets.includes(chosen)) { s.lastError = INVALID_TARGET_MESSAGE; s.banner = INVALID_TARGET_MESSAGE; return s; }
+  if (s.phase !== 'playerTurn' || !s.currentActor) s.lastError = 'Not your turn.';
+  return s;
+}
+const refuse = (s: BattleState, why: string) => { s.lastError = why; s.banner = why; return s; };
+
+export function playerUseSkill(state: BattleState, skillId: string, targetId?: UnitId): BattleState {
+  const s = begin(state);
+  if (s.lastError) return s;
+  const casterId = s.currentActor!;
+  const skill = s.units[casterId].skills.find((k) => k && k.id === skillId) ?? null;
+  if (!skill) return refuse(s, 'That skill is not equipped.');
+  const why = checkSkillUsable(s, casterId, skill);
+  if (why) return refuse(s, why);
+  const targets = validTargets(s, casterId, skill.target, skill);
+  const chosen = skill.target === 'enemy' ? targetId ?? targets[0] : targets[0];
+  if (!targets.includes(chosen)) return refuse(s, INVALID_TARGET_MESSAGE);
   useSkill(s, casterId, skill, chosen);
-  if (hasExtraAction(skill) && !checkOutcome(s)) {
-    pushLog(s, 'info', `${caster.name} acts again!`);
-    return s;
-  }
+  if (checkOutcome(s)) return s;
+  if (isFree(skill)) return s;
   endPlayerTurn(s, casterId);
   return s;
 }
 
-/** Sonny 2's center button: wait out the turn without acting. */
+export function canBondStrike(s: BattleState): string | null {
+  if (s.bond < BOND_FULL) return 'The Bond is not full yet.';
+  if (!isAlive(s.units.companion)) return `${s.units.companion.name} is down.`;
+  return null;
+}
+
+/** Both fighters at once, for everything they have. Costs the acting fighter's turn. */
+export function playerBondStrike(state: BattleState, targetId: UnitId): BattleState {
+  const s = begin(state);
+  if (s.lastError) return s;
+  const why = canBondStrike(s);
+  if (why) return refuse(s, why);
+  if (!aliveEnemies(s).some((u) => u.id === targetId)) return refuse(s, INVALID_TARGET_MESSAGE);
+  const casterId = s.currentActor!;
+  s.bond = 0;
+  emit(s, { t: 'bond', value: 0 });
+  pushLog(s, 'info', `Mahery and ${s.units.companion.name} strike as one!`);
+  let on = targetId;
+  for (const id of [casterId, casterId === 'mahery' ? 'companion' : 'mahery'] as PartyId[]) {
+    if (!isAlive(s.units[on])) { const next = aliveEnemies(s)[0]; if (!next) break; on = next.id; }
+    emit(s, { t: 'act', unit: id, skill: { id: 'bondStrike', name: 'Bond Strike', icon: 'bond', anim: 'charge', target: 'enemy' }, targets: [on], bond: true });
+    const r = dealDamage(s, id, on, effectiveAttributes(s.units[id]).strength * BOND_STRIKE_MULTIPLIER, { canMiss: false, area: true, ignoreGuardPct: 0.5 });
+    applyImpact(s, r.landedId, 3);
+  }
+  s.bond = 0;
+  if (!checkOutcome(s)) endPlayerTurn(s, casterId);
+  return s;
+}
+
+/** Wait out the turn: catch your breath and get a little Spirit back. */
 export function playerWait(state: BattleState): BattleState {
-  const s = clone(state);
-  s.lastError = null;
-  s.banner = null;
-  if (s.phase !== 'playerTurn' || !s.currentActor) { s.lastError = 'Not your turn.'; return s; }
-  const casterId = s.currentActor;
-  pushLog(s, 'info', `${s.units[casterId].name} waits.`);
-  endPlayerTurn(s, casterId);
+  const s = begin(state);
+  if (s.lastError) return s;
+  const id = s.currentActor!;
+  const u = s.units[id];
+  u.spirit = Math.min(u.maxSpirit, u.spirit + 4);
+  emit(s, { t: 'skip', unit: id, reason: 'wait' });
+  pushLog(s, 'info', `${u.name} waits and gathers breath.`);
+  endPlayerTurn(s, id);
   return s;
 }
 
 export function canSelect(s: BattleState, unitId: PartyId): string | null {
-  if (!isAlive(s.units[unitId])) return `${s.units[unitId].name} is down.`;
-  return null;
+  return isAlive(s.units[unitId]) ? null : `${s.units[unitId].name} is down.`;
 }
 
-/**
- * Choose which party member you are giving manual orders to. Both still act every round
- * regardless; this only changes who pauses for your input versus acting automatically. Free
- * to change any time, including mid-battle, so you can plan ahead for the next round.
- */
+/** With the companion on its own judgement, choose which of the two to direct. */
 export function playerSelectUnit(state: BattleState, unitId: PartyId): BattleState {
-  const s = clone(state);
+  const s = cloneBattle(state);
   s.lastError = canSelect(s, unitId);
   s.banner = null;
-  if (s.lastError) return s;
-  s.activeId = unitId;
-  pushLog(s, 'system', `You are now directing ${s.units[unitId].name}.`);
+  if (!s.lastError) s.activeId = unitId;
   return s;
 }
 
 export function setAllyStance(state: BattleState, stance: Stance): BattleState {
-  const s = clone(state);
+  const s = cloneBattle(state);
   s.allyStance = stance;
-  const label = stance === 'aggressive' ? 'Aggressive' : stance === 'support' ? 'Support' : 'Balanced';
-  pushLog(s, 'system', `${otherPartyUnit(s).name}'s stance: ${label}.`);
   return s;
-}
-
-export function isBattleOver(s: BattleState) {
-  return s.phase === 'victory' || s.phase === 'defeat';
 }

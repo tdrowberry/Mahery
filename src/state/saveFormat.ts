@@ -1,4 +1,4 @@
-import type { AnimalId, Attributes } from '../data/types';
+import type { AnimalId, Attributes, Difficulty, Stance } from '../data/types';
 import { getAnimal } from '../data/animals';
 import { NECKLACE_SLOTS } from '../data/gems';
 import {
@@ -10,7 +10,7 @@ import { companionSkillId, sharedSkillId } from '../engine/skills';
 // Save file format. Bump SAVE_VERSION and extend migrate() when the shape changes.
 // Battle state is never saved.
 
-export const SAVE_VERSION = 4 as const;
+export const SAVE_VERSION = 5 as const;
 export const SAVE_SLOTS = [1, 2, 3] as const;
 export type SlotNumber = (typeof SAVE_SLOTS)[number];
 
@@ -130,7 +130,13 @@ export interface SaveFileV4 {
   };
 }
 
-export type SaveFile = SaveFileV4;
+/** v5 adds how the player likes to fight: the difficulty, and who gives the companion its orders. */
+export interface SaveFileV5 extends Omit<SaveFileV4, 'version'> {
+  version: 5;
+  settings: { difficulty: Difficulty; stance: Stance };
+}
+
+export type SaveFile = SaveFileV5;
 
 export const slotKey = (slot: SlotNumber) => `mahery.save.${slot}`;
 
@@ -170,6 +176,7 @@ export function createNewSave(animalId: AnimalId): SaveFile {
     },
     story: { chapter: 1, stage: 1, clearedStages: [], flags: {} },
     inventory: { items: [], necklace: Array(NECKLACE_SLOTS).fill(null) },
+    settings: { difficulty: 'hunter', stance: 'manual' },
   };
 }
 
@@ -231,14 +238,19 @@ export function migrate(raw: unknown): SaveFile | null {
       const companionBasic = companionSkillId(s.animalId, 'nudge');
       const actionBar: (string | null)[] = Array(ACTION_BAR_SLOTS).fill(null);
       actionBar[0] = companionBasic;
-      return {
+      return migrate({
         ...s,
         version: 4,
         companion: { abilityPoints: totalAbilityPointsAtLevel(s.mahery.level), skillRanks: { [companionBasic]: 1 }, actionBar },
-      };
+      });
     }
-    case 4: {
-      const s = raw as SaveFileV4;
+    case 4:
+      // The fights changed completely in v5, but nothing a player has earned did: everything carries
+      // over, and an old save simply starts on the intended difficulty.
+      return migrate({ ...(raw as SaveFileV4), version: 5, settings: { difficulty: 'hunter', stance: 'manual' } });
+    case 5: {
+      const s = raw as SaveFileV5;
+      s.settings ??= { difficulty: 'hunter', stance: 'manual' };
       if (!s.mahery || !s.story || !s.animalId || !s.companion) return null;
       s.inventory ??= { items: [], necklace: Array(NECKLACE_SLOTS).fill(null) };
       s.inventory.items ??= [];

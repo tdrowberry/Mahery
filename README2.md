@@ -4,9 +4,9 @@ This package contains animated versions of every completed Mahery character and 
 
 ## Project layout
 
-- `public/art/animations/`: optimized WebP clips used by the game at runtime.
-- `reference-art/animation-library/`: the complete source library, including GIF previews and six individual PNG frames per animation.
-- `src/data/combatAnimations.ts`: the single mapping between combat actions and runtime clips.
+- `public/art/animations/`: optimized WebP clips, no longer loaded by the game.
+- `reference-art/animation-library/`: the complete source library, including GIF previews and six individual PNG frames per animation. `npm run art` builds the battle poses in `public/art/fighters/` from these frames.
+- `tools/art/roster.mjs`, `poses.mjs`: which frames each pose comes from.
 
 Inside the source library:
 
@@ -21,4 +21,4 @@ Each category contains:
 - `animated-gif/`: convenient transparent previews with broad compatibility.
 - `individual-frames/`: six transparent PNG frames per animation for game-engine import.
 
-The source animations loop for previewing. In combat, the renderer shows one 910 ms pass and then returns the fighter to its normal idle pose. Timing includes anticipation, a fast strike or release, an impact hold, and recovery.
+The source animations loop for previewing. In combat the stage (`src/stage/`) moves between poses itself, with anticipation, a fast strike, an impact hold, and recovery.

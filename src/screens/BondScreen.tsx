@@ -1,75 +1,62 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../state/gameStore';
-import { ANIMAL_ORDER, getAnimal, heroArtId } from '../data/animals';
-import type { AnimalId, Attributes } from '../data/types';
-import { Sprite } from '../components/Sprite';
-import { SkillIcon } from '../components/Icon';
+import { ANIMAL_ORDER, getAnimal } from '../data/animals';
+import type { AnimalId, Attributes, Difficulty } from '../data/types';
+import { DifficultyPick } from '../components/DifficultyPick';
+import { Glyph } from '../components/Icon';
+import { Portrait } from '../components/Portrait';
+import { kit } from '../film/kit';
+import { Reel, useTall } from '../film/Reel';
+import { BOND_ACTS, bondShot } from '../film/script/frames';
+import { playCue, setBeds } from '../lib/score';
 
-const STAT_LABEL: Record<keyof Attributes, string> = { vitality: 'Vit', strength: 'Str', instinct: 'Ins', speed: 'Spd' };
-
-function modText(mods: Attributes) {
-  return (Object.keys(mods) as (keyof Attributes)[])
-    .filter((k) => mods[k] !== 0)
-    .map((k) => `${mods[k] > 0 ? '+' : ''}${mods[k]} ${STAT_LABEL[k]}`)
-    .join('  ');
-}
+const STATS: [keyof Attributes, string][] = [['vitality', 'Vitality'], ['strength', 'Strength'], ['instinct', 'Instinct'], ['speed', 'Speed']];
 
 /** The bond choice: shown once, after Mahery wakes and before the animal speaks. */
 export function BondScreen() {
   const chooseBond = useGame((s) => s.chooseBond);
+  const setDifficulty = useGame((s) => s.setDifficulty);
   const [picked, setPicked] = useState<AnimalId>('bear');
-  const animal = getAnimal(picked);
-  const u = animal.uniqueSkill;
+  const [hard, setHard] = useState<Difficulty>('hunter');
+  const tall = useTall();
+  const animal = getAnimal(picked), u = animal.uniqueSkill;
+  const shots = useMemo(() => bondShot(kit(getAnimal(picked)), tall), [picked, tall]);
+  useEffect(() => { setBeds({ night: 0.6, wood: 0.4, wind: 0.25 }); return () => setBeds({}); }, []);
 
   return (
-    <div className="game bond-screen">
-      <div className="steel bond-header">
-        <div className="zone-title">The bond chose in the night.</div>
-        <div className="zone-sub">Now see what it chose. The bond is permanent for the whole game.</div>
-      </div>
-      <div className="bond-layout">
-        <div className="bond-grid">
-          {ANIMAL_ORDER.map((id) => {
-            const a = getAnimal(id);
-            return (
-              <button
-                key={id}
-                className={`bond-card ${picked === id ? 'on' : ''}`}
-                onClick={() => setPicked(id)}
-                data-testid={`bond-${id}`}
-              >
-                <Sprite art={a.art} color={a.color} size={78} title={a.name} />
-                <div className="bond-name">{a.name}</div>
-                <div className="bond-style">{a.playstyle}</div>
-              </button>
-            );
+    <div className="bond-screen">
+      <Reel shots={shots} acts={BOND_ACTS} />
+      <header className="bond-head">
+        <h1>Something was waiting</h1>
+        <p>It had already chosen. It is for life.</p>
+      </header>
+      <div className="bond-detail" key={picked}>
+        <h2>{animal.name}</h2>
+        <p className="tagline">{animal.tagline}</p>
+        <div className="bond-stats">
+          {STATS.map(([k, label]) => {
+            const n = animal.baseStatMods[k];
+            return <div key={k}><span>{label}</span><i className="notches">{Array.from({ length: 7 }, (_, i) => <i key={i} className={i < n + 3 ? 'on' : ''} />)}</i></div>;
           })}
         </div>
-        <div className="steel bond-detail">
-          <div className="bond-figure">
-            <Sprite art={heroArtId(picked)} color={animal.color} size={150} title="Mahery" />
-            <Sprite art={animal.art} color={animal.color} size={150} title={animal.name} delay={0.5} />
-          </div>
-          <h2>{animal.name}</h2>
-          <div className="bond-tagline">{animal.tagline}</div>
-          <div className="bond-row"><b>Playstyle</b> {animal.playstyle}</div>
-          <div className="bond-row"><b>Stats</b> {modText(animal.baseStatMods)}</div>
-          <div className="bond-row"><b>Mahery becomes</b> {animal.personality}</div>
-          <div className="bond-row"><b>He changes</b> {animal.physicalTraits}</div>
-          <div className="bond-skill">
-            <SkillIcon icon={u.icon} color={animal.color} size={40} />
-            <div>
-              <div className="bond-skill-name">Signature: {u.name}</div>
-              <div className="muted small">{u.ranks[0].summary}</div>
-            </div>
-          </div>
-          <div className="bond-row small muted">
-            Shared kit: {animal.sharedSkillFlavor.basicStrike.name}, {animal.sharedSkillFlavor.guardStance.name}, {animal.sharedSkillFlavor.instinctSurge.name}, {animal.sharedSkillFlavor.secondWind.name}.
-          </div>
-          <button className="btn btn-primary bond-confirm" onClick={() => chooseBond(picked)} data-testid="bond-confirm">
-            Bond with the {animal.name}
-          </button>
+        <div className="bond-skill">
+          <span className="disc"><Glyph icon={u.icon} /></span>
+          <div><b>{u.name}</b><p>{u.ranks[0].summary}</p></div>
         </div>
+        <p className="nature">{animal.personality} {animal.physicalTraits}</p>
+        <DifficultyPick value={hard} onPick={setHard} />
+        <button className="btn btn-primary btn-big" onClick={() => { playCue('bond', 1); chooseBond(picked); setDifficulty(hard); }} data-testid="bond-confirm">Bond with the {animal.name}</button>
+      </div>
+      <div className="bond-row" role="radiogroup" aria-label="Animals">
+        {ANIMAL_ORDER.map((id) => {
+          const a = getAnimal(id);
+          return (
+            <button key={id} role="radio" aria-checked={picked === id} className={picked === id ? 'on' : ''} onClick={() => setPicked(id)} data-testid={`bond-${id}`}>
+              <Portrait art={a.art} side="player" size={56} />
+              <b>{a.name}</b><span>{a.playstyle}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

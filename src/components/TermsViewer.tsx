@@ -10,7 +10,7 @@ export function TermsViewer() {
   if (!open) return null;
   return (
     <div className="settings-overlay terms-overlay" onClick={closeTerms}>
-      <div className="steel terms-panel" role="dialog" aria-modal="true" aria-label="Terms and Conditions" onClick={(e) => e.stopPropagation()}>
+      <div className="leaf terms-panel" role="dialog" aria-modal="true" aria-label="Terms and Conditions" onClick={(e) => e.stopPropagation()}>
         <div className="ab-title">Terms &amp; Conditions</div>
         <div className="terms-scroll">
           <TermsText />

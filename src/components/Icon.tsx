@@ -23,8 +23,21 @@ const GLYPHS: Record<IconId, ReactElement> = {
   wind: <path d="M6 14 h18 a4 4 0 1 0 -4 -4 M6 22 h24 a4 4 0 1 1 -4 4 M6 30 h14 a3 3 0 1 0 -3 -3" />,
   power: <path d="M14 14 H26 V22 A6 6 0 0 1 14 22 Z M9 9 l4 4 M31 9 l-4 4 M6 24 l6 -2 M34 24 l-6 -2" />,
   weaken: <path d="M20 5 V19 M14 13 l6 6 6 -6 M9 25 H31 M13 31 H27" />,
+  bond: <path d="M14 12 a8 8 0 1 0 0 16 h4 M26 28 a8 8 0 1 0 0 -16 h-4 M14 20 h12" />,
+  web: <path d="M20 5 V35 M7 12.5 L33 27.5 M33 12.5 L7 27.5 M20 11 L27.8 15.5 V24.5 L20 29 L12.2 24.5 V15.5 Z" />,
+  drain: <path d="M20 7 C15 14 12 18 12 23 a8 8 0 0 0 16 0 C28 18 25 14 20 7 Z M6 34 h28 M20 19 v8 M16.5 23.5 l3.5 3.5 3.5 -3.5" />,
+  feather: <path d="M8 33 L26 13 M31 7 C20 7 11 14 12 27 C24 28 32 19 31 7 Z M17 23 l7 .5 M20 19.5 l7 -.5" />,
+  skull: <path d="M20 6 C11 6 7 12 7 19 c0 4 2 6 5 7 v6 h16 v-6 c3 -1 5 -3 5 -7 C33 12 29 6 20 6 Z M14 18 h.2 M26 18 h.2 M17 32 v-4 M23 32 v-4" />,
+  summon: <path d="M20 7 v12 M14 13 l6 -6 6 6 M8 24 a12 6 0 0 0 24 0 M11 32 h18" />,
   rally: <path d="M20 30 C10 22 8 14 14 10 C18 7 20 11 20 11 C20 11 22 7 26 10 C32 14 30 22 20 30 Z M20 6 v6 M17 9 h6" />,
 };
+
+/** Just the drawing, in the current text colour. */
+export function Glyph({ icon, className = '' }: { icon: IconId; className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={`glyph ${className}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">{GLYPHS[icon]}</svg>
+  );
+}
 
 interface IconProps {
   icon: IconId;
@@ -36,9 +49,9 @@ interface IconProps {
 
 export function SkillIcon({ icon, color, size = 44, dim, className = '' }: IconProps) {
   return (
-    <svg viewBox="0 0 40 40" width={size} height={size} className={`skill-icon ${className}`} style={{ opacity: dim ? 0.35 : 1 }}>
-      <circle cx="20" cy="20" r="19" fill="#141110" stroke={color} strokeWidth="2" />
-      <g fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 40 40" width={size} height={size} className={`skill-icon ${className}`} style={{ opacity: dim ? 0.62 : 1 }}>
+      <circle cx="20" cy="20" r="19" fill={dim ? '#1d1711' : '#3f3020'} stroke={dim ? '#7a6040' : color} strokeWidth="2" />
+      <g transform="translate(5.2 5.2) scale(.74)" fill="none" stroke={dim ? '#c9b48e' : '#ffe4b5'} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
         {GLYPHS[icon]}
       </g>
     </svg>

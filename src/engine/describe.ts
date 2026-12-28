@@ -1,0 +1,83 @@
+import type { Effect, StatusId, TargetRule } from '../data/types';
+
+// Plain-language text for skills, written from the numbers themselves so a tooltip can never
+// disagree with what the skill does.
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+const turns = (n: number) => `${n} turn${n === 1 ? '' : 's'}`;
+const ATTR = { strength: 'Strength', instinct: 'Instinct', vitality: 'Vitality' } as const;
+
+const STATUS_WORD: Partial<Record<StatusId, string>> = {
+  poison: 'Poison', bleed: 'Bleed', weaken: 'Weaken', speedDown: 'Slow', marked: 'Mark', rot: 'Rot',
+};
+
+function who(target: TargetRule, enemySide: boolean) {
+  switch (target) {
+    case 'self': return 'yourself';
+    case 'ally': return enemySide ? 'an ally' : 'your ally';
+    case 'allAllies': return 'all allies';
+    case 'allEnemies': return enemySide ? 'both of you' : 'every enemy';
+    default: return 'the target';
+  }
+}
+
+function one(e: Effect, target: TargetRule, enemySide: boolean): string {
+  const t = who(target, enemySide);
+  switch (e.kind) {
+    case 'damage': {
+      const times = e.hits && e.hits > 1 ? ` ${e.hits} times` : '';
+      const all = target === 'allEnemies' ? ` to ${t}` : '';
+      let s = `Deal ${pct(e.multiplier)} ${ATTR[e.scaling]} damage${all}${times}`;
+      if (e.bonusVsStatus) {
+        const word = { weaken: 'per stack of Weaken', bleed: 'per stack of Bleed', poison: 'per stack of Poison', staggered: 'if the target is Staggered', speedDown: 'if the target is Slowed', marked: 'if the target is Marked' }[e.bonusVsStatus.status as string] ?? `against ${e.bonusVsStatus.status}`;
+        s += `, +${pct(e.bonusVsStatus.multiplier)} ${word}`;
+      }
+      if (e.execute) s += `, +${pct(e.execute.bonus)} under ${pct(e.execute.belowPct)} Health`;
+      if (e.ignoreGuardPct) s += e.ignoreGuardPct >= 1 ? ', ignoring shields' : `, ignoring ${pct(e.ignoreGuardPct)} of shields`;
+      if (e.drainPct) s += `, and drain ${pct(e.drainPct)} of it as Health`;
+      return s;
+    }
+    case 'heal': return `heal ${t} for ${pct(e.multiplier)} ${ATTR[e.scaling]}`;
+    case 'restoreSpirit': return `restore ${e.amount} Spirit`;
+    case 'shield': return `give ${t} a shield of ${pct(e.multiplier)} ${ATTR[e.scaling]} for ${turns(e.duration)}`;
+    case 'cleanse': return e.only ? `clear ${e.only.map((s) => STATUS_WORD[s] ?? s).join(' and ')}` : 'clear every negative effect';
+    case 'purge': return 'strip its shield and buffs';
+    case 'stealSpirit': return `steal ${e.amount} Spirit`;
+    case 'stunIf': return `Stun a target that is already ${e.status === 'speedDown' ? 'Slowed' : 'marked by it'}`;
+    case 'interrupt': return `+${e.impact} Impact against an enemy winding up`;
+    case 'summon': return `call ${e.count === 1 ? 'another fighter' : `${e.count} more fighters`}`;
+    case 'revive': return `a fallen ally stands back up at ${pct(e.pct)} Health`;
+    case 'bond': return `+${e.amount} Bond`;
+    case 'status': {
+      const over = ` for ${turns(e.duration)}`;
+      switch (e.status) {
+        case 'poison': case 'bleed':
+          return `${STATUS_WORD[e.status]} for ${pct(e.magnitude)} ${ATTR[e.scaling ?? 'strength']} a turn over ${turns(e.duration)} (stacks 3 times)`;
+        case 'weaken': return `Weaken by ${pct(e.magnitude)}${over}`;
+        case 'speedDown': return `Slow by ${pct(e.magnitude)}${over}`;
+        case 'marked': return `Mark: the target takes ${pct(e.magnitude)} more damage${over}`;
+        case 'rot': return `Rot: healing is cut by ${pct(e.magnitude)}${over}`;
+        case 'strengthUp': return `+${pct(e.magnitude)} Strength${over}`;
+        case 'instinctUp': return `+${pct(e.magnitude)} Instinct${over}`;
+        case 'speedUp': return `+${pct(e.magnitude)} Speed${over}`;
+        case 'regen': return `regain ${pct(e.magnitude)} ${ATTR[e.scaling ?? 'instinct']} a turn${over}`;
+        case 'blur': return `Blur: the next ${e.magnitude} single hits miss`;
+        case 'protect': return `stand in front of allies and take hits meant for them${over}`;
+        case 'brace': return 'Brace: a heavy attack that lands on you jars the attacker for 3 Impact';
+        case 'standTogether': return `take every hit aimed at Mahery until your next turn`;
+        case 'resolve': return `take ${pct(e.magnitude)} less damage and reflect ${pct(e.extra ?? 0)} of it${over}`;
+        case 'stun': return 'Stun the target';
+        default: return `${e.status}${over}`;
+      }
+    }
+    case 'special': return '';
+  }
+}
+
+export function describe(effects: Effect[], target: TargetRule, opts: { free?: boolean; windup?: boolean; enemySide?: boolean } = {}): string {
+  const parts = effects.map((e) => one(e, target, !!opts.enemySide)).filter(Boolean);
+  let s = parts.length ? parts.map((p) => p[0].toUpperCase() + p.slice(1)).join('. ') + '.' : '';
+  if (opts.windup) s = `Winds up for a turn, then: ${s[0].toLowerCase()}${s.slice(1)}`;
+  if (opts.free) s += ' Does not end the turn.';
+  return s;
+}

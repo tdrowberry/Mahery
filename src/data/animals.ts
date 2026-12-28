@@ -11,14 +11,16 @@ type UniqueSpec = Omit<SkillDef, 'kind' | 'id' | 'ranks' | 'maxRank'> & {
   ranks: [RankDef, RankDef, RankDef, RankDef, RankDef];
 };
 
-// The signature skill sits below all three shared-skill columns converge (see sharedSkills.ts) -
-// the payoff for having finished every branch, not just one.
+// The signature skill sits where the three shared-skill columns meet (see sharedSkills.ts).
+// Finishing any one of them opens it, so a player can rush the move their animal is known for or
+// build broad first.
 const unique = (animalId: AnimalId, spec: UniqueSpec): SkillDef => ({
   ...spec,
   id: `${animalId}.unique`,
   kind: 'unique',
   maxRank: 5,
   requires: spec.requires ?? COLUMN_FINISHERS.map((kind) => ({ skillId: `${animalId}.${kind}`, rank: 1 })),
+  requiresAny: true,
   minLevel: spec.minLevel ?? 2,
 });
 
@@ -71,11 +73,11 @@ const bear: AnimalDef = {
     anim: 'cast',
     target: 'self',
     ranks: [
-      { spiritCost: 12, cooldown: 5, summary: 'For 2 turns: take 40% less damage and reflect 25% of it.', effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.4, extra: 0.25, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: 'For 2 turns: take 50% less damage and reflect 35% of it.', effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.5, extra: 0.35, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: 'For 2 turns: take 60% less damage and reflect 50% of it.', effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.6, extra: 0.5, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: 'For 2 turns: take 68% less damage and reflect 60% of it.', effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.68, extra: 0.6, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: 'For 2 turns: take 75% less damage and reflect 70% of it.', effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.75, extra: 0.7, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 40% less damage and throw 25% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.4, extra: 0.25, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 46% less damage and throw 35% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.46, extra: 0.35, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 52% less damage and throw 45% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.52, extra: 0.45, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 58% less damage and throw 55% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.58, extra: 0.55, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 64% less damage and throw 65% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.64, extra: 0.65, target: 'self' }] },
     ],
   }),
   voice: voice({
@@ -151,11 +153,11 @@ const moose: AnimalDef = {
     anim: 'charge',
     target: 'enemy',
     ranks: [
-      { spiritCost: 10, cooldown: 4, summary: 'Deal 140% Strength, 50% of that to the enemy behind, 25% chance to stun.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.4 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.7 } }, { kind: 'special', key: 'stunChance', params: { chance: 0.25, duration: 1 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Deal 160% Strength, 50% of that to the enemy behind, 35% chance to stun.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.6 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.8 } }, { kind: 'special', key: 'stunChance', params: { chance: 0.35, duration: 1 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Deal 180% Strength, 50% of that to the enemy behind, 45% chance to stun.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.8 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.9 } }, { kind: 'special', key: 'stunChance', params: { chance: 0.45, duration: 1 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Deal 195% Strength, 50% of that to the enemy behind, 52% chance to stun.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.95 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.95 } }, { kind: 'special', key: 'stunChance', params: { chance: 0.52, duration: 1 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Deal 210% Strength, 50% of that to the enemy behind, 60% chance to stun.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 2.1 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 1.0 } }, { kind: 'special', key: 'stunChance', params: { chance: 0.6, duration: 1 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 140% Strength damage, then 70% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.4 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.7 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 157% Strength damage, then 80% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.57 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.8 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 175% Strength damage, then 90% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.75 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.9 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 193% Strength damage, then 100% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.93 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 1 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 210% Strength damage, then 110% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 2.1 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 1.1 } }] },
     ],
   }),
   voice: voice({
@@ -215,11 +217,11 @@ const boar: AnimalDef = {
     anim: 'charge',
     target: 'enemy',
     ranks: [
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 100% Strength, plus up to 150% more the lower your Health.', effects: [{ kind: 'special', key: 'rampage', params: { base: 1.0, bonus: 1.5 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 110% Strength, plus up to 200% more the lower your Health.', effects: [{ kind: 'special', key: 'rampage', params: { base: 1.1, bonus: 2.0 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 120% Strength, plus up to 250% more the lower your Health.', effects: [{ kind: 'special', key: 'rampage', params: { base: 1.2, bonus: 2.5 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 130% Strength, plus up to 300% more the lower your Health.', effects: [{ kind: 'special', key: 'rampage', params: { base: 1.3, bonus: 3.0 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 140% Strength, plus up to 350% more the lower your Health.', effects: [{ kind: 'special', key: 'rampage', params: { base: 1.4, bonus: 3.5 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 110% Strength damage, plus up to 140% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.1, bonus: 1.4 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 120% Strength damage, plus up to 165% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.2, bonus: 1.65 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 130% Strength damage, plus up to 190% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.3, bonus: 1.9 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 140% Strength damage, plus up to 215% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.4, bonus: 2.15 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 150% Strength damage, plus up to 240% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.5, bonus: 2.4 } }] },
     ],
   }),
   voice: voice({
@@ -244,7 +246,7 @@ const wolf: AnimalDef = {
   personality: "Loyal, reads people fast, restless when he's alone.",
   color: '#6e6e78',
   art: 'wolf',
-  baseStatMods: { vitality: 0, strength: 1, instinct: 1, speed: 2 },
+  baseStatMods: { vitality: 1, strength: 1, instinct: 1, speed: 2 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Fang Rake', flavor: 'In, bite, out. Never linger.' },
     guardStance: { name: 'Bristle Guard', flavor: 'Hackles up, weight low, ready for whatever comes.' },
@@ -279,11 +281,11 @@ const wolf: AnimalDef = {
     anim: 'strike',
     target: 'enemy',
     ranks: [
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 100% Strength, +35% per negative effect (or stack of one) on the target.', effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.0, perDebuff: 0.35 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 110% Strength, +50% per negative effect (or stack of one) on the target.', effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.1, perDebuff: 0.5 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 120% Strength, +65% per negative effect (or stack of one) on the target.', effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.2, perDebuff: 0.65 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 130% Strength, +80% per negative effect (or stack of one) on the target.', effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.3, perDebuff: 0.8 } }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 140% Strength, +95% per negative effect (or stack of one) on the target.', effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.4, perDebuff: 0.95 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 125% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.25, perDebuff: 0.30, cap: 5 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 135% Strength damage, +34% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.35, perDebuff: 0.34, cap: 5 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 145% Strength damage, +38% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.45, perDebuff: 0.38, cap: 5 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 155% Strength damage, +42% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.55, perDebuff: 0.42, cap: 5 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 165% Strength damage, +46% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.65, perDebuff: 0.46, cap: 5 } }] },
     ],
   }),
   voice: voice({
@@ -343,11 +345,11 @@ const elk: AnimalDef = {
     anim: 'cast',
     target: 'self',
     ranks: [
-      { spiritCost: 9, cooldown: 4, summary: 'Mahery and the companion gain +20% Strength and Speed for 3 turns. Solo: +20% Instinct and a 200% Vitality shield.', effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.2, duration: 3, shieldMult: 2 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Mahery and the companion gain +30% Strength and Speed for 3 turns. Solo: +30% Instinct and a 300% Vitality shield.', effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.3, duration: 3, shieldMult: 3 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Mahery and the companion gain +40% Strength and Speed for 3 turns. Solo: +40% Instinct and a 400% Vitality shield.', effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.4, duration: 3, shieldMult: 4 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Mahery and the companion gain +50% Strength and Speed for 3 turns. Solo: +50% Instinct and a 500% Vitality shield.', effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.5, duration: 3, shieldMult: 5 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Mahery and the companion gain +60% Strength and Speed for 3 turns. Solo: +60% Instinct and a 600% Vitality shield.', effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.6, duration: 3, shieldMult: 6 } }] },
+      { spiritCost: 9, cooldown: 5, summary: "Mahery and the companion gain +25% Strength and Speed for 3 turns, and +10 Bond. Alone: +25% Instinct and a 200% Vitality shield.", effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.25, duration: 3, shieldMult: 2, bond: 10 } }] },
+      { spiritCost: 9, cooldown: 5, summary: "Mahery and the companion gain +30% Strength and Speed for 3 turns, and +12 Bond. Alone: +30% Instinct and a 300% Vitality shield.", effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.3, duration: 3, shieldMult: 3, bond: 12 } }] },
+      { spiritCost: 9, cooldown: 5, summary: "Mahery and the companion gain +35% Strength and Speed for 3 turns, and +14 Bond. Alone: +35% Instinct and a 400% Vitality shield.", effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.35, duration: 3, shieldMult: 4, bond: 14 } }] },
+      { spiritCost: 9, cooldown: 5, summary: "Mahery and the companion gain +40% Strength and Speed for 3 turns, and +17 Bond. Alone: +40% Instinct and a 500% Vitality shield.", effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.4, duration: 3, shieldMult: 5, bond: 17 } }] },
+      { spiritCost: 9, cooldown: 5, summary: "Mahery and the companion gain +45% Strength and Speed for 3 turns, and +20 Bond. Alone: +45% Instinct and a 600% Vitality shield.", effects: [{ kind: 'special', key: 'herdBlessing', params: { magnitude: 0.45, duration: 3, shieldMult: 6, bond: 20 } }] },
     ],
   }),
   voice: voice({
@@ -372,7 +374,7 @@ const platypus: AnimalDef = {
   personality: 'Calm under pressure, dry humor, comfortable being underestimated.',
   color: '#4f6b5e',
   art: 'platypus',
-  baseStatMods: { vitality: 0, strength: -1, instinct: 3, speed: 1 },
+  baseStatMods: { vitality: 1, strength: 0, instinct: 3, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Bill Strike', flavor: 'It looks silly right up until it connects.' },
     guardStance: { name: 'Webbed Guard', flavor: 'Loose, slippery, hard to pin down.' },
@@ -407,11 +409,11 @@ const platypus: AnimalDef = {
     anim: 'venom',
     target: 'enemy',
     ranks: [
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 60% Strength, poison for 80% Instinct over 4 turns, and slow the target for 2 turns.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.6 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.8, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.25, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 60% Strength, poison for 100% Instinct over 4 turns, and slow the target for 2 turns.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.6 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 1.0, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 60% Strength, poison for 120% Instinct over 4 turns, and slow the target for 3 turns.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.6 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 1.2, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.35, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 65% Strength, poison for 140% Instinct over 4 turns, and slow the target for 3 turns.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.65 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 1.4, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.4, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, summary: 'Deal 70% Strength, poison for 160% Instinct over 4 turns, and slow the target for 4 turns.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.7 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 1.6, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 4, magnitude: 0.45, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 70% Strength damage, Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.7 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.6, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 75% Strength damage, Poison for 70% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.75 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.7, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 80% Strength damage, Poison for 80% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.8 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.8, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 85% Strength damage, Poison for 90% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 3 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.85 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.9, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 90% Strength damage, Poison for 100% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 3 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.9 }, { kind: 'status', status: 'poison', duration: 4, magnitude: 1, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.3, target: 'target' }] },
     ],
   }),
   voice: voice({
@@ -471,11 +473,11 @@ const mountainLion: AnimalDef = {
     anim: 'charge',
     target: 'enemy',
     ranks: [
-      { spiritCost: 9, cooldown: 4, summary: 'Deal 160% Strength. +50% in round 1; +100% against targets under 30% Health.', effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.6, openingBonus: 0.5, executeThreshold: 0.3, executeBonus: 1.0 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Deal 190% Strength. +50% in round 1; +100% against targets under 35% Health.', effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.9, openingBonus: 0.5, executeThreshold: 0.35, executeBonus: 1.0 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Deal 220% Strength. +60% in round 1; +120% against targets under 40% Health.', effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 2.2, openingBonus: 0.6, executeThreshold: 0.4, executeBonus: 1.2 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Deal 245% Strength. +65% in round 1; +135% against targets under 42% Health.', effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 2.45, openingBonus: 0.65, executeThreshold: 0.42, executeBonus: 1.35 } }] },
-      { spiritCost: 9, cooldown: 4, summary: 'Deal 270% Strength. +70% in round 1; +150% against targets under 45% Health.', effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 2.7, openingBonus: 0.7, executeThreshold: 0.45, executeBonus: 1.5 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 150% Strength damage. +50% in round 1; +70% against targets under 35% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.5, openingBonus: 0.5, executeThreshold: 0.35, executeBonus: 0.7 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 165% Strength damage. +55% in round 1; +77% against targets under 38% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.65, openingBonus: 0.55, executeThreshold: 0.38, executeBonus: 0.77 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 180% Strength damage. +60% in round 1; +85% against targets under 40% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.8, openingBonus: 0.6, executeThreshold: 0.4, executeBonus: 0.85 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 195% Strength damage. +65% in round 1; +93% against targets under 42% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.95, openingBonus: 0.65, executeThreshold: 0.42, executeBonus: 0.93 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 210% Strength damage. +70% in round 1; +100% against targets under 45% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 2.1, openingBonus: 0.7, executeThreshold: 0.45, executeBonus: 1 } }] },
     ],
   }),
   voice: voice({
@@ -500,7 +502,7 @@ const bobcat: AnimalDef = {
   personality: 'Independent, prickly, quick witted, slow to trust.',
   color: '#a5763f',
   art: 'bobcat',
-  baseStatMods: { vitality: -2, strength: 1, instinct: 1, speed: 3 },
+  baseStatMods: { vitality: -1, strength: 1, instinct: 1, speed: 3 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Rake Claw', flavor: 'Three quick lines, and the target notices later.' },
     guardStance: { name: 'Coiled Stance', flavor: 'Wound tight, ready to go any direction.' },
@@ -535,11 +537,11 @@ const bobcat: AnimalDef = {
     anim: 'charge',
     target: 'enemy',
     ranks: [
-      { spiritCost: 14, cooldown: 4, summary: 'Deal 120% Strength as a guaranteed critical and bleed for 30% Strength over 3 turns.', effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.2 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.3, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 14, cooldown: 4, summary: 'Deal 140% Strength as a guaranteed critical and bleed for 40% Strength over 3 turns.', effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.4 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.4, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 14, cooldown: 4, summary: 'Deal 160% Strength as a guaranteed critical and bleed for 50% Strength over 3 turns.', effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.6 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.5, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 14, cooldown: 4, summary: 'Deal 175% Strength as a guaranteed critical and bleed for 58% Strength over 3 turns.', effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.75 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.58, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 14, cooldown: 4, summary: 'Deal 190% Strength as a guaranteed critical and bleed for 65% Strength over 3 turns.', effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.9 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.65, scaling: 'strength', target: 'target' }] },
+      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 120% Strength damage, always critical, and Bleed for 25% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.2 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.25, scaling: 'strength', target: 'target' }] },
+      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 132% Strength damage, always critical, and Bleed for 29% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.32 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.29, scaling: 'strength', target: 'target' }] },
+      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 145% Strength damage, always critical, and Bleed for 33% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.45 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.33, scaling: 'strength', target: 'target' }] },
+      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 157% Strength damage, always critical, and Bleed for 36% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.57 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.36, scaling: 'strength', target: 'target' }] },
+      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 170% Strength damage, always critical, and Bleed for 40% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.7 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.4, scaling: 'strength', target: 'target' }] },
     ],
   }),
   voice: voice({
@@ -599,11 +601,11 @@ const buffalo: AnimalDef = {
     anim: 'aoe',
     target: 'allEnemies',
     ranks: [
-      { spiritCost: 12, cooldown: 4, summary: 'Deal 90% Strength to all enemies, clear your negative effects, heal 100% Instinct.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.9 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.0 }] },
-      { spiritCost: 12, cooldown: 4, summary: 'Deal 110% Strength to all enemies, clear your negative effects, heal 150% Instinct.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.1 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.5 }] },
-      { spiritCost: 12, cooldown: 4, summary: 'Deal 130% Strength to all enemies, clear your negative effects, heal 200% Instinct.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.3 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 2.0 }] },
-      { spiritCost: 12, cooldown: 4, summary: 'Deal 145% Strength to all enemies, clear your negative effects, heal 230% Instinct.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.45 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 2.3 }] },
-      { spiritCost: 12, cooldown: 4, summary: 'Deal 160% Strength to all enemies, clear your negative effects, heal 260% Instinct.', effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.6 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 2.6 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 90% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 100% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.9 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 100% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 130% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.3 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 110% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 160% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.1 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.6 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 120% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 190% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.2 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.9 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 130% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 220% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.3 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 2.2 }] },
     ],
   }),
   voice: voice({
@@ -663,11 +665,11 @@ const eagle: AnimalDef = {
     anim: 'dive',
     target: 'enemy',
     ranks: [
-      { spiritCost: 10, cooldown: 4, summary: 'Leap up (hard to hit). Next turn: 220% Strength that ignores half of shields.', effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 2.2, ignoreGuardPct: 0.5 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Leap up (hard to hit). Next turn: 260% Strength that ignores half of shields.', effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 2.6, ignoreGuardPct: 0.5 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Leap up (hard to hit). Next turn: 300% Strength that ignores shields.', effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 3.0, ignoreGuardPct: 1.0 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Leap up (hard to hit). Next turn: 330% Strength that ignores shields.', effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 3.3, ignoreGuardPct: 1.0 } }] },
-      { spiritCost: 10, cooldown: 4, summary: 'Leap up (hard to hit). Next turn: 360% Strength that ignores shields.', effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 3.6, ignoreGuardPct: 1.0 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Leap out of reach. Next turn, before you act: 220% Strength damage that ignores 50% of shields, with 4 Impact.", effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 2.2, ignoreGuardPct: 0.5 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Leap out of reach. Next turn, before you act: 245% Strength damage that ignores 60% of shields, with 4 Impact.", effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 2.45, ignoreGuardPct: 0.6 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Leap out of reach. Next turn, before you act: 270% Strength damage that ignores 75% of shields, with 4 Impact.", effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 2.7, ignoreGuardPct: 0.75 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Leap out of reach. Next turn, before you act: 295% Strength damage that ignores 90% of shields, with 4 Impact.", effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 2.95, ignoreGuardPct: 0.9 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Leap out of reach. Next turn, before you act: 320% Strength damage that ignores 100% of shields, with 4 Impact.", effects: [{ kind: 'special', key: 'skyfall', params: { multiplier: 3.2, ignoreGuardPct: 1 } }] },
     ],
   }),
   voice: voice({
@@ -692,7 +694,7 @@ const falcon: AnimalDef = {
   personality: 'Restless, fast talking, thrives on momentum.',
   color: '#6a6a5a',
   art: 'falcon',
-  baseStatMods: { vitality: -1, strength: 0, instinct: 1, speed: 4 },
+  baseStatMods: { vitality: 0, strength: 1, instinct: 1, speed: 4 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Talon Strike', flavor: 'Quick. Then quicker.' },
     guardStance: { name: 'Feather Ward', flavor: 'Too fast to hit cleanly. Mostly.' },
@@ -727,11 +729,11 @@ const falcon: AnimalDef = {
     anim: 'cast',
     target: 'self',
     ranks: [
-      { spiritCost: 10, cooldown: 4, summary: 'Take an extra action this turn.', effects: [{ kind: 'special', key: 'extraAction' }] },
-      { spiritCost: 8, cooldown: 4, summary: 'Take an extra action this turn and gain +20% Speed for 2 turns.', effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 2, magnitude: 0.2, target: 'self' }] },
-      { spiritCost: 6, cooldown: 3, summary: 'Take an extra action this turn and gain +30% Speed for 2 turns.', effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 2, magnitude: 0.3, target: 'self' }] },
-      { spiritCost: 5, cooldown: 3, summary: 'Take an extra action this turn and gain +35% Speed for 3 turns.', effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 3, magnitude: 0.35, target: 'self' }] },
-      { spiritCost: 4, cooldown: 3, summary: 'Take an extra action this turn and gain +40% Speed for 3 turns.', effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 3, magnitude: 0.4, target: 'self' }] },
+      { spiritCost: 9, cooldown: 3, summary: "Act again this turn, with +20% Speed and +10% Strength for 2 turns.", effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 2, magnitude: 0.2, target: 'self' }, { kind: 'status', status: 'strengthUp', duration: 2, magnitude: 0.1, target: 'self' }] },
+      { spiritCost: 8, cooldown: 3, summary: "Act again this turn, with +25% Speed and +13% Strength for 2 turns.", effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 2, magnitude: 0.25, target: 'self' }, { kind: 'status', status: 'strengthUp', duration: 2, magnitude: 0.125, target: 'self' }] },
+      { spiritCost: 7, cooldown: 3, summary: "Act again this turn, with +30% Speed and +15% Strength for 2 turns.", effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 2, magnitude: 0.3, target: 'self' }, { kind: 'status', status: 'strengthUp', duration: 2, magnitude: 0.15, target: 'self' }] },
+      { spiritCost: 6, cooldown: 3, summary: "Act again this turn, with +35% Speed and +18% Strength for 2 turns.", effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 2, magnitude: 0.35, target: 'self' }, { kind: 'status', status: 'strengthUp', duration: 2, magnitude: 0.175, target: 'self' }] },
+      { spiritCost: 5, cooldown: 3, summary: "Act again this turn, with +40% Speed and +20% Strength for 2 turns.", effects: [{ kind: 'special', key: 'extraAction' }, { kind: 'status', status: 'speedUp', duration: 2, magnitude: 0.4, target: 'self' }, { kind: 'status', status: 'strengthUp', duration: 2, magnitude: 0.2, target: 'self' }] },
     ],
   }),
   voice: voice({

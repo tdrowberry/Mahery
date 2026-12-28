@@ -6,6 +6,7 @@ const TARGET_TEXT: Record<SkillDef['target'], string> = {
   allEnemies: 'all enemies',
   self: 'self',
   ally: 'ally',
+  allAllies: 'all allies',
 };
 
 const costLine = (cost: number, cd: number) =>
@@ -15,14 +16,16 @@ const costLine = (cost: number, cd: number) =>
 export function SkillTooltip({ def, rank, active, note }: { def?: SkillDef; rank: number; active?: ActiveSkill; note?: string }) {
   const name = def?.name ?? active?.name ?? '';
   const current = def ? (rank > 0 ? def.ranks[rank - 1] : null) : active ?? null;
-  const next = def && rank < MAX_RANK ? def.ranks[rank] : null;
+  const most = def?.maxRank ?? (def ? def.ranks.length : MAX_RANK);
+  const next = def && rank < most ? def.ranks[rank] : null;
+  const impact = current?.impact;
   const target = def?.target ?? active?.target ?? 'self';
   return (
     <div className="tooltip">
-      <div className="t-head">({rank}/{MAX_RANK}) {name}</div>
+      <div className="t-head">({rank}/{most}) {name}</div>
       <div className="t-cost">{current ? costLine(current.spiritCost, current.cooldown) : 'You have no points in this ability yet.'}</div>
       {def?.flavor && <div className="t-flavor">{def.flavor}</div>}
-      {current && <div className="t-body">{current.summary} <span className="muted">Target: {TARGET_TEXT[target]}.</span></div>}
+      {current && <div className="t-body">{current.summary} <span className="muted">Target: {TARGET_TEXT[target]}.{impact ? ` Impact: ${impact}.` : ''}</span></div>}
       {note && <div className="t-note">{note}</div>}
       {next && (
         <div className="t-next">

@@ -14,7 +14,7 @@ export const CRIT_MULTIPLIER = 1.5;
 /** Evasion from Speed: 0.5% per point, capped at 30% including bonuses. */
 export const evasionChance = (speed: number, bonus = 0) => Math.min(0.3, speed * 0.005 + bonus);
 
-export const DAMAGE_VARIANCE = 0.1;
+export const DAMAGE_VARIANCE = 0.05;
 
 export function applyVariance(value: number, roll: number) {
   // roll in [0,1) maps to [-variance, +variance]
