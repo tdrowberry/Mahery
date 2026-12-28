@@ -151,7 +151,7 @@ export const ch4 = {
     say('Rill', 'What did he do to you, this Yorrun?', { who: 'foe', music: 'none', bed: { fire: 0.6, wind: 0.35 }, shot: film('c4f', { ...coldFire, via: 'black', viaMs: 1200 }) }),
     k.mah('My father spared an honorable man, and Yorrun killed him for it. He made me watch. I have not been right since.', { shot: k.hero('fire', { ...coldFire }) }),
     say('Rill', '...I’m sorry. I mean that.', { who: 'foe', hold: 4200, shot: film('c4f', { ...coldFire, ...push(NEAR, NEARER) }) }),
-    tell('I gave him half of my food. My father would have. I thought that I had made a friend.', { hold: 5800, shot: film('c4h', { ...coldFire, ...onRight(), him: k.him('sit', 0.28, 0.06, 1.08, LIT.camp) }) }),
+    tell('I gave him half of my food. My father would have. I thought that I had made a friend.', { hold: 5800, shot: film('c4h', { ...coldFire, ...onRight(0.45, 0.7) }) }),
     hush(3800, { bed: { storm: 0.6, crows: 1, drone: 0.7 }, shot: film('c4i', { via: 'dissolve', viaMs: 800, ms: 4000 }), acts: [cue('sting', 700, 0.8), cue('wings', 1400, 0.8)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
@@ -188,7 +188,7 @@ export const ch5 = {
     say('Broken Pack Talon', 'Your father had a spear at his throat once, in the rain. Then he gave him his hand.', { who: 'foe', shot: film('c5c', push(NEAR, NEARER, 6000)), acts: [cue('riser', 2200, 0.8)] }),
     hush(3800, { bed: { rain: 1 }, shot: film('p03', { look: 'filmNight', via: 'white', viaMs: 500, memory: 0.45, ...push([0.56, 0.5, 0.86], [0.6, 0.48, 0.6], 3800) }), acts: [{ do: 'flash', v: 0.7 }, cue('thunder', 0, 1), { do: 'flash', v: 0.7, at: 2100 }, cue('thunder', 2100, 0.7)] }),
     k.mah('It’s him. That is the man my father died for.', { hold: 4600, bed: { wood: 0.7, drone: 0.7, heart: 0.8 }, shot: k.hero('day', { ...black, flip: true, end: [0.5, 0.42, 0.7], ms: 4800 }), acts: [cue('drum', 1200, 0.9)] }),
-    tell('I did not sleep that night. My father had been dead for seven years. That man had been alive for every one of them.', { bed: { fire: 0.6, wood: 0.6, crows: 0.25 }, hold: 7000, shot: film('c5f', { look: 'filmNight', via: 'black', viaMs: 1400, end: [0.5, 0.58, 0.8], him: k.him('sit', 0.395, 0.25, 0.71, LIT.camp) }) }),
+    tell('I did not sleep that night. My father had been dead for seven years. That man had been alive for every one of them.', { bed: { fire: 0.6, wood: 0.6, crows: 0.25 }, hold: 7000, shot: film('c5f', { look: 'filmNight', via: 'black', viaMs: 1400, end: [0.5, 0.58, 0.8], him: k.him('sit', 0.41, 0.235, 0.74, LIT.camp) }) }),
     k.mah('Two of them to pay back, now. And if there is nothing left of me, after Yorrun?', { shot: k.hero('fire', { look: 'filmFire' }) }),
     k.mind(FIRE_VOICES[k.a.id].after, { shot: k.beast('night', { look: 'filmFire' }) }),
   ],
@@ -201,7 +201,7 @@ export const ch5 = {
     k.mah('My father is dead because of you.', { hold: 4000, shot: k.hero('day', { look: 'filmDusk' }) }),
     say(CORVATH, 'I know. There has not been one day that I did not know it.', { who: 'foe', shot: film('c5i') }),
     ...lines(k, 'ch5', 'boss', { shot: k.beast('night', black) }),
-    say(CORVATH, 'Come on, then. Take it out on me.', { who: 'foe', hold: 4600, shot: film('c5k', onRight(0.46)), acts: [cue('wings', 500, 1.2), cue('drum', 1200, 1)] }),
+    say(CORVATH, 'Come on, then. Take it out on me.', { who: 'foe', hold: 4600, shot: film('c5k', onRight(0.43, 0.76)), acts: [cue('wings', 500, 1.2), cue('drum', 1200, 1)] }),
   ],
   afterBoss: (k: Kit): Beat[] => [
     k.mah('Why you? What was so special about you?', { hold: 4800, music: 'none', bed: { wind: 0.8 }, shot: film('c5l', { via: 'white', viaMs: 700, ...onRight(0.56) }) }),
