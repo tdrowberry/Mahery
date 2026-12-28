@@ -82,7 +82,7 @@ export const kill = (k: Kit): Beat[] => [
 
 export const banish = (k: Kit): Beat[] => [
   hush(3400, { music: 'none', bed: { fire: 0.6, heart: 1 }, shot: film('f15', { ...fire, from: [0.5, 0.5, 0.82], end: [0.5, 0.5, 1], ms: 3600 }), acts: [cue('riser', 300, 0.7), cue('breath', 1500, 1.4)] }),
-  tell('I put the knife down, and I held out my hand, the way my father did.', { bed: { fire: 0.7 }, hold: 5000, shot: film('p04', { ...night, via: 'dissolve', viaMs: 1000, memory: 0.5, rain: 0.4 }) }),
+  tell('I put the knife down, and I held out my hand, the way my father did.', { bed: { fire: 0.7 }, hold: 5000, shot: film('p04', { ...night, via: 'dissolve', viaMs: 1000, memory: 0.5 }) }),
   k.mah('Get up, Yorrun. Enough people have died tonight.', { music: 'camp', hold: 4400, shot: film('e01', { ...fire, via: 'dissolve', viaMs: 800 }) }),
   he('I would never have done this for you.', { hold: 3800, shot: film('f14', { ...fire, ...push(NEAR, NEARER, 4000) }) }),
   k.mah('You did. Once. So now you walk, the way I did. You go tonight, and you do not come back.', { shot: film('e01', { ...fire, ...push([0.5, 0.42, 0.84], [0.5, 0.4, 0.66], 8000) }) }),

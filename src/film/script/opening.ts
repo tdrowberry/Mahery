@@ -5,8 +5,8 @@ import { cue, film, hush, say, tell, type Beat, type Kit } from '../kit';
 // at the end: “only afraid”, “I would do it again”, and that Yorrun killed two people that night.
 
 const CHIEF = 'Chief Yorrun';
-/** the storm the battle is fought in: rain falls in front of the film as well as in it */
-const storm = { look: 'filmNight', rain: 0.55, memory: 0.12 } as const;
+/** the storm the battle is fought in */
+const storm = { look: 'filmNight', memory: 0.12 } as const;
 /** the clan's fire on the night of the sentence */
 const court = { look: 'filmFire', memory: 0.08 } as const;
 
@@ -17,7 +17,7 @@ export const PROLOGUE_WAKE: Beat[] = [
   }),
   tell('We were at war. My father, Orren, was the best fighter in the clan, and he hated every minute of it.', { shot: film('p02', { ...storm, from: [0.5, 0.48, 1], end: [0.5, 0.42, 0.8] }), acts: [cue('spears', 400, 0.7)] }),
   tell('He beat an enemy warrior. He had him on his knees, with a spear at his throat. One push would have done it.', { shot: film('p03', { ...storm, end: [0.52, 0.5, 0.82] }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)] }),
-  say('Orren', 'Get up. Go home. Enough people have died tonight.', { who: 'father', hold: 5000, shot: film('p04', { ...storm, rain: 0.35 }), acts: [cue('breath', 300, 0.8)] }),
+  say('Orren', 'Get up. Go home. Enough people have died tonight.', { who: 'father', hold: 5000, shot: film('p04', { ...storm }), acts: [cue('breath', 300, 0.8)] }),
   tell('He gave the man his hand and pulled him up off the ground. That was my father. He had more heart than the rest of us put together.', { hold: 5000, shot: film('p05', { ...storm }), acts: [cue('steps', 600, 0.8), cue('thunder', 2600, 0.5)] }),
   tell('Chief Yorrun saw it. He had never spared anyone in his life, and he did not forgive men who did.', {
     bed: { fire: 0.8, drone: 0.7 }, acts: [cue('drum', 300, 0.9), cue('drum', 1500, 0.9)],
@@ -45,7 +45,7 @@ export const bonding = (k: Kit): Beat[] => {
     hush(4200, { bed: { wind: 0.4, drone: 0.4 }, music: 'none', acts: [cue('breath', 300), cue('bond', 1200), k.call(1500, 0.6)], shot: k.beast('dark', { look: 'filmNight', via: 'black', viaMs: 700, end: [0.5, 0.5, 0.86] }) }),
     tell(`It was ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${k.low}. It gave me half of its strength, and that was enough to keep me alive. My people call that a bond.`, {
       bed: { wind: 0.5 }, hold: 6400, shot: film('b01', { via: 'white', viaMs: 1300 }),
-      acts: [{ do: 'fx', fx: 'light', x: 0.5, y: 0.75, n: 26, at: 1300, color: [1, 0.76, 0.4] }, cue('bond', 900, 1), cue('boom', 1500, 0.5)],
+      acts: [{ do: 'light', x: 0.5, y: 0.75, n: 26, at: 1300, color: [1, 0.76, 0.4] }, cue('bond', 900, 1), cue('boom', 1500, 0.5)],
     }),
     ...v.slice(0, 2).map((t, i) => k.mind(t, i ? {} : { shot: k.beast('day') })),
     k.mah('My father did a kind thing, and they killed him for it. I have nothing left.', { shot: film('b02') }),

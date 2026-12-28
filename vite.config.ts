@@ -10,7 +10,7 @@ const base = process.env.GH_PAGES_BASE || '/';
 
 // public/ also holds the original drawings every fighter is built from (about 400 MB, read by
 // tools/art). Only what the game itself loads goes into a build; add new folders here.
-const SHIPPED = ['icon.png', 'audio', 'art/fighters', 'art/film', 'art/movie', 'art/stills', 'art/portraits', 'art/backdrops', 'art/gems', 'art/necklace-band.png'];
+const SHIPPED = ['icon.png', 'audio', 'art/fighters', 'art/movie', 'art/stills', 'art/portraits', 'art/backdrops', 'art/gems', 'art/necklace-band.png'];
 
 function shipOnlyWhatIsUsed(): Plugin {
   let out = '';

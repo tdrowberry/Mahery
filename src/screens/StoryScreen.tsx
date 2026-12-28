@@ -44,16 +44,15 @@ export function StoryScreen() {
 
   // everything is fetched before the first picture, so no cut ever waits
   const shots = useMemo(() => (lines ?? []).flatMap((b) => (b.shot ? [b.shot] : [])), [lines]);
-  const extra = useMemo(() => (lines ?? []).flatMap((b) => (b.acts ?? []).flatMap((a) => (a.do === 'turn' && a.art ? [a.art] : []))), [lines]);
   useEffect(() => {
     if (flat) { setReady(scene); return; }
     if (!film) return;
     let gone = false;
     setReady(null);
     const t0 = performance.now();
-    film.loadShots(shots, extra).catch((e) => console.warn('Some of the pictures did not load.', e)).then(() => { if (!gone) { film.keepOnly(shots, extra); setTimeout(() => { if (!gone) setReady(scene); }, Math.max(0, 500 - (performance.now() - t0))); } });
+    film.loadShots(shots).catch((e) => console.warn('Some of the pictures did not load.', e)).then(() => { if (!gone) { film.keepOnly(shots); setTimeout(() => { if (!gone) setReady(scene); }, Math.max(0, 500 - (performance.now() - t0))); } });
     return () => { gone = true; };
-  }, [film, flat, shots, extra, scene]);
+  }, [film, flat, shots, scene]);
 
   // the current shot is the last one asked for, however the reader got here
   const shotNow = useMemo<Shot | undefined>(() => { for (let i = index; i >= 0; i--) if (lines?.[i]?.shot) return lines[i].shot; return undefined; }, [lines, index]);
@@ -67,11 +66,7 @@ export function StoryScreen() {
       film.settle();
       if (shotNow && shown.current !== shotNow) { film.show(shotNow); shown.current = shotNow; }
       film.act(beat.acts ?? [], playCue);
-      film.speaking(beat.text ? beat.who ?? null : null, beat.voice === 'mind');
     } else for (const a of beat.acts ?? []) if (a.do === 'cue') playCue(a.cue, a.v);
-    if (!film || !beat.text || beat.voice === 'over') return;
-    const hush = setTimeout(() => film.speaking(null), Math.min(readingTime(beat) - 500, 400 + beat.text.length * 48));
-    return () => clearTimeout(hush);
   }, [on, beat, film, shotNow]);
   useEffect(() => { useScore.getState().set({ duck: beat?.text && beat.voice !== 'over' ? 0.55 : 0.72 }); }, [beat]);
   useEffect(() => () => { setBeds({}); useScore.getState().set({ music: null, duck: 1 }); }, []);
@@ -112,7 +107,7 @@ export function StoryScreen() {
   return (
     <div className={`film ${awake ? 'awake' : ''}`} onClick={next} data-testid="dialogue" data-ready={on}>
       <div className="film-frame" ref={frame}>
-        {flat && shotNow && <StillShot shot={shotNow} who={beat.who} />}
+        {flat && shotNow && <StillShot shot={shotNow} />}
         {on && beat.card && <CardView key={index} card={beat.card} />}
         {!on && <div className="film-wait" role="status"><span className="sr">Loading the scene</span></div>}
       </div>

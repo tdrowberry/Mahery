@@ -131,25 +131,25 @@ export const ch3 = {
 
 const SKARROW = 'Skarrow the Unburied';
 /** snow in front of the film as well as in it */
-const flurry = { snow: 0.35 } as const, blizzard = { snow: 0.7, look: 'filmRiver' } as const, coldFire = { look: 'filmFire', snow: 0.2 } as const;
+const blizzard = { look: 'filmRiver' } as const, coldFire = { look: 'filmFire' } as const;
 export const ch4 = {
   beforeStage1: (k: Kit): Beat[] => [
-    hush(5200, { music: 'camp', bed: { storm: 0.7, wind: 0.5 }, card: { over: 'Chapter Four', title: 'White Ground' }, shot: film('c4a', { ...flurry, via: 'white', viaMs: 1700, end: [0.5, 0.57, 0.8] }) }),
-    tell('After the river there was only ice. Three weeks of it, and we had food for half.', { shot: film('c4b', { ...flurry }) }),
-    tell('Then we met a man called Rill, out there all alone.', { hold: 5000, shot: film('c4c', { ...flurry }) }),
-    say('Rill', 'You want Yorrun’s valley? I know a quick way. Ten days. I’ll take you, if you’ll share your food.', { who: 'foe', shot: film('c4d', { ...flurry }) }),
-    ...lines(k, 'ch4', 'in', { shot: k.beast('snow', { ...flurry }) }),
-    tell(`The ${k.low} did not trust him. I did not listen. All I heard was “ten days.”`, { shot: film('c4e', { ...flurry, via: 'dissolve' }) }),
+    hush(5200, { music: 'camp', bed: { storm: 0.7, wind: 0.5 }, card: { over: 'Chapter Four', title: 'White Ground' }, shot: film('c4a', { via: 'white', viaMs: 1700, end: [0.5, 0.57, 0.8] }) }),
+    tell('After the river there was only ice. Three weeks of it, and we had food for half.', { shot: film('c4b') }),
+    tell('Then we met a man called Rill, out there all alone.', { hold: 5000, shot: film('c4c') }),
+    say('Rill', 'You want Yorrun’s valley? I know a quick way. Ten days. I’ll take you, if you’ll share your food.', { who: 'foe', shot: film('c4d') }),
+    ...lines(k, 'ch4', 'in', { shot: k.beast('snow') }),
+    tell(`The ${k.low} did not trust him. I did not listen. All I heard was “ten days.”`, { shot: film('c4e', { via: 'dissolve' }) }),
     say('Rill', 'What did he do to you, this Yorrun?', { who: 'foe', music: 'none', bed: { fire: 0.6, wind: 0.35 }, shot: film('c4f', { ...coldFire, via: 'black', viaMs: 1200 }) }),
     k.mah('My father spared a man, and Yorrun killed him for it. He made me watch. I have not been right since.', { shot: film('c4g', { ...coldFire }) }),
     say('Rill', '...I’m sorry. I mean that.', { who: 'foe', hold: 4200, shot: film('c4f', { ...coldFire, ...push(NEAR, NEARER) }) }),
     tell('I gave him half of my food. My father would have. I thought that I had made a friend.', { hold: 5800, shot: film('c4h', { ...coldFire }) }),
-    hush(3800, { bed: { storm: 0.6, crows: 1, drone: 0.7 }, shot: film('c4i', { ...flurry, via: 'dissolve', viaMs: 800, ms: 4000 }), acts: [cue('sting', 700, 0.8), cue('wings', 1400, 0.8)] }),
+    hush(3800, { bed: { storm: 0.6, crows: 1, drone: 0.7 }, shot: film('c4i', { via: 'dissolve', viaMs: 800, ms: 4000 }), acts: [cue('sting', 700, 0.8), cue('wings', 1400, 0.8)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
-    k.mah('They never touched you, Rill. They flew right past you.', { music: 'camp', bed: { storm: 0.5, wind: 0.4 }, shot: film('c4b', { ...flurry, via: 'black', from: NEAR, end: NEARER }) }),
-    say('Rill', '...Lucky me.', { who: 'foe', hold: 3600, shot: film('c4d', { ...flurry, ...push(NEAR, NEARER, 4000) }) }),
-    ...lines(k, 'ch4', 'won', { shot: k.beast('snow', { ...flurry }) }),
+    k.mah('They never touched you, Rill. They flew right past you.', { music: 'camp', bed: { storm: 0.5, wind: 0.4 }, shot: film('c4b', { via: 'black', from: NEAR, end: NEARER }) }),
+    say('Rill', '...Lucky me.', { who: 'foe', hold: 3600, shot: film('c4d', { ...push(NEAR, NEARER, 4000) }) }),
+    ...lines(k, 'ch4', 'won', { shot: k.beast('snow') }),
   ],
   beforeBoss: (k: Kit): Beat[] => [
     say('Rill', 'This is as far as I go. The Broken Pack paid me to bring you here. I’m sorry.', { who: 'foe', music: 'none', bed: { storm: 0.9 }, shot: film('c4j', { ...blizzard, via: 'white', viaMs: 900 }) }),
@@ -160,10 +160,10 @@ export const ch4 = {
     k.mah('Then come and try.', { hold: 3200, shot: film('c4k', { ...blizzard, ...push([0.5, 0.45, 0.8], [0.5, 0.42, 0.55], 3400) }), acts: [cue('drum', 300, 1), cue('riser', 700, 0.7)] }),
   ],
   afterBoss: (k: Kit): Beat[] => [
-    tell('I had him beaten, and I did not stop.', { hold: 4800, music: 'none', bed: { storm: 0.5, heart: 1, drone: 0.9 }, shot: film('c4n', { look: 'filmNight', via: 'white', viaMs: 600, snow: 0.4, hand: 1.4 }), acts: [cue('fall', 620, 0.9), { do: 'shake', v: 0.5, at: 640 }] }),
-    tell('He was not Yorrun. He was not even Rill. I just wanted somebody to die, and he was there.', { hold: 6800, shot: film('c4n', { look: 'filmNight', snow: 0.4, hand: 1.6, ...push([0.45, 0.4, 0.62], [0.45, 0.38, 0.44], 7000) }), acts: [cue('riser', 4000, 0.7)] }),
-    ...lines(k, 'ch4', 'after', { bed: { wind: 0.3 }, shot: k.beast('snow', { look: 'filmNight', snow: 0.25 }), acts: [k.call(0, 1.3)] }),
-    tell('I let go of him, and I looked at my hands. I had hated Yorrun for so long that I was turning into him.', { hold: 6400, bed: { wind: 0.5 }, music: 'camp', shot: film('c4o', { look: 'filmNight', snow: 0.25 }), acts: [cue('breath', 700, 1.4)] }),
+    tell('I had him beaten, and I did not stop.', { hold: 4800, music: 'none', bed: { storm: 0.5, heart: 1, drone: 0.9 }, shot: film('c4n', { look: 'filmNight', via: 'white', viaMs: 600, hand: 1.4 }), acts: [cue('fall', 620, 0.9), { do: 'shake', v: 0.5, at: 640 }] }),
+    tell('He was not Yorrun. He was not even Rill. I just wanted somebody to die, and he was there.', { hold: 6800, shot: film('c4n', { look: 'filmNight', hand: 1.6, ...push([0.45, 0.4, 0.62], [0.45, 0.38, 0.44], 7000) }), acts: [cue('riser', 4000, 0.7)] }),
+    ...lines(k, 'ch4', 'after', { bed: { wind: 0.3 }, shot: k.beast('snow', { look: 'filmNight' }), acts: [k.call(0, 1.3)] }),
+    tell('I let go of him, and I looked at my hands. I had hated Yorrun for so long that I was turning into him.', { hold: 6400, bed: { wind: 0.5 }, music: 'camp', shot: film('c4o', { look: 'filmNight' }), acts: [cue('breath', 700, 1.4)] }),
   ],
 };
 
@@ -178,7 +178,7 @@ export const ch5 = {
     say('Broken Pack Talon', 'You are Orren’s son. Corvath has been waiting for you.', { who: 'foe', shot: film('c5c'), acts: [cue('sting', 0, 0.7)] }),
     k.mah('How does he know my father’s name?', { hold: 3400, shot: film('c5b', push(NEAR, NEARER, 4000)) }),
     say('Broken Pack Talon', 'Your father had a spear at his throat once, in the rain. Then he gave him his hand.', { who: 'foe', shot: film('c5c', push(NEAR, NEARER, 6000)), acts: [cue('riser', 2200, 0.8)] }),
-    hush(3800, { bed: { rain: 1 }, shot: film('p03', { look: 'filmNight', via: 'white', viaMs: 500, memory: 0.45, rain: 0.5, ...push([0.56, 0.5, 0.86], [0.6, 0.48, 0.6], 3800) }), acts: [{ do: 'flash', v: 0.7 }, cue('thunder', 0, 1), { do: 'flash', v: 0.7, at: 2100 }, cue('thunder', 2100, 0.7)] }),
+    hush(3800, { bed: { rain: 1 }, shot: film('p03', { look: 'filmNight', via: 'white', viaMs: 500, memory: 0.45, ...push([0.56, 0.5, 0.86], [0.6, 0.48, 0.6], 3800) }), acts: [{ do: 'flash', v: 0.7 }, cue('thunder', 0, 1), { do: 'flash', v: 0.7, at: 2100 }, cue('thunder', 2100, 0.7)] }),
     k.mah('It’s him. That is the man my father died for.', { hold: 4600, bed: { wood: 0.7, drone: 0.7, heart: 0.8 }, shot: film('c5e', { end: [0.5, 0.42, 0.7], ms: 4800 }), acts: [cue('drum', 1200, 0.9)] }),
     tell('I did not sleep that night. My father had been dead for seven years. That man had been alive for every one of them.', { bed: { fire: 0.6, wood: 0.6, crows: 0.25 }, hold: 7000, shot: film('c5f', { look: 'filmNight', via: 'black', viaMs: 1400, end: [0.5, 0.58, 0.8] }) }),
     k.mah('Two of them to pay back, now. And if there is nothing left of me, after Yorrun?', { shot: film('c5g', { look: 'filmFire' }) }),
@@ -198,7 +198,7 @@ export const ch5 = {
   afterBoss: (k: Kit): Beat[] => [
     k.mah('Why you? What was so special about you?', { hold: 4800, music: 'none', bed: { wind: 0.8 }, shot: film('c5l', { via: 'white', viaMs: 700 }) }),
     say(CORVATH, 'Nothing. I asked him the same. He said, “I have a boy asleep in that camp. I want this to stop before it gets to him.”', { who: 'foe', shot: film('c5i', push(NEAR, NEARER, 9000)) }),
-    hush(4600, { bed: { rain: 0.8 }, acts: [cue('grief', 200, 1)], shot: film('p04', { look: 'filmNight', via: 'dissolve', viaMs: 900, memory: 0.5, rain: 0.4, ...push([0.5, 0.45, 0.94], NEAR) }) }),
+    hush(4600, { bed: { rain: 0.8 }, acts: [cue('grief', 200, 1)], shot: film('p04', { look: 'filmNight', via: 'dissolve', viaMs: 900, memory: 0.5, ...push([0.5, 0.45, 0.94], NEAR) }) }),
     tell('He did it for me.', { hold: 5000, bed: { wind: 0.7, heart: 0.8 }, shot: film('c5n', { via: 'dissolve', viaMs: 700, end: [0.5, 0.43, 0.78] }) }),
     say(CORVATH, 'I came back to thank him, and I found his grave. So I burned nine of Yorrun’s camps. It did not help.', { who: 'foe', shot: film('c5o', { via: 'dissolve', viaMs: 900, memory: 0.35 }) }),
     k.mah('Get up. I am not going to kill the man my father died to save.', { music: 'camp', shot: film('c5p', { via: 'dissolve', viaMs: 700 }) }),
