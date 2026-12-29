@@ -47,7 +47,8 @@ export function TitleScreen() {
 
   const raise = () => { if (raised) return; raised = true; wakeBeds(); playCue('title', 0.9); setOpen(true); };
   useEffect(() => { if (open) setBeds({ wind: 0.4, fire: 0.25 }); return () => setBeds({}); }, [open]);
-  useEffect(() => { if (open) menu.current?.querySelector('button')?.focus({ preventScroll: true }); }, [open, view]);
+  // never start on a Delete button: pressing Enter twice would lose a save
+  useEffect(() => { if (open) menu.current?.querySelector<HTMLElement>(view === 'saves' ? '.btn-primary, .title-empty' : view === 'full' ? '.title-saves > .btn' : 'button')?.focus({ preventScroll: true }); }, [open, view]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (settingsOpen || termsOpen) return;
