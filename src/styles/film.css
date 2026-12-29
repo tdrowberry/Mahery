@@ -80,6 +80,11 @@
 @media (min-aspect-ratio: 9/10) {
   .film-words { bottom: max(calc((100dvh - var(--fh) - var(--bar)) * .5 - 9px), 50px); transform: translate(-50%, 0); min-height: 0; } .choosing .film-words { bottom: max(calc((100dvh - var(--fh) - var(--bar)) * .5 + 17px), 80px); }
 }
+/* short windows: the button that starts the game stays clear of the row of animals */
+@media (max-height: 860px) and (min-aspect-ratio: 9/10) {
+  .bond-detail { padding-top: 20px; padding-bottom: 176px; gap: 9px; } .bond-detail .btn-big { position: sticky; bottom: 0; z-index: 1; }
+}
+@media (max-height: 730px) and (min-aspect-ratio: 9/10) { .bond-detail .nature { display: none; } }
 @media (max-height: 560px) and (min-aspect-ratio: 9/10) {
   .title-menu { bottom: 44px; } .title-menu button { padding: 4px 16px 4px 14px; font-size: 19px; } .title-menu button::before { top: 7px; } .title-menu small { font-size: 12.5px; } .title.open .title-name { top: 14px; } .title.open .title-name h1 { font-size: 17vh; } .title-foot { bottom: 12px; font-size: 11.5px; } .title-saves { bottom: 40px; gap: 5px; } .title-saves h2 { font-size: 19px; } .title-slot { min-height: 58px; padding: 5px 12px; } .title-slot .portrait { width: 40px !important; height: 40px !important; }
   .bond-detail { width: 46vw; padding: 56px max(18px, env(safe-area-inset-right)) 14px 60px; gap: 8px; justify-content: flex-start; } .bond-detail h2 { font-size: 27px; } .bond-detail .tagline { font-size: 15.5px; } .bond-detail .nature { display: none; } .bond-detail .btn-big { position: sticky; bottom: 0; } .bond-detail .btn-big { box-shadow: 0 16px 0 14px #08070a, 0 -6px 18px 12px #08070a; } .bond-stats { grid-template-columns: 1fr 1fr; gap: 6px 18px; } .bond-stats .notches { gap: 2px; } .bond-stats .notches i { width: 9px; } .bond-detail, .bond-row { scrollbar-width: none; } .bond-head { top: 12px; } .bond-head h1 { font-size: 20px; } .bond-head p { font-size: 14px; }
