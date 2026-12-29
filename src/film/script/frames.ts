@@ -26,7 +26,7 @@ export function titleReel(k: Kit, tall: boolean, enemy: Clan): Shot[] {
 }
 
 /** Something is there, and that is all he can see. Which animal it is, the player says; it steps out into the light in the scene after. */
-export const bondShot = (picked: boolean, tall: boolean): Shot[] => [film('p17', { via: 'dissolve', viaMs: 900, look: 'film', ms: 16000, hand: 0.3, ...(tall ? { from: [0.5, 0.47, 0.72], end: [0.5, 0.47, 0.6] } : picked ? { from: [0.61, 0.5, 0.66], end: [0.6, 0.49, 0.58] } : { from: [0.5, 0.5, 0.74], end: [0.5, 0.5, 0.62] }) })];
+export const bondShot = (picked: boolean, tall: boolean): Shot[] => [film('p17', { via: 'glide', viaMs: 1300, look: 'film', ms: 16000, hand: 0.3, ...(tall ? { from: [0.5, 0.47, 0.72], end: [0.5, 0.47, 0.6] } : picked ? { from: [0.61, 0.5, 0.66], end: [0.6, 0.49, 0.58] } : { from: [0.5, 0.5, 0.74], end: [0.5, 0.5, 0.62] }) })];
 export const BOND_ACTS: Act[] = [{ do: 'cue', cue: 'breath', at: 100, v: 0.8 }];
 
 /** After a fight: the animal, where it happened. */

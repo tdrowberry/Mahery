@@ -29,7 +29,8 @@ export interface Shot {
   /** where the camera starts, where it travels to, and how long it takes */
   cam: Cam; to: Cam; ms: number; ease: 'in' | 'inOut' | 'out';
   /** how the picture arrives */
-  via?: 'cut' | 'dissolve' | 'black' | 'white'; viaMs?: number;
+  /** 'glide': still on the same picture, so the camera moves over to the new framing; from anywhere else it dissolves */
+  via?: 'cut' | 'dissolve' | 'black' | 'white' | 'glide'; viaMs?: number;
   /** how unsteady the camera is held */
   hand?: number;
   /** 1 is a memory: faded, soft at the edges, burnt with light */
@@ -45,7 +46,7 @@ export type Act = { at?: number } & (
   | { do: 'cue'; cue: CueName; v?: number }
 );
 
-export interface Card { over?: string; title: string; sub?: string; style?: 'chapter' | 'title' | 'end' | 'fate' | 'thanks' }
+export interface Card { over?: string; title: string; sub?: string; style?: 'chapter' | 'title' | 'end' | 'fate' | 'thanks'; /** the picture only fills its left half */ half?: boolean }
 
 export interface Direction {
   /** which member of the cast is speaking */

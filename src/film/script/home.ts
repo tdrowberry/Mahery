@@ -17,7 +17,7 @@ const fire = { look: 'filmFire' } as const, night = { look: 'filmNight' } as con
 /** how the great fire and the dusk fall on Mahery's back */
 const BY_FIRE = { light: [0.62, 0.46, 0.4], rim: [0.55, 0.28, 0.1] } satisfies Partial<Him>, BY_DUSK = { light: [0.56, 0.46, 0.58], rim: [0.4, 0.28, 0.2] } satisfies Partial<Him>;
 /** in on Yorrun, past the edge of whoever stands in front of him */
-const onRight = (y = 0.5, h = 0.7): { from: Frame; end: Frame; at: [number, number] } => ({ from: [0.76, y, h], end: [0.76, y - 0.02, h * 0.88], at: [0.76, y] });
+const onRight = (y = 0.5, h = 0.64): { from: Frame; end: Frame; at: [number, number] } => ({ from: [0.7, y, h], end: [0.71, y - 0.02, h * 0.92], at: [0.76, y] });
 const lines = (k: Kit, slot: RoadSlot, d: Direction = {}): Beat[] => ROAD_VOICES[k.a.id].final[slot].map((t, i) => k.mind(t, i ? {} : d));
 const he = (text: string, d: Direction = {}): Beat => say(CHIEF, text, { who: 'foe', ...d });
 /** Yorrun's son in the doorway */
@@ -73,7 +73,7 @@ export const kill = (k: Kit): Beat[] => [
   tell('I killed him. It was quick.', { hold: 4200, bed: { fire: 0.6 }, shot: film('p11', { ...night, from: [0.5, 0.5, 0.9] }) }),
   tell('I waited to feel better. Then I waited to feel anything.', { hold: 6000, shot: k.hero('fire', { ...night, via: 'black', viaMs: 1500, end: [0.5, 0.43, 0.8], desat: 0.35 }) }),
   tell('Then the clan knelt. They were used to being afraid of somebody. They put his paint on my face.', { bed: { fire: 0.7, drone: 0.5 }, acts: [cue('drum', 2600, 0.7)], shot: film('k02', { ...fire, via: 'dissolve', viaMs: 1200, him: k.him('back', 0.505, 0.14, 0.86, BY_FIRE) }) }),
-  tell('Up on the ridge, the people I had let live turned round and went away.', { hold: 6200, shot: film('k03', { via: 'dissolve', viaMs: 1300, desat: 0.25 }), acts: [cue('grief', 600, 1)] }),
+  tell('Up on the ridge, the people I had let live turned round and went away.', { hold: 6200, shot: film('k03', { via: 'dissolve', viaMs: 1300, desat: 0.25, from: [0.5, 0.56, 0.64], end: [0.5, 0.5, 1], ms: 7600, ease: 'inOut' }), acts: [cue('grief', 600, 1)] }),
   tell('And Yorrun’s son had seen all of it. I knew the look on his face. I had worn it for seven years.', { hold: 7000, shot: onSon({ ...push([0.5, 0.45, 0.7], [0.5, 0.4, 0.36], 7500) }), acts: [cue('beat', 1800, 0.7), cue('beat', 3100, 0.7), cue('beat', 4400, 0.8)] }),
   tell('Twenty years later, a young man sat down at my fire.', { bed: { fire: 0.8, night: 0.6 }, hold: 5600, shot: film('k04', { ...night, via: 'black', viaMs: 2200, end: [0.5, 0.56, 0.78], him: k.him('sit', 0.315, 0.24, 0.7, { light: [0.46, 0.46, 0.66], rim: [0.3, 0.18, 0.12] }) }) }),
   say(SON, 'You are Mahery. You killed my father.', { who: 'boy', hold: 4800, shot: film('k05', { ...fire }), acts: [cue('beat', 900, 0.6), cue('beat', 2300, 0.7), cue('sting', 2600, 0.6)] }),

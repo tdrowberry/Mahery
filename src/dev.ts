@@ -110,7 +110,7 @@ const tools = {
       if (d.index !== i) useGame.setState({ dialogue: { ...d, index: i } });
       await pause(60);
       const beat = d.lines[i], s = cam();
-      for (let t = 0; t < (beat.shot ? after : Math.min(after, 900)); t += 33) s.frame(performance.now(), 33);
+      for (let t = 0; t < (beat.shot ? after : Math.min(after, 900)); t += 170) s.frame(performance.now(), 170);
       s.frame(performance.now(), 1);
       const x = ((i - from) % cols) * w, y = Math.floor((i - from) / cols) * h;
       c.drawImage(s.canvas, x, y, w - 2, h - 2);

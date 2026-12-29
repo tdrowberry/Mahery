@@ -62,7 +62,7 @@ export const bonding = (k: Kit): Beat[] => {
       hold: 6400, music: 'camp', acts: [cue('boom', 200, 0.6), cue('hope', 500, 1), { do: 'light', x: 0.5, y: 0.8, n: 22, at: 500, color: [1, 0.8, 0.42] }], shot: k.hero('dawn', { via: 'white', viaMs: 1900, end: [0.5, 0.44, 0.84] }),
     }),
     ...v.slice(0, 2).map((t, i) => k.mind(t, i ? {} : { shot: k.beast('day') })),
-    k.mah('My father did an honorable thing, and they killed him for it. I have nothing left.', { shot: k.hero('day') }),
+    k.mah('My father did an honorable thing, and they killed him for it. I have nothing left.', { shot: k.hero('dawn', { from: [0.5, 0.44, 0.92], end: [0.5, 0.42, 0.78] }) }),
     ...v.slice(2).map((t, i) => k.mind(t, i ? {} : { shot: k.beast('day', { from: [0.5, 0.46, 0.84], end: [0.5, 0.45, 0.76] }) })),
     k.mah('Then make me strong. We are going back there, and I am going to kill Yorrun.', { hold: 6000, shot: k.hero('dawn', { from: [0.5, 0.42, 0.72], end: [0.5, 0.36, 0.5], ms: 7000 }), acts: [cue('drum', 2300, 0.9), cue('riser', 2500, 0.8)] }),
   ];

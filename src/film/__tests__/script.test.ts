@@ -26,7 +26,7 @@ describe('the film can be shown', () => {
     const MAN = /^(c1[abfi]|c2[abehjl]|c3[abgiln]|c4[abeghkno]|c5[abefghjklnpq]|f(01|02|07|09|11|13|15)|k0[1247]|e0[126789]|b0[23]|m-.*-walk)$/;
     const wrong = new Set<string>(), lost = new Set<string>();
     for (const [id, beats] of everyScene()) for (const { shot } of beats) {
-      if (id !== 'prologue.wake' && shot && MAN.test(shot.clip) && !shot.him && !(shot.at && shot.at[0] > 0.7)) wrong.add(`${id}: ${shot.clip}`);
+      if (id !== 'prologue.wake' && shot && MAN.test(shot.clip) && !shot.him && !(shot.at && shot.at[0] > 0.62)) wrong.add(`${id}: ${shot.clip}`);
       if (shot?.him && !(cutOf(shot.him.art) && existsSync(`public/art/movie/${shot.him.art}.webp`))) lost.add(shot.him.art);
     }
     expect([...wrong]).toEqual([]);

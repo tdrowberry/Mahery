@@ -109,7 +109,8 @@ export class Film extends Stage {
 
   /** Cut, or dissolve, to a new shot. Its first frame must already be loaded. */
   show(shot: Shot) {
-    const via = shot.via ?? 'cut', ms = shot.viaMs ?? (via === 'dissolve' ? 900 : 700);
+    if (shot.via === 'glide' && this.shot?.clip === shot.clip && !this.calm) { this.shot = shot; this.lk = LOOKS[shot.look]; this.dolly(shot.to, shot.viaMs ?? 1400, 'inOut'); return; }
+    const via = shot.via === 'glide' ? 'dissolve' : shot.via ?? 'cut', ms = shot.viaMs ?? (via === 'dissolve' ? 900 : 700);
     if (via === 'dissolve' && this.scene && this.got.size && !this.calm) {
       if (!this.prev || this.prev.w !== this.canvas.width || this.prev.h !== this.canvas.height) { dropTarget(this.gl, this.prev); this.prev = target(this.gl, this.canvas.width, this.canvas.height); }
       this.compose(this.prev);

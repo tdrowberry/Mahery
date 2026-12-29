@@ -18,7 +18,7 @@ const mercy = (k: Kit): Fate[] => [
   ['Rill', 'Came back with a sack of food. He said that he owed me half.', by('g05')],
   ['Corvath', 'Came down off the ridge, and sat at Orren’s fire.', by('g06', { look: 'filmFire' })],
   [`The ${k.low}`, 'Has the warmest place at the fire.', beside(k.beast('night', { look: 'filmFire' }))],
-  ['Yorrun', 'Lives past the white rocks. His son visits every spring.', by('g13')],
+  ['Yorrun', 'Lives past the white rocks. His son visits every spring.', film('g13', { via: 'black', viaMs: 900, from: [0.65, 0.6, 0.74], end: [0.65, 0.6, 0.69], ms: 7000 })],
   ['Orren', 'Was right.', by('g12')],
 ];
 
@@ -35,6 +35,6 @@ const blood = (k: Kit): Fate[] => [
 ];
 
 export const afterwards = (k: Kit, kind: 'kill' | 'banish'): Beat[] => [
-  ...(kind === 'kill' ? blood(k) : mercy(k)).map(([title, sub, s], i) => hush(5600, { ...(i ? {} : { music: 'theme' as const, bed: { wind: 0.3 } }), card: { title, sub, style: 'fate' }, shot: s, acts: [{ do: 'fade', v: 1, ms: 600, at: 4950 }] })),
+  ...(kind === 'kill' ? blood(k) : mercy(k)).map(([title, sub, s], i) => hush(5600, { ...(i ? {} : { music: 'theme' as const, bed: { wind: 0.3 } }), card: { title, sub, style: 'fate', half: /^g(0\d|1[01])$/.test(s.clip) }, shot: s, acts: [{ do: 'fade', v: 1, ms: 600, at: 4950 }] })),
   hush(5600, { card: { title: 'Thank you for playing', style: 'thanks' }, shot: film('p11', { look: 'filmNight', via: 'black' }) }),
 ];

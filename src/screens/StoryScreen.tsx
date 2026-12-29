@@ -21,7 +21,7 @@ const toneOf = (who: string) => (who === 'Mahery' ? 'me' : BEASTS.has(who) ? 'ma
 
 function CardView({ card }: { card: Card }) {
   return (
-    <div className={`film-card ${card.style ?? 'chapter'}`} role="heading" aria-level={1}>
+    <div className={`film-card ${card.style ?? 'chapter'} ${card.half ? 'half' : ''}`} role="heading" aria-level={1}>
       {card.over && <span>{card.over}</span>}
       <b>{card.title}</b>
       {card.sub && <em>{card.sub}</em>}

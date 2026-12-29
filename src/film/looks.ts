@@ -15,6 +15,7 @@ export const LOOKS = {
   // for the close shots of Mahery, which are drawn against an empty sky and are lent to every country
   filmSnow: { sat: 0.6, tone: [0.86, 0.95, 1.08], vignette: 0.3, air: 'snow' },
   filmMoon: { sat: 0.5, tone: [0.46, 0.6, 0.92], vignette: 0.44, air: 'snow' },
+  filmCave: { sat: 0.76, tone: [0.56, 0.65, 0.7], vignette: 0.5, air: 'drift' },
   filmDusk: { sat: 0.92, tone: [0.98, 0.78, 0.92], vignette: 0.36, air: 'none' },
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
