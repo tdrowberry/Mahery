@@ -171,10 +171,10 @@ Yorrun is bonded to a direwolf. His fighter art is the half-wolf Mahery repainte
 Source: `src/film/script/`, with the animal's lines in `src/data/animals.ts`, `roadVoices.ts` and `fireVoices.ts`. This follows the rewritten script of 30 December 2026 ([pull request 4](https://github.com/tdrowberry/Mahery/pull/4)).
 
 - **The world.** Bonds between people and animals are common and for life, and whole tribes have grown up around one animal. A bond leaves half of a person human. The gods have **forbidden** the kinds that do not. Whoever carries one is eaten up by the animal's hunger until there is more animal than human. The script names snake, spider, scorpion, crocodile, alligator, vulture and raven, and says there are more. The five Mahery meets are snake, spider, crocodile, vulture and raven. A forbidden bond shows as an animal's head or body, while Mahery keeps his human face and form.
-- **The night.** Mahery is sixteen. His father Orren, bonded to a wolf like most of the clan, beats an enemy warrior, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out. Yorrun is bonded to a great wolf, and his clan follows it.
+- **The night.** Mahery is sixteen. His father Orren, bonded to a wolf like most of the clan, beats an enemy warrior from another good tribe, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out. Yorrun is bonded to a great wolf, and his clan follows it.
 - **The bond.** Three nights later an animal that has followed Mahery makes an ordinary bond with him. He is half that animal from then on. He swears to go back and kill Yorrun.
 - **The road.** Seven years later he starts home. The only road is held by the Broken Pack, five tribes with forbidden bonds. Each has an evil leader, and Corvath of the ravens leads them all. He beats all five, finds a person still in each one, and lets them live.
-- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that the hunger that had hold of him was his own and not his bond's, and shares his food with him. In chapter five he learns that Corvath is the man his father spared. Corvath came back to thank Orren, found his grave, and lost the rest of his humanity there.
+- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that the hunger that had hold of him was his own and not his bond's, and shares his food with him. In chapter five he learns that Corvath is the man his father spared. He was from a good tribe then. He came back to thank Orren, found his grave, and took the forbidden raven bond there.
 - **The end.** Yorrun says the gods forbade the five leaders' bonds, and that nothing is left in them but hunger. Mahery answers that there was a person in every one of them, and that he is still looking for the one in Yorrun. Yorrun ends on his knees, with his own son watching as Mahery once did.
 
 | Choice | What happens |
@@ -234,7 +234,7 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Decided by Tyler
 
-Tyler settled these on 30 December 2026. If anything in the game or the sections above disagrees, the game has not caught up yet, and these win.
+Tyler settled these on 30 December 2026. The script in pull request 4 follows them, with one point still open: see the first question below. If anything else in the game or these docs disagrees, these win.
 
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
 - **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
@@ -247,9 +247,10 @@ Tyler settled these on 30 December 2026. If anything in the game or the sections
 
 ## Questions for Tyler
 
-1. **Should one save be able to see both endings?** At present the choice comes once per save.
-2. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
-3. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
+1. **Is Corvath the man Orren spared, or are they two different men?** The script makes them one man, who took the raven bond at Orren's grave. That makes him the one leader who came from a normal tribe.
+2. **Should one save be able to see both endings?** At present the choice comes once per save.
+3. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
+4. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
 
 ## Known problems
 
