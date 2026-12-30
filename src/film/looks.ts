@@ -46,7 +46,7 @@ export const PLACES = {
   sunwood: place('sunwood', 'inWood', [0.94, 0.8, 0.6], [0.55, 0.44, 0.18], [0.7, 0.52, 0.2], 0.95),
   river: place('river', 'film', [0.7, 0.8, 0.78], [0.16, 0.22, 0.21], [0.36, 0.44, 0.42], 0.78),
   ice: place('ice', 'inSnow', [0.84, 0.92, 1.02], [0.16, 0.2, 0.24], [0.74, 0.82, 0.9], 0.78),
-  icenight: place('icenight', 'inSnow', [0.42, 0.56, 0.86], [0.14, 0.24, 0.42], [0.04, 0.14, 0.34], 0.66),
+  icenight: place('icenight', 'inSnow', [0.5, 0.64, 0.92], [0.14, 0.24, 0.42], [0.04, 0.14, 0.34], 0.66),
   black: place('black', 'inBlack', [0.62, 0.58, 0.86], [0.26, 0.22, 0.42], [0.36, 0.3, 0.56], 0.7),
   ridge: place('ridge', 'film', [0.74, 0.58, 0.8], [0.48, 0.24, 0.4], [0.34, 0.16, 0.42], 0.84),
   valley: place('valley', 'film', [0.98, 0.82, 0.7], [0.5, 0.36, 0.16], [0.74, 0.54, 0.4], 0.98),
@@ -54,5 +54,11 @@ export const PLACES = {
   gulchfire: place('gulchfire', 'inFire', [0.86, 0.6, 0.46], [0.8, 0.42, 0.14], [0.05, 0.07, 0.16], 0.9, -1),
   icefire: place('icefire', 'inSnow', [0.84, 0.6, 0.5], [0.76, 0.42, 0.16], [0.04, 0.1, 0.26], 0.85, -1),
   campfire: place('campfire', 'inFire', [0.88, 0.6, 0.44], [0.85, 0.44, 0.14], [0.1, 0.07, 0.12], 0.92, -1),
+  /** the grass he lay down in, before and after the sun came up; the river in the storm; a lone tree, years later; and the bottom of Drevik's river */
+  grass: place('grass', 'filmNight', [0.54, 0.64, 0.92], [0.2, 0.28, 0.44], [0.05, 0.14, 0.34], 0.72),
+  storm: place('storm', 'filmNight', [0.52, 0.62, 0.8], [0.3, 0.4, 0.55], [0.05, 0.1, 0.2], 0.7),
+  tree: place('tree', 'inFire', [0.84, 0.6, 0.48], [0.8, 0.44, 0.16], [0.03, 0.09, 0.2], 0.9),
+  deep: place('deep', 'inWood', [0.34, 0.62, 0.46], [0.3, 0.6, 0.4], [0.03, 0.2, 0.12], 0.6),
+  blackfire: place('blackfire', 'inFire', [0.86, 0.58, 0.46], [0.8, 0.42, 0.16], [0.03, 0.05, 0.12], 0.88),
 } satisfies Record<string, Place>;
 export type PlaceId = keyof typeof PLACES;

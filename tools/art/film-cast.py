@@ -87,13 +87,91 @@ def quieter_mouth(im, src, at, ref):
     box = im[..., :3].copy(); r = cv2.seamlessClone(patch, box, m, (x, y), cv2.NORMAL_CLONE)
     im[..., :3] = r; return im
 
+# two of the eleven Maherys were drawn without a stitch on: they get the elk's loincloth. polygon on the elk's sheet, and where its navel goes
+CLOTH = {'front': [(222,700),(231,696),(300,728),(400,735),(440,728),(512,695),(514,752),(480,740),(465,770),(452,840),(447,850),(437,960),(435,968),(415,960),(388,1005),(372,1036),(355,1008),(332,975),(302,972),(300,880),(285,862),(278,800),(270,760),(250,748),(218,745)],
+ 'left': [(208,692),(213,688),(300,718),(370,735),(410,733),(472,705),(474,725),(462,760),(460,835),(455,830),(449,860),(447,965),(430,960),(418,985),(385,1020),(355,982),(340,985),(332,960),(328,890),(318,885),(312,830),(305,780),(290,755),(250,745),(208,740)]}
+WORN = {('mahery/bear','f'): (328, 590, 1.1), ('mahery/bear','q'): (378, 590, 1.1), ('mahery/bear','b'): (323, 600, 1.06), ('mahery/moose','f'): (358, 672, 1.1), ('mahery/moose','q'): (407, 672, 1.08), ('mahery/moose','b'): (309, 680, 1.12)}
+def dress(im, src, view):
+    if (src, view) not in WORN: return im
+    x, y, k = WORN[src, view]; side = 'left' if view == 'q' else 'front'; e = cv2.imread(f'{ART}mahery/elk/{side}.png', cv2.IMREAD_UNCHANGED); H, W = im.shape[:2]
+    m = np.zeros(e.shape[:2], np.uint8); cv2.fillPoly(m, [np.array(CLOTH[side], np.int32)], 255, cv2.LINE_AA); nx, ny = (399, 668) if side == 'left' else (372, 676)
+    M = np.array([[k, 0, x - nx * k], [0, k, y - ny * k]], np.float32); c = cv2.warpAffine(e[..., :3], M, (W, H), flags=cv2.INTER_AREA).astype(np.float32); m = cv2.warpAffine(m, M, (W, H)).astype(np.float32) / 255
+    skin = 0
+    if view == 'q': # his hand hangs in front of the cloth
+        hand = capsule((H, W), [(x - 185, y + 60), (x - 170, y + 190), (x - 168, y + 260)], (52, 58, 46)) > 0; skin = cv2.GaussianBlur(hand.astype(np.float32), (0, 0), 1)
+    m = m * (1 - skin); shade = cv2.GaussianBlur(np.roll(m, 9, 0), (0, 0), 7) * (1 - m) * .4; o = im[..., :3].astype(np.float32) * (1 - shade[..., None])
+    im[..., :3] = (o * (1 - m[..., None]) + c * m[..., None]).clip(0, 255); im[..., 3] = np.maximum(im[..., 3], (m * 255).astype(np.uint8)); return im
+
+# what is left of a cloth or a thigh on a hand once the arm is cut away. u runs from the shoulder (0) to the last joint (1), v across it, in lengths of the arm
+_wf0 = [[(.9,-.13),(1.4,-.13),(1.4,.0),(1.02,-.0),(1.006,-.036),(.985,-.018),(.93,-.022),(.905,-.036)]]
+_wf1 = [[(.88,.02),(.97,.03),(1.006,.05),(1.012,.02),(1.0,-.0),(1.05,-.1),(1.4,-.1),(1.4,.14),(.87,.14)]]
+_wq0 = [[(.9,-.24),(.935,-.1),(.985,-.05),(1.0,.0),(1.0,.05),(1.4,.05),(1.4,-.24)]]
+_wq1 = [[(.86,-.24),(.88,-.083),(1.4,-.083),(1.4,-.24)]]
+_hq0 = [[(.76,-.12),(.78,.0),(.92,.022),(1.0,-.04),(1.02,-.12)], [(1.025,-.2),(1.025,-.03),(1.0,.03),(1.02,.06),(1.4,.1),(1.4,-.2)]]
+_nq0 = [[(.76,-.12),(.78,.0),(.93,.03),(.985,.0),(1.03,-.02),(1.4,.1),(1.4,-.2)]]
+SCRAPS = {**{f'{n}': {'f0': _wf0, 'f1': _wf1, 'q0': _wq0, 'q1': _wq1} for n in ('mahery/wolf', 'enemies/vulture', 'enemies/raven')}, 'enemies/crocodile': {'f0': _wf0, 'f1': _wf1},
+ 'mahery/falcon': {'f0': _wf0, 'f1': _wf1, 'q0': _wq0, 'q1': [[(.76,-.24),(.76,-.075),(1.4,-.075),(1.4,-.24)]]},
+ 'mahery/eagle': {'f0': [[(.96,-.14),(.96,-.055),(1.01,-.06),(1.4,.02),(1.4,-.14)]], 'f1': [[(1.0,.055),(1.0,.12),(1.4,.12),(1.4,-.0),(1.02,.03)]], 'q0': [[(1.015,-.2),(1.015,.0),(.98,.05),(.93,.1),(.9,.2),(1.4,.2),(1.4,-.2)]], 'q1': [[(.9,.095),(1.0,.06),(1.4,.06),(1.4,.24),(.9,.24)]]},
+ 'mahery/default': {'f0': [[(.7,.078),(1.4,.078),(1.4,.2),(.7,.2)]], 'f1': [[(.7,-.2),(.7,-.095),(1.4,-.095),(1.4,-.2)]], 'q0': [[(.75,-.2),(.75,-.09),(.9,-.066),(1.4,-.04),(1.4,-.2)]]},
+ 'enemies/snake': {'q0': [[(.72,-.2),(.72,-.06),(.8,-.04),(.92,-.036),(1.0,-.05),(1.03,-.01),(1.4,.02),(1.4,-.2)]]},
+ **{f'mahery/{n}': {'q0': _hq0} for n in ('bear',)}, **{f'mahery/{n}': {'q0': _nq0} for n in ('moose', 'boar', 'elk', 'platypus', 'mountainLion', 'bobcat', 'buffalo')}}
+def trim(arm_im, arm, polys):
+    s, e = np.array(arm[0], np.float32), np.array(arm[-1], np.float32); d = e - s; n = np.array([-d[1], d[0]]); cut = np.zeros(arm_im.shape[:2], np.uint8)
+    for p in polys: cv2.fillPoly(cut, [np.array([s + d * u + n * v for u, v in p], np.int32)], 255, cv2.LINE_AA)
+    arm_im[..., 3] = (arm_im[..., 3] * (1 - cut / 255.)).astype(np.uint8)
+    m, l, st, _ = cv2.connectedComponentsWithStats((arm_im[..., 3] > 30).astype(np.uint8)); arm_im[..., 3][l != (1 + np.argmax(st[1:, 4]))] = 0; return arm_im
+
+def lower_face(im):
+    """the same for his side face, seen from behind: everything under the nose"""
+    s = clean(cv2.imread(ART + 'mahery/moose/right.png', cv2.IMREAD_UNCHANGED)).astype(np.float32); s[..., :3] *= s[..., 3:] / 255
+    p = cv2.resize(s[249:315, 150:268], (118, 79), interpolation=cv2.INTER_CUBIC).clip(0, 255); y, x = np.mgrid[0:79, 0:118]
+    k = (np.clip(y / 7, 0, 1) * np.clip((78 - y) / 4, 0, 1) * np.clip((104 - x + (y - 40) * .1) / 14, 0, 1))[..., None]; d = im[156:235, 150:268].astype(np.float32); d[..., :3] *= d[..., 3:] / 255
+    o = d * (1 - k) + p * k; a = np.maximum(o[..., 3:], 1); o[..., :3] = o[..., :3] * 255 / a; im[156:235, 150:268] = o.clip(0, 255).astype(np.uint8); return im
+def POSE_NECK(src, view):
+    eyes, mouth, chin = FACES[src][view]; T = POSE[src][view == 'q']; m = np.mean([e[0] for e in eyes]) if view == 'f' else None
+    dx = (m - T['mid']) if m is not None else ((mouth[0] + mouth[2]) / 2 - T['mid'] if mouth and len(mouth) < 5 else 0); return T['neck'][0] + SHIFT.get((src, view), (dx, 0))[0]
+def young(im, view):
+    """the platypus's Mahery was drawn grey. He is the same age as all the others, and in the fights he is dark"""
+    b = im[..., :3].astype(np.float32); hi, lo = b.max(2), b.min(2); grey = np.clip(1 - ((hi - lo) / (hi + 1) - .16) / .14, 0, 1); y = np.mgrid[0:im.shape[0], 0:im.shape[1]][0]
+    grey = cv2.GaussianBlur(grey, (0, 0), 1.6); L = b @ np.array([.11, .59, .3], np.float32); hair = np.clip((262 - y) / 40, 0, 1)[..., None]
+    to = (L[..., None] * np.array([.36, .37, .4], np.float32)) * hair + (L[..., None] * np.array([.46, .58, .74], np.float32) * .92) * (1 - hair)
+    im[..., :3] = (b * (1 - grey[..., None]) + to * grey[..., None]).clip(0, 255); return im
+def beads(im, x, chin, face, over=True):
+    """his father's turquoise, on every one of the eleven"""
+    H, W = im.shape[:2]; K = 4; x0, y0, w, h = int(x - 100), int(chin - 10), 200, 130; big = cv2.resize(im[y0:y0 + h, x0:x0 + w, :3], None, fx=K, fy=K, interpolation=cv2.INTER_CUBIC); before = big.copy()
+    cx, rx, top, ry = (100 + face * 12) * K, (64 if not face else 56) * K, 26 * K, 48 * K; n = 15; r = 7.2 * K
+    pts = [(cx - np.cos(t) * rx, top + np.sin(t) * ry) for t in np.linspace(.12, np.pi - .12, n)]
+    for i, (a, b) in enumerate(pts): cv2.circle(big, (int(a), int(b + 5 * K)), int(r * 1.05), tuple(float(v) * .5 for v in big[min(h * K - 1, int(b)), min(w * K - 1, max(0, int(a)))]), -1, cv2.LINE_AA)
+    tx, ty = pts[n // 2]
+    cv2.fillPoly(big, [np.array([(tx - 7 * K, ty + 4 * K), (tx + 7 * K, ty + 4 * K), (tx + 5 * K, ty + 20 * K), (tx - 1 * K, ty + 33 * K), (tx - 5 * K, ty + 18 * K)], np.int32)], (176, 206, 222), cv2.LINE_AA)
+    cv2.polylines(big, [np.array([(tx - 7 * K, ty + 4 * K), (tx + 7 * K, ty + 4 * K), (tx + 5 * K, ty + 20 * K), (tx - 1 * K, ty + 33 * K), (tx - 5 * K, ty + 18 * K)], np.int32)], True, (24, 28, 36), 6, cv2.LINE_AA)
+    for a, b in pts:
+        cv2.circle(big, (int(a), int(b)), int(r), (24, 26, 20), -1, cv2.LINE_AA); cv2.circle(big, (int(a), int(b)), int(r - 6), (118, 112, 34), -1, cv2.LINE_AA); cv2.circle(big, (int(a - 2), int(b - 4)), int(r - 11), (166, 160, 58), -1, cv2.LINE_AA); cv2.circle(big, (int(a - 8), int(b - 9)), 5, (222, 226, 170), -1, cv2.LINE_AA)
+    # his braids hang over it
+    v = cv2.GaussianBlur(before, (0, 0), 5).max(2).astype(np.float32); hair = np.clip((74 - v) / 14, 0, 1); hair = cv2.GaussianBlur(cv2.morphologyEx(cv2.morphologyEx(hair, cv2.MORPH_OPEN, np.ones((25, 25))), cv2.MORPH_CLOSE, np.ones((21, 21))), (0, 0), 2)[..., None] * over
+    big = big * (1 - hair) + before * hair; im[y0:y0 + h, x0:x0 + w, :3] = cv2.resize(big.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA).clip(0, 255); return im
+
+HANDS = {}
+def hand(id):
+    """one arm held straight out: with the palm up (f), and reaching down to take something (q)"""
+    out = {}
+    for v, i in (('f', 0), ('q', 1)):
+        im, arm = HANDS[id][i]; s, e = np.array(arm[0], float), np.array(arm[-1], float); L = np.hypot(*(e - s)); a = np.degrees(np.arctan2(e[1] - s[1], e[0] - s[0]))
+        M = cv2.getRotationMatrix2D(tuple(s), a, 1); M[:, 2] += [120 - s[0], 200 - s[1]]; o = cv2.warpAffine(im, M, (int(L * 1.25) + 140, 400), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
+        ramp = np.clip((np.mgrid[0:400, 0:o.shape[1]][1] - 60) / 60, 0, 1); o[..., 3] = (o[..., 3] * ramp).astype(np.uint8); tip = [120 + L, 200]
+        out[v] = pack('hand-' + id, v, [o], dict(h=400, w=o.shape[1], face=1, neck=tip, waist=200, hip=9e3, eyes=[], mouth=None, chin=200 + L / 2, arms=[], legs=[], head=L))
+    return out
+
 def person(src, id, view, file, post=None):
-    im = cv2.imread(f'{ART}{src}/{file}.png', cv2.IMREAD_UNCHANGED); im = clean(im)
+    im = cv2.imread(f'{ART}{src}/{file}.png', cv2.IMREAD_UNCHANGED); im = dress(clean(im), src, view)
+    if src == 'mahery/platypus': im = young(im, view)
+    if src == 'mahery/bear' and view == 'b': im = lower_face(im)
     if src == 'mahery/bear' and view != 'b':
         im = quieter_mouth(im, 'mahery/moose/front.png', (322, 186), (362, 270)) if view == 'f' else quieter_mouth(im, 'mahery/moose/left.png', (356, 186), (390, 274))
     if post:
         im = post(im)
-        if view != 'b': im = paint(im, FACES[src][view][0], FACES[src][view][2])
+        if view != 'b': im = paint(im, FACES[src][view][0], FACES[src][view][2], id == 'yorrun')
+    if src.startswith('mahery/') and src != 'mahery/default' and view != 'b' and not post: im = beads(im, POSE_NECK(src, view), FACES[src][view][2], 0 if view == 'f' else POSE[src][1]['face'], src != 'mahery/platypus')
     H, W = im.shape[:2]; rig = {'h': H, 'w': W}
     if view == 'b':
         crown = int(np.argmax(im[..., 3].max(1) > 60)); face = POSE[src][1]['face']
@@ -130,6 +208,8 @@ def person(src, id, view, file, post=None):
             gone = soft * np.clip((y - (sy + 30)) / 50, 0, 1); behind = ((gone > .02) & seen & (trunk > .02)).astype(np.uint8)
             if behind.any(): body[..., :3] = np.where(behind[..., None] > 0, cv2.inpaint(body[..., :3], (cv2.dilate(behind, np.ones((25, 25))) & (cv2.dilate((own != 1).astype(np.uint8), np.ones((3, 3))))).astype(np.uint8), 4, cv2.INPAINT_TELEA), body[..., :3])
             edge = np.clip(trunk / .06, 0, 1); body[..., 3] = (body[..., 3] * (1 - gone * (1 - edge * (behind > 0)))).astype(np.uint8)
+            if f'{view}{i}' in SCRAPS.get(src, {}): arm_im = trim(arm_im, arm, SCRAPS[src][f'{view}{i}'])
+            if view == 'f': HANDS.setdefault(id, []).append((arm_im.copy(), arm))
             parts.append(arm_im)
         m, l, st, _ = cv2.connectedComponentsWithStats((body[..., 3] > 30).astype(np.uint8)); body[..., 3][np.isin(l, [i for i in range(1, m) if st[i, 4] < 6000])] = 0
         parts[0] = body
@@ -165,7 +245,6 @@ EXTRAS = {
  'rill': ('c4d', 0, (395, 0, 1085, 512), [(520,30),(720,20),(750,190),(860,230),(985,400),(1040,505),(450,505),(480,330),(540,280)], E((568,168,20,12),(650,166,20,12)), (588,268,690,272), 350, (650,330), 330, -1),
  'rillsad': ('c4j', 0, (555, 0, 1110, 512), [(650,60),(800,50),(830,180),(960,240),(1050,440),(1090,505),(580,505),(600,330),(690,250)], E((702,163,17,9),(767,163,17,9)), (706,236,770,240), 285, (770,270), 260, -1),
  'sonman': ('k05', 0, (290, 0, 1010, 512), [(480,20),(740,20),(820,260),(960,360),(990,420),(330,430),(420,340),(530,260)], E((562,130,22,12),(660,130,22,12)), (582,240,668,240), 300, (620,330), 300, 0),
- 'sonboy': ('p07', 0, (725, 90, 1110, 512), [(850,130),(930,120),(960,240),(1000,300),(1040,440),(1010,480),(760,480),(780,330),(840,260)], E((852,206,15,14),(916,206,15,14)), (858,256,900,256), 280, (900,290), 180, -1),
 }
 def extra(id):
     clip, t, (x0, y0, x1, y1), poly, eyes, mouth, chin, neck, head, look = EXTRAS[id]
@@ -201,12 +280,16 @@ def chief(im):
     import importlib.util
     src = open(ROOT + '/tools/art/old-chief.py').read(); src = src[src.index('def age'):src.index("for d,s,q in")]; ns = {'cv2': cv2, 'np': np}; exec(src, ns)
     return ns['age'](im, 2.3)
-def paint(im, eyes, chin):
+def warrior(im):
+    """one of Yorrun's men: the same wolf hood, brown instead of grey, and ash across the eyes instead of red"""
+    b = im[..., :3].astype(np.float32); hi, lo = b.max(2), b.min(2); grey = np.clip(1 - ((hi - lo) / (hi + 1) - .22) / .16, 0, 1); grey = cv2.GaussianBlur(grey, (0, 0), 1.6)[..., None]; L = (b @ np.array([.11, .59, .3], np.float32))[..., None]
+    im[..., :3] = (b * (1 - grey) + L * np.array([.42, .6, .84], np.float32) * .86 * grey).clip(0, 255); return im
+def paint(im, eyes, chin, red=True):
     b = im[..., :3].astype(np.float32); y, x = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); ey = np.mean([e[1] for e in eyes]); l, r = min(e[0] for e in eyes), max(e[0] for e in eyes)
     warm = np.clip((b[..., 2] - b[..., 0] - 26) / 26, 0, 1); rag = np.random.default_rng(2).random(im.shape[1]).astype(np.float32); rag = cv2.GaussianBlur(rag[None], (0, 0), 3)[0]; rag = (rag - rag.mean()) / rag.std()
     low = ey + 15 + rag[x.astype(int)] * 5; band = np.clip((y - ey + 25) / 4, 0, 1) * np.clip((low - y) / 4, 0, 1) * np.clip((x - l + 34) / 8, 0, 1) * np.clip((r + 34 - x) / 8, 0, 1)
     for e in eyes: band *= np.clip((((x - e[0]) / (e[2] + 1)) ** 2 + ((y - e[1]) / (e[3] + 1)) ** 2 - .8) / .5, 0, 1)
-    m = (band * warm * .85)[..., None]; L = (b @ np.array([.11, .59, .3], np.float32))[..., None]; red = L * np.array([.30, .24, 1.12], np.float32)
+    m = (band * warm * .85)[..., None]; L = (b @ np.array([.11, .59, .3], np.float32))[..., None]; red = L * (np.array([.30, .24, 1.12], np.float32) if red else np.array([.3, .3, .32], np.float32))
     b = b * (1 - m) + red * m
     # and the lines of his age: from the nose to the mouth, and under the eyes
     ink = np.zeros(im.shape[:2], np.uint8); q = (chin - ey) / 100
@@ -227,6 +310,34 @@ def pack(id, view, parts, rig):
     cv2.imwrite(f'{OUT}{id}-{view}.webp', sheet, [cv2.IMWRITE_WEBP_QUALITY, 88])
     rig.setdefault('head', 228); rig.update(parts=boxes, sheet=[x, H]); return json.loads(json.dumps(rig, default=float))
 
+def props():
+    """the few things that pass from hand to hand"""
+    out = {}; K = 3
+    def done(id, im):
+        im = cv2.resize(im, None, fx=1 / K, fy=1 / K, interpolation=cv2.INTER_AREA); c = engrave(im[..., :3].copy(), .16); H, W = im.shape[:2]
+        rig = dict(h=H, w=W, face=0, neck=[W / 2, H / 2], waist=H / 2, hip=9e3, eyes=[], mouth=None, chin=H, arms=[], legs=[], head=H); out[id] = {'f': pack(id, 'f', [np.dstack([c, im[..., 3]])], rig)}
+    def blob(im, pts, col, ink=(14, 18, 26), t=5):
+        p = np.array(pts, np.float32) * K; q = np.array([p[(i + j) % len(p)] * (1 - k) ** 2 / 2 + p[(i + 1 + j) % len(p)] * (.5 + k - k * k) + p[(i + 2 + j) % len(p)] * k * k / 2 for i in range(len(p)) for j in (0,) for k in np.linspace(0, .9, 9)], np.int32)
+        m = np.zeros(im.shape[:2], np.uint8); cv2.fillPoly(m, [q], 255, cv2.LINE_AA); y = np.mgrid[0:im.shape[0], 0:im.shape[1]][0]; lo, hi = q[:, 1].min(), q[:, 1].max(); f = 1.18 - .5 * ((y - lo) / max(1, hi - lo)).clip(0, 1)
+        c = (np.array(col, np.float32)[None, None] * f[..., None]); a = m[..., None] / 255.; im[..., :3] = (im[..., :3] * (1 - a) + c * a).clip(0, 255); im[..., 3] = np.maximum(im[..., 3], m); cv2.polylines(im, [q], True, (*ink, 255), t, cv2.LINE_AA)
+    rng = np.random.default_rng(3)
+    # dried meat, in a fold of hide
+    im = np.zeros((190 * K, 270 * K, 4), np.uint8)
+    blob(im, [(6,84),(70,66),(150,52),(262,70),(232,112),(248,164),(196,136),(140,180),(92,138),(30,170),(38,118)], (56, 86, 124))
+    for f in (((60,120),(30,166)), ((196,120),(244,160)), ((150,130),(140,176)), ((200,84),(256,72))): cv2.line(im, tuple(int(v * K) for v in f[0]), tuple(int(v * K) for v in f[1]), (30, 46, 70, 255), 4, cv2.LINE_AA)
+    for i, (x, y, l, r) in enumerate(((52, 76, 150, -9), (70, 58, 140, 7), (44, 96, 170, -3), (84, 74, 128, -14), (62, 112, 150, 2))):
+        c, s = np.cos(np.radians(r)), np.sin(np.radians(r)); wide = 13 + (i % 3) * 3; top = [(t * l, rng.normal(0, 4)) for t in np.linspace(0, 1, 9)]; low = [(t * l, wide + rng.normal(0, 3.4)) for t in np.linspace(1, 0, 9)]
+        blob(im, [(x + a * c - b * s, y + a * s + b * c) for a, b in top + low], (28 + i * 4, 36 + i * 5, 70 + i * 9))
+        for g in range(3):
+            a = [(x + t * l * c - (4 + g * 4) * s, y + t * l * s + (4 + g * 4) * c + rng.normal(0, 1.2)) for t in np.linspace(.06, .94, 14)]; cv2.polylines(im, [(np.array(a) * K).astype(np.int32)], False, (18, 20, 40, 255) if g % 2 else (70, 84, 140, 255), 2, cv2.LINE_AA)
+    done('food', im)
+    # a purse of hide, tied at the neck
+    im = np.zeros((200 * K, 170 * K, 4), np.uint8)
+    blob(im, [(48,20),(66,34),(84,16),(104,34),(124,22),(112,58),(60,58)], (58, 92, 140)); blob(im, [(62,54),(110,54),(150,110),(142,170),(86,186),(28,170),(20,108)], (48, 80, 126))
+    for x in (60, 78, 96, 112): cv2.line(im, (x * K, 62 * K), ((int(86 + (x - 86) * 1.7)) * K, 104 * K), (24, 38, 62, 255), 4, cv2.LINE_AA)
+    blob(im, [(56,50),(114,50),(116,62),(54,62)], (90, 130, 170)); done('purse', im)
+    return out
+
 def main():
     os.makedirs(OUT, exist_ok=True); data = json.load(open(DATA)) if os.path.exists(DATA) else {}
     jobs = [(f'mahery/{a}', f'mahery-{a}') for a in BEASTS] + [('mahery/default', 'man')] + [(f'enemies/{k}', v) for k, v in LEADERS.items()]
@@ -234,10 +345,14 @@ def main():
         if only and id not in only: continue
         data[id] = {v: person(src, id, v, f) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}; print(id)
     if not only or 'yorrun' in only: data['yorrun'] = {v: person('mahery/wolf', 'yorrun', v, f, chief) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}
+    if not only or 'warrior' in only: data['warrior'] = {v: person('mahery/wolf', 'warrior', v, f, warrior) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}
+    for id in HANDS: data['hand-' + id] = hand(id)
     for id in EXTRAS:
         if not only or id in only: data[id] = {'f': extra(id)}
     for id in ANIMALS:
         if only and id not in only: continue
         data[id] = {v: animal(id, v, f) for v, f in (('f', 'front'), ('q', 'left'))}; print(id)
+    if not only or 'props' in only: data.update(props())
+    data.pop('sonboy', None)
     json.dump(data, open(DATA, 'w'), separators=(',', ':'))
 if __name__ == '__main__': main()

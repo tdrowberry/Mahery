@@ -9,6 +9,7 @@ import type { AnimalId } from './types';
 // ch4.after is the odd one out: it is what stops his hand.
 
 export type RoadSlot = 'in' | 'won' | 'boss' | 'after';
+
 export type RoadChapter = 'ch2' | 'ch3' | 'ch4' | 'ch5' | 'final';
 type Lines = Record<RoadChapter, Record<RoadSlot, string[]>>;
 
@@ -115,4 +116,19 @@ export const ROAD_VOICES: Record<AnimalId, Lines> = {
     ch5: { in: ["Ha! Slow, slow, slow. They call that flying? They call that FLYING?"], won: ["Fast angry is good angry! This is slow angry. I don't like slow angry. It's got roots."], boss: ["He sat and he watched! He just sat there! All those wings and he SAT there! Let me at him, let me at him!"], after: ["Oh. Oh. He knew you'd be next. He was quick, your father. He was quicker than all of them."] },
     final: { in: ["This is it, that's the fire, that's the path, that's the... you've stopped. Take a minute. I can do a minute."], won: ["That was over before it started. I don't like that. I like the bit in the middle."], boss: ["He hasn't blinked. I've been counting. Nobody's that sure. Nobody should be that sure."], after: ["No hurry. ...I mean it. For once. There's no hurry at all."] },
   },
+};
+
+/** ch4: the first thing it says again, after it had stopped saying anything */
+export const BACK_VOICES: Record<AnimalId, string> = {
+  bear: "...There you are. I was sitting right next to you. You just couldn't hear me for all that noise.",
+  moose: 'I am still here. I did not walk off. I only stopped pushing.',
+  boar: "Don't you EVER do that again. ...Is there any of that food left?",
+  wolf: 'I called you the whole time. You did not come. Now you have. That is all I need to know about it.',
+  elk: 'That was a good thing to do with a hand. I had begun to wonder if I should have to find another one.',
+  platypus: "Ah. Hello again. I had several remarks saved up. I find I don't want to make any of them.",
+  mountainLion: 'It was quiet in there. I have always said that I like quiet. I did not like that.',
+  bobcat: "I wasn't sulking. I was. I was scared, all right? Move over. I'm cold.",
+  buffalo: 'You put it down. Good. It was too heavy for one.',
+  eagle: 'There. Now you can see again. So can I, as it happens. I would rather not discuss it.',
+  falcon: 'You were gone! I shouted and shouted and you were gone, and now you are back. Do not be gone again!',
 };

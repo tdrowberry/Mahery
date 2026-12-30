@@ -16,18 +16,25 @@ P={
  'wood':full(crop('c2e',.08,.92,.05,.9)),
  'sunwood':full(crop('n-web',.1,.9,.0,.8)),
  'river':full(crop('c3a',.05,.95,.0,.85)),
- 'ice':full(crop('n-snow',.0,1,.0,1)),
- 'icenight':full(crop('c4n',.5,1,.0,.37)),
+ 'ice':full(crop('n-ice',.0,1,.0,.78)),
+ 'icenight':full(crop('n-snownight',.0,1,.0,.78)),
  'black':full(crop('c5a',.08,.92,.05,.9)),
- 'ridge':full(crop('c5h',.6,1,.02,.60)),
+ 'ridge':full(crop('n-ridge',.0,1,.0,.8)),
  'valley':full(crop('c5q',.0,1,.0,.9)),
  'camp':full(crop('f01',.05,.95,.0,.88)),
  'gulchfire':full(crop('c2a',.0,1,.0,.94)),
- 'icefire':full(crop('c4f',.0,.52,.0,1)),
- 'campfire':full(crop('f07',.42,1,.0,.92)),
+ 'icefire':full(crop('n-snownight',.0,1,.0,.78)),
+
+ 'grass':full(crop('p13',.60,1,.0,.62)),
+ 'storm':full(crop('p04',.0,.29,.0,.6)),
+ 'tree':full(crop('n-tree',.0,1,.0,.95)),
+ 'deep':full(crop('c3h',.0,1,.0,.62)),
+ 'blackfire':full(crop('c5f',.1,.9,.1,1)),
+ 'campfire':full(crop('n-fire',.0,1,.0,.96)),
 }
 if __name__=='__main__':
-    out=sys.argv[1]
+    out=sys.argv[1]; only=sys.argv[2:]
     for n,a in P.items():
+        if only and n not in only: continue
         a=cv2.GaussianBlur(a,(0,0),5.5);cv2.imwrite(f'{out}/at-{n}.webp',a,[cv2.IMWRITE_WEBP_QUALITY,86])
     k=list(P);cv2.imwrite('/tmp/mahery-places.jpg',np.vstack([np.hstack([cv2.putText(cv2.resize(cv2.imread(f'{out}/at-{n}.webp'),(576,256)),n,(8,24),0,.8,(0,255,255),2) for n in k[i:i+3]]) for i in range(0,len(k)//3*3,3)]))

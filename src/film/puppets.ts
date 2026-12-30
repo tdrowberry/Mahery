@@ -57,6 +57,7 @@ export interface Actor extends Pose {
   /** a shape against the light */ dark?: number;
   /** out of focus, 0 to 1 */ soft?: number;
   shadow?: number; alpha?: number;
+  /** painted over in this colour, this strongly, as the lesser ones of a tribe are in the fights */ tint?: [number, number, number, number];
 }
 
 const RAD = Math.PI / 180, CELL = 26;
@@ -159,7 +160,7 @@ precision highp float;
 in vec2 vSrc; in vec2 vAt; out vec4 o; uniform sampler2D uTex;
 uniform vec4 uBox; uniform vec2 uOff, uSheet, uFig, uStage;
 uniform vec4 uEye[2]; uniform int uEyes; uniform vec4 uMouth; uniform int uMouthKind; uniform float uChin;
-uniform float uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn;
+uniform float uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn; uniform vec4 uTint;
 vec4 at(vec2 s){ vec2 q=s-uOff; if(q.x<.5||q.y<.5||q.x>uBox.z-.5||q.y>uBox.w-.5) return vec4(0.); vec2 uv=(uBox.xy+q)/uSheet;
   if(uSoft<.01) return texture(uTex,uv); vec4 c=vec4(0.); float r=uSoft*9.; for(int i=0;i<8;i++){ float a=float(i)*.785; c+=texture(uTex,uv+vec2(cos(a),sin(a))*r/uSheet,uSoft*2.); } return c*.125; }
 float gau(vec2 d, vec2 r){ d/=r; return exp(-dot(d,d)); }
@@ -192,14 +193,16 @@ void main(){
   }
   vec4 t=at(s); if(gap>.5) t=vec4(inside,1.)*max(t.a,at(vSrc).a); float a=t.a; if(a<.004) discard;
   vec3 c=t.rgb/a; c=mix(c,c*.22,lid*step(.13,lid)); c*=1.-min(lid,.12);
-  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c*=uLight;
+  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c=mix(c,uTint.rgb*l*(1.15+l*.6),uTint.a*mix(1.,.42,smoothstep(.42,.82,l))); c*=uLight;
   float across=uDir*(vSrc.x/uFig.x-.5);
   if(abs(uSide)>.05) c*=mix(1.2,.62,smoothstep(-.42,.42,-(vSrc.x/uFig.x-.5)*uSide)); // light from one side
   c*=mix(1.04,.72,smoothstep(.4,1.05,vSrc.y/uFig.y));
-  vec2 r=vec2(uSide*7.,-9.+abs(uSide)*4.)*u; float edge=a-min(at(vSrc+r).a,min(at(vSrc+r*.5+vec2(4.,0.)*u).a,at(vSrc+r*.5-vec2(4.,0.)*u).a));
-  c+=uRim*smoothstep(.1,.95,edge)*(1.-.5*smoothstep(.5,1.,vSrc.y/uFig.y));
+  // the light that catches him: soft, and only on the side that it comes from
+  vec2 r=vec2(uSide*8.,-7.+abs(uSide)*5.)*u; float edge=0.; for(int i=1;i<5;i++) edge+=a-min(a,at(vSrc+r*float(i)*.55).a); edge*=.25;
+  float bright=.45+.55*smoothstep(.1,.5,dot(raw,vec3(.33)));
+  c+=uRim*bright*smoothstep(0.,1.,edge)*(1.-.6*smoothstep(.4,1.,vSrc.y/uFig.y))*.85;
   c=mix(c,uHaze,.05);
-  if(uGlowOn>.01){ float hot=smoothstep(.28,.6,raw.r-max(raw.g,raw.b)*1.15)*step(.5,uFace)*inEye.x; c+=uGlow*uGlowOn*(hot*2.4+smoothstep(.2,1.,edge)*.9); }
+  if(uGlowOn>.01){ float hot=smoothstep(.28,.6,raw.r-max(raw.g,raw.b)*1.15)*step(.5,uFace)*inEye.x; c+=uGlow*uGlowOn*(hot*2.4+smoothstep(.1,1.,edge)*.55); }
   c=mix(c,uHaze*.16,uDark);
   c=pow(max(c,0.),vec3(1.12)); if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vAt.y/uStage.y);
   o=vec4(c*a,a)*uAlpha;

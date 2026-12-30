@@ -6,7 +6,7 @@ import { clipOf, cutOf, posterUrl, Projector } from './footage';
 import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
 import { bend, blink, chatter, meshesOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, tallOf, type Actor, type Key, type Now } from './puppets';
 import { Fighter } from '../stage/fighter';
-import { CHIEFS_FIRE, SCENES } from '../stage/scenes';
+import { CHIEFS_FIRE, SCENES, type SceneLook } from '../stage/scenes';
 import type { ArtId } from '../data/types';
 import { FIGURE_FS, FILM_POST_FS, FOOTAGE_FS, HIM_FS } from './shaders';
 import type { Act, Cam, RGB, Shot } from './types';
@@ -25,7 +25,10 @@ const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
 const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.him ? [s.him.art] : []), ...(s.place ? [PLACES[s.place].pic] : []), ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
 const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) !== rigOf(a.who, 'f') ? a.view : 'f');
 /** the light of the fights, for whoever is drawn from their sheets */
-const FIGHT_LIGHT: Record<PlaceId, number> = { gulch: 1, cave: 2, wood: 2, sunwood: 2, river: 3, ice: 4, icenight: 5, black: 5, ridge: 6, valley: 1, camp: 6, gulchfire: 0, icefire: 0, campfire: 0 };
+/** the fight's light, dimmed to a colour */
+const lit = (n: number, k: RGB): SceneLook => { const L = SCENES[n], by = (c: readonly number[]) => c.map((v, i) => v * k[i]) as RGB; return { ...L, key: by(L.key), ambient: by(L.ambient), bounce: by(L.bounce), rim: by(L.rim), rimBack: by(L.rimBack) }; };
+const SNOWNIGHT = lit(4, [0.36, 0.46, 0.74]), DUSK = lit(6, [0.78, 0.7, 0.86]);
+const FIGHT_LIGHT: Record<PlaceId, SceneLook> = { gulch: SCENES[1], cave: SCENES[2], wood: SCENES[2], sunwood: SCENES[1], river: SCENES[3], ice: SCENES[4], icenight: SNOWNIGHT, black: SCENES[5], ridge: lit(6, [0.7, 0.55, 0.95]), valley: SCENES[1], camp: DUSK, gulchfire: CHIEFS_FIRE, icefire: CHIEFS_FIRE, campfire: CHIEFS_FIRE, grass: SNOWNIGHT, storm: SNOWNIGHT, tree: CHIEFS_FIRE, deep: lit(3, [0.3, 0.55, 0.4]), blackfire: CHIEFS_FIRE };
 
 export class Film extends Stage {
   private shot: Shot | null = null;
@@ -256,13 +259,15 @@ export class Film extends Stage {
     for (const [i, a] of (shot.cast ?? []).entries()) {
       const now = this.nowOf(a); if (now.alpha < 0.01) continue;
       if (a.moves) this.drawDouble(a, now, shot); else this.drawPuppet(a, now, shot, i);
+      // feet sink into snow, and into long grass
+      if (!a.face && (shot.lit === 'ice' || shot.lit === 'icenight')) { const [mx, my, mw, mh] = this.frameMap, r = now.h * mh * 0.2, c: RGB = shot.lit === 'ice' ? [0.86, 0.9, 0.95] : [0.2, 0.32, 0.62]; this.blob(mx + now.x * mw, my + (now.y + 0.012) * mh, r, r * 0.13, [...c, 0.95 * now.alpha]); this.blob(mx + now.x * mw - r * 0.3, my + (now.y + 0.004) * mh, r * 0.6, r * 0.1, [...c, 0.8 * now.alpha]); }
     }
   }
   private drawDouble(a: Actor, now: Now, shot: Shot) {
     const f = this.doubles.get(a.who); if (!f?.body) return;
     const [mx, my, mw, mh] = this.frameMap, look = this.look, n = FIGHT_LIGHT[shot.lit ?? shot.place ?? 'gulch'];
-    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = 1 - (a.dark ?? 0) * 0.9;
-    this.look = n ? SCENES[n] : CHIEFS_FIRE; this.drawFighter(f); this.look = look;
+    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = 1 - (a.dark ?? 0) * 0.9; f.tint = a.tint ?? [1, 1, 1, 0];
+    this.look = n; this.drawFighter(f); this.look = look;
     this.toScene(); this.over();
   }
   private drawPuppet(a: Actor, now: Now, shot: Shot, order: number) {
@@ -278,10 +283,10 @@ export class Film extends Stage {
     const light = a.light ?? P.light, rim = a.rim ?? P.rim, talk = !still && !!this.voice && this.voice === (a.as ?? a.who);
     gl.uniform4f(u.uPlace, X, Y, size * flip, size); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform2f(u.uSheet, rig.sheet[0], rig.sheet[1]); gl.uniform2f(u.uFig, rig.w, rig.h);
     gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); gl.uniform1f(u.uSide, (a.side ?? P.side) * flip); gl.uniform1f(u.uLow, this.low);
-    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha);
+    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? [1, 1, 1, 0]));
     const eyes = new Float32Array(8); rig.eyes.slice(0, 2).forEach((e, i) => eyes.set(e, i * 4)); gl.uniform4fv(u.uEye, eyes); gl.uniform1i(u.uEyes, Math.min(2, rig.eyes.length));
     const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] === 'h' ? 2 : 1); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
-    gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.head); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow); gl.uniform1f(u.uSmile, now.smile);
+    gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow); gl.uniform1f(u.uSmile, now.smile);
     gl.uniform1f(u.uLids, Math.max(now.lids, still ? 0 : blink(t, seed))); gl.uniform1f(u.uJaw, Math.max(now.jaw, talk ? chatter(t + seed) * 0.8 : 0)); gl.uniform2f(u.uGaze, now.gaze[0] * flip, now.gaze[1]);
     const parts = meshesOf(rig), first = rig.face ? [2, 0, 1] : [0, 1, 2];
     gl.bindVertexArray(S.vao);
@@ -300,7 +305,7 @@ export class Film extends Stage {
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;
     this.tex(pic.tex, u.uTex);
     gl.uniform2f(u.uSize, pic.w, pic.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
-    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uLow, this.low);
+    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uInk, this.shot?.memory || /^p\d/.test(this.shot?.clip ?? '') ? 0 : 1 - blur); gl.uniform1f(u.uLow, this.low);
     gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
     if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
     this.rect();

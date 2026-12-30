@@ -1,8 +1,9 @@
 import { FIRE_VOICES } from '../../data/fireVoices';
 import type { RoadChapter, RoadSlot } from '../../data/roadVoices';
-import { ROAD_VOICES } from '../../data/roadVoices';
-import { cue, film, hush, say, tell, type Beat, type Kit } from '../kit';
-import type { Direction, Him, Shot } from '../types';
+import { BACK_VOICES, ROAD_VOICES } from '../../data/roadVoices';
+import { WHY_VOICES } from '../../data/whyVoices';
+import { at, cue, double, face, film, hand, hush, on, say, stand, tell, thing, TINT, type Beat, type Frame, type Kit } from '../kit';
+import type { Direction, Shot } from '../types';
 
 // The road back: five chapters, five leaders of the Broken Pack between Mahery and the man he means
 // to kill. Every chapter opens with one big scene that moves that forward. Between fights there are
@@ -11,218 +12,226 @@ import type { Direction, Him, Shot } from '../types';
 //   afterStage1   a moment, two or three lines
 //   beforeBoss    who this is, and what they say to him
 //   afterBoss     what he does about them
+//
+// What the bond is decides what happens. The animal lends, and goes without what it lends; it can say
+// enough. A forbidden hunger never does. So: one, he uses the animal like a tool; two, he learns that it
+// could leave any morning; three, they go back in together; four, he takes what it will not give, and it
+// goes silent; five, it tells him why it chose him. Where people stand is always the same: Mahery on
+// the left of the picture, and whoever is against him on the right.
 
-/** what the animal says in this slot: the first line on its own shot, the rest on the same picture */
-function lines(k: Kit, ch: RoadChapter | 'ch1', slot: RoadSlot, d: Direction = {}): Beat[] {
+/** what the animal says in this slot, each line on its own picture if there are enough of them */
+function lines(k: Kit, ch: RoadChapter | 'ch1', slot: RoadSlot, d: Direction = {}, ...more: Shot[]): Beat[] {
   const v = k.a.voice, words = ch === 'ch1' ? { in: v.beforeStage1, won: v.afterStage1, boss: v.beforeBoss, after: v.afterBoss }[slot] : ROAD_VOICES[k.a.id][ch][slot];
-  return words.map((t, i) => k.mind(t, i ? {} : d));
+  return words.map((t, i) => k.mind(t, i ? { shot: more[i - 1] } : d));
 }
-const who = (name: string, text: string, d: Direction = {}): Beat => say(name, text, { who: 'foe', ...d });
-type Frame = [number, number, number];
+/** whose mouth moves when a name speaks */
+const CAST: Record<string, string> = { 'Sessik the Coiled': 'sessik', 'Vethra the Weaver': 'vethra', 'Drevik the Drowned': 'drevik', 'Skarrow the Unburied': 'skarrow', 'Corvath the Unbound': 'corvath', Rill: 'rill', 'Broken Pack Skulker': 'sessik', 'Broken Pack Weaver': 'vethra', 'Broken Pack Snapper': 'drevik', 'Broken Pack Talon': 'corvath' };
+const who = (name: string, text: string, d: Direction = {}): Beat => say(name, text, { who: CAST[name], ...d });
 /** closer on a face than the shot was drawn, for when the same picture comes back */
 const NEAR: Frame = [0.5, 0.44, 0.8], NEARER: Frame = [0.5, 0.42, 0.64];
 const push = (from: Frame, end: Frame, ms = 5000): Partial<Shot> & { from: Frame; end: Frame } => ({ from, end, ms });
-/** the light a wide shot falls on him with: over the whole of him, and along his edges */
-const LIT = {
-  gulch: { light: [0.8, 0.62, 0.54], rim: [0.5, 0.3, 0.14] }, camp: { light: [0.62, 0.52, 0.6], rim: [0.34, 0.2, 0.12] }, wood: { light: [0.56, 0.7, 0.64], rim: [0.2, 0.3, 0.27] }, sun: { light: [0.42, 0.32, 0.22], rim: [0.95, 0.72, 0.32] },
-  river: { light: [0.5, 0.6, 0.57], rim: [0.18, 0.24, 0.23] }, snow: { light: [0.74, 0.8, 0.92], rim: [0.2, 0.24, 0.3] }, black: { light: [0.5, 0.45, 0.72], rim: [0.28, 0.22, 0.42] }, dawn: { light: [0.58, 0.42, 0.36], rim: [0.7, 0.42, 0.18] },
-} satisfies Record<string, Partial<Him>>;
-/** in on the other one, past the edge of whoever stands in front of him */
-const onRight = (y = 0.5, h = 0.66): { from: Frame; end: Frame; at: [number, number] } => ({ from: [0.76, y, h], end: [0.77, y - 0.02, h * 0.88], at: [0.77, y] });
 /** remembered, not seen */
 const PAST = { look: 'filmFire', memory: 0.5 } as const;
+/** a forbidden bond burns from the inside */
+const RED: [number, number, number] = [0.9, 0.12, 0.05];
 
 // ------------------------------------------------------------------ one: the gulch
 
-const SESSIK = 'Sessik the Coiled';
+const SESSIK = 'Sessik the Coiled', SKULKER = 'Broken Pack Skulker';
 export const ch1 = {
   beforeStage1: (k: Kit): Beat[] => [
-    hush(5200, { music: 'camp', bed: { wind: 0.7 }, card: { over: 'Chapter One', title: 'The Shed Skin' }, shot: film('c1a', { via: 'black', viaMs: 1300, end: [0.5, 0.56, 0.82], him: k.him('back', 0.505, 0.18, 1.02, LIT.gulch) }) }),
-    tell(`For seven years the ${k.low} and I lived wild, and I got strong. They say that time heals you. I was careful not to let it.`, { shot: k.heroAt('gulch') }),
-    tell('Then I went back to kill him. There is only one road into Yorrun’s valley.', { shot: film('c1c', { via: 'dissolve', end: [0.5, 0.54, 0.84] }) }),
-    tell('A bond leaves half of you human. The gods forbid the kinds that do not. Snake. Spider. Scorpion. Crocodile. Alligator. Vulture. Raven. There are more.', { music: 'none', bed: { wind: 0.5, drone: 0.7 }, acts: [cue('drum', 600, 0.7)], shot: film('c1d', { via: 'dissolve', viaMs: 1200, end: [0.5, 0.48, 0.84], ms: 11000 }) }),
-    tell('Whoever carries one is eaten up by hunger. They want what the animal wants, and nothing else, until the person is gone. More animal than human.', { shot: film('c1d', { from: [0.5, 0.48, 0.84], end: [0.5, 0.46, 0.72], ms: 10000 }) }),
-    tell('They have tribes of their own: snake, spider, crocodile, vulture and raven. Together they are the Broken Pack, and that road is theirs. Each tribe has a leader, and I had to get past all five.', { shot: film('c1c', { via: 'dissolve', from: [0.5, 0.54, 0.84], end: [0.5, 0.52, 0.7] }) }),
-    ...lines(k, 'ch1', 'in', { music: 'camp', shot: k.beastAt('gulch') }),
-    who('Broken Pack Skulker', 'I used to ask people their names. Now I only smell them. This is our road. Turn round.', { music: 'none', bed: { wind: 0.5, drone: 0.8 }, shot: film('c1e'), acts: [cue('sting', 100, 0.8)] }),
-    k.mah('A man up this road killed my father. I am going to him. Move.', { shot: k.heroAt('gulch', { flip: true }) }),
-    who('Broken Pack Skulker', 'Then you will die on it.', { hold: 3000, shot: film('c1e', push(NEAR, NEARER, 3000)), acts: [cue('riser', 500, 0.7)] }),
+    hush(5600, { music: 'camp', bed: { wind: 0.7 }, card: { over: 'Chapter One', title: 'The Shed Skin' }, shot: at('c1a', 'gulch', [k.beside(0.6, 0.4, { y: 0.93 }), k.meAt(0.47, 0.4, { view: 'b', y: 0.95 })], { via: 'black', viaMs: 1300, from: [0.5, 0.6, 0.8], end: [0.5, 0.52, 0.96], ms: 7000 }) }),
+    tell(`For seven years the ${k.low} and I lived wild, and I got strong. They say that time heals you. I was careful not to let it.`, { shot: on('gulch', [k.beside(0.24, 0.92, { y: 1.12, soft: 0.25 }), k.me(0.58, 'near', { look: 1, brow: -0.4 })], { end: [0.52, 0.46, 0.88] }) }),
+    tell('There is only one road into Yorrun’s valley. Five tribes hold it, and all five of them carry forbidden bonds. They call themselves the Broken Pack.', { shot: film('c1d', { via: 'dissolve', viaMs: 1000, end: [0.5, 0.48, 0.8], ms: 10000 }), acts: [cue('drum', 600, 0.7)] }),
+    ...lines(k, 'ch1', 'in', { shot: on('gulch', [k.me(0.3, 'near', { soft: 0.35, lids: 0.2 }), k.mate(0.68, 'near', { look: 1 })], { via: 'dissolve', end: [0.54, 0.48, 0.88] }) }, k.two('gulch')),
+    who(SKULKER, 'I used to ask people their names. Now I only smell them. This is our road. Turn round.', { music: 'none', bed: { wind: 0.5, drone: 0.8 }, shot: on('gulch', [face('sessik', 0.6, 'near', { tint: TINT.skulker, glow: RED, head: -6, keys: [{ head: 4, at: 900, ms: 900 }] })], { end: [0.55, 0.46, 0.86], hand: 0.8 }), acts: [cue('sting', 100, 0.8)] }),
+    k.mah('A man up this road killed my father. I am going to him. Move.', { shot: k.past('gulch', face('sessik', 0.68, 'mid', { tint: TINT.skulker }), { flip: false }) }),
+    who(SKULKER, 'Then you will die on it.', { hold: 3200, shot: at('c1a', 'gulch', [stand('sessik', 0.74, 0.66, { tint: TINT.skulker, near: [50, 40, 0], far: [35, 40, 0], jaw: 0.4 }), k.beside(0.15, 0.6), k.meDoes(0.36, 0.62, [['idle', 0, 1]])], { from: [0.5, 0.56, 0.92], end: [0.5, 0.6, 0.78], ms: 3400 }), acts: [cue('riser', 500, 0.7)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
-    ...lines(k, 'ch1', 'won', { music: 'camp', bed: { wind: 0.6 }, shot: k.beastAt('gulch', { via: 'black' }) }),
-    tell('For a moment, when he fell, there was a man looking out of those eyes. Then the snake shut them again.', { hold: 5400, shot: k.heroAt('gulch', { via: 'dissolve', viaMs: 700, ...push([0.5, 0.45, 0.9], NEAR, 6500) }), acts: [cue('breath', 900, 0.8)] }),
-    k.mah('Let him run. He can tell the others that I am coming.', { shot: k.heroAt('gulch', { via: 'glide', viaMs: 5000, from: NEAR, end: NEARER }) }),
+    tell('For a moment, when he fell, there was a man looking out of those eyes. Then the snake shut them again.', { music: 'camp', bed: { wind: 0.6 }, hold: 5600, shot: on('gulch', [face('sessik', 0.56, 'close', { tint: TINT.skulker, brow: 1, head: 6, gaze: [-0.3, -0.3], keys: [{ brow: -1, lids: 0.5, gaze: [0, 0], at: 3000, ms: 500 }] })], { via: 'black', end: [0.54, 0.46, 0.84] }), acts: [cue('breath', 900, 0.8)] }),
+    ...lines(k, 'ch1', 'won', { shot: k.two('gulch', { it: { head: 10, lids: 0.35 }, him: { head: -2 } }) }, k.two('gulch', { swap: true })),
+    tell(`The ${k.low} was breathing hard. I had taken a great deal, and I did not ask how much was left.`, { hold: 5400, shot: at('c1a', 'gulch', [k.beside(0.32, 0.66, { head: 12, lids: 0.6 }), k.meAt(0.62, 0.66, { look: 1, walk: 0, keys: [{ x: 0.78, walk: 1, at: 900, ms: 3800 }] })], { from: [0.5, 0.6, 0.84], end: [0.46, 0.6, 0.8], ms: 6000 }) }),
   ],
   beforeBoss: (k: Kit): Beat[] => [
-    tell('Sessik. The first of the five leaders.', { music: 'none', bed: { wind: 0.4, drone: 0.7 }, hold: 5000, shot: film('c1g', { via: 'black', viaMs: 1000, end: [0.55, 0.48, 0.8], him: k.him('back', 0.755, 0.3, 1.75, { light: [0.3, 0.34, 0.4], rim: [0.24, 0.27, 0.26] }) }) }),
-    who(SESSIK, 'I lead the snake tribe. I have robbed this road for eleven winters, and I have liked every one of them. Look at me, boy. More snake than man. Nobody goes back from that.', { shot: film('c1h') }),
-    ...lines(k, 'ch1', 'boss', { shot: k.beastAt('cave') }),
-    k.mah('I am going back.', { hold: 3000, shot: k.heroAt('cave', { ...push([0.5, 0.45, 0.9], NEARER, 3000) }), acts: [cue('drum', 300, 0.9), cue('riser', 500, 0.6)] }),
+    tell('Sessik was the first of the five leaders. He was waiting for us, because he had nothing better to do.', { music: 'none', bed: { wind: 0.4, drone: 0.7 }, hold: 5400, shot: on('cave', [double('enemy-snake', 0.62, 0.86, [['idle', 0, 1]], { y: 1.02, look: -1 }), k.me(0.07, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.6 })], { via: 'black', viaMs: 1000, end: [0.54, 0.48, 0.84] }) }),
+    who(SESSIK, 'Eleven winters on this road, and I have loved every one of them. That is a good coat of fur. Give me that, and your name, and I will only bite you once.', { shot: on('cave', [face('sessik', 0.58, 'near', { glow: RED, smile: 0.8, keys: [{ head: 8, at: 1500, ms: 1500 }] })], { end: [0.55, 0.45, 0.8], ms: 8000 }) }),
+    ...lines(k, 'ch1', 'boss', { shot: k.two('cave', { it: { look: 1, x: 0.26 }, him: { x: 0.62, look: 1 } }) }, on('cave', [k.mate(0.44, 'close', { look: 1 })])),
+    k.mah('My name is Mahery. You are in my way.', { hold: 3600, shot: k.facing('cave', 'sessik', { brow: -0.8 }, push([0.44, 0.46, 0.94], [0.4, 0.44, 0.72], 3600)), acts: [cue('drum', 300, 0.9), cue('riser', 500, 0.6)] }),
   ],
+  // He is not merciful yet. He lets Sessik live as a man sends a letter, and it is delivered: see Rill, and what Corvath says.
   afterBoss: (k: Kit): Beat[] => [
-    who(SESSIK, 'Well? What are you waiting for?', { hold: 4600, music: 'none', bed: { wind: 0.7 }, shot: film('c1j', { via: 'white', viaMs: 700, end: [0.54, 0.52, 0.86], him: k.him('back', 0.215, 0.0, 2.1, { light: [0.36, 0.4, 0.44], rim: [0.26, 0.3, 0.26] }) }), acts: [cue('fall', 250, 0.9)] }),
-    k.mah('You are not worth stopping for. I came to kill one man, and you are not him.', { shot: k.heroAt('cave') }),
-    who(SESSIK, 'Yorrun? Then you are Orren’s boy. I thought that you were dead.', { shot: film('c1h', { desat: 0.3, ...push([0.5, 0.45, 0.92], NEAR, 7000) }), acts: [cue('breath', 400, 0.9)] }),
-    who(SESSIK, 'People still tell that story. Your father let a man go once, and it killed him. You are just like him.', { shot: film('c1h', { desat: 0.3, via: 'glide', viaMs: 7000, ...push(NEAR, NEARER, 7000) }) }),
-    who(SESSIK, 'But they say Yorrun never spared anyone in his life. So tell me, boy. Why are you still breathing?'),
-    tell('Seven years, and I had never thought to ask.', { hold: 4200, shot: k.heroAt('cave', { ...push(NEAR, NEARER, 5000) }), acts: [cue('beat', 900, 0.6), cue('beat', 2200, 0.6)] }),
-    ...lines(k, 'ch1', 'after', { shot: k.beastAt('gulch'), music: 'camp' }),
+    who(SESSIK, 'Well? What are you waiting for?', { hold: 4600, music: 'none', bed: { wind: 0.7 }, shot: on('cave', [double('enemy-snake', 0.7, 0.72, [['death', 2, 1], ['death', 3, 500]], { y: 1.0 }), k.meAt(0.3, 1.0, { y: 1.12 })], { via: 'white', viaMs: 700, end: [0.52, 0.52, 0.9] }), acts: [cue('fall', 250, 0.9)] }),
+    k.mah('You are not worth the time. Run ahead of me. Tell all of them that Orren’s son is coming.', { hold: 5000, shot: on('cave', [k.me(0.4, 'near', { head: 8, gaze: [0.3, 0.6], brow: -0.7 })], { from: [0.45, 0.48, 1], end: [0.43, 0.46, 0.86] }) }),
+    who(SESSIK, 'Orren? He let a man go once, and it killed him. And Yorrun has never spared anybody.', { shot: on('cave', [face('sessik', 0.6, 'near', { head: -10, gaze: [-0.4, -0.7], brow: 0.8 })], { end: [0.56, 0.45, 0.84] }), acts: [cue('breath', 400, 0.9)] }),
+    who(SESSIK, 'So tell me, boy. Why are you still breathing?', { hold: 5000, shot: on('cave', [face('sessik', 0.6, 'near', { head: -10, gaze: [-0.4, -0.7], keys: [{ smile: 1, brow: 0, at: 1400, ms: 700 }] })], { via: 'glide', from: [0.56, 0.45, 0.84], end: [0.57, 0.44, 0.62], ms: 5000 }) }),
+    tell('Seven years, and I had never thought to ask.', { hold: 5000, shot: at('c1a', 'gulch', [k.beside(0.2, 0.6, {}), k.meAt(0.4, 0.62, { look: 1, keys: [{ x: 0.52, walk: 1, at: 0, ms: 1700 }] })], { via: 'dissolve', viaMs: 900, from: [0.44, 0.58, 0.86], end: [0.5, 0.54, 0.7], ms: 6000 }), acts: [cue('steps', 0, 0.6), cue('beat', 2100, 0.6), cue('beat', 3300, 0.6)] }),
+    ...lines(k, 'ch1', 'after', { shot: k.two('gulch', { it: { brow: 0 }, him: { head: 4, gaze: [-0.6, 0.2] } }), music: 'camp' }, k.two('gulch', { via: 'glide', from: [0.5, 0.5, 0.93], end: [0.54, 0.48, 0.8] })),
   ],
 };
 
 // ------------------------------------------------------------------ two: the wood
 
-const VETHRA = 'Vethra the Weaver';
+const VETHRA = 'Vethra the Weaver', WEAVER = 'Broken Pack Weaver';
 export const ch2 = {
   beforeStage1: (k: Kit): Beat[] => [
-    hush(5200, { music: 'camp', bed: { fire: 0.6, night: 0.6 }, card: { over: 'Chapter Two', title: 'What the Spider Keeps' }, shot: film('c2a', { look: 'filmNight', via: 'black', viaMs: 1600, end: [0.5, 0.58, 0.8], him: k.him('sit', 0.7, 0.08, 0.98, LIT.camp) }) }),
-    k.mah('I keep trying to remember my father’s voice. It is getting harder.', { music: 'none', shot: k.heroAt('gulchfire') }),
-    k.mind(FIRE_VOICES[k.a.id].voice, { shot: k.beastAt('gulchfire') }),
+    hush(5200, { music: 'camp', bed: { fire: 0.6, night: 0.6 }, card: { over: 'Chapter Two', title: 'What the Spider Keeps' }, shot: at('c2a', 'gulchfire', [k.kneels(0.32, 0.4, { y: 0.96 }), k.beside(0.66, 0.4, { look: -1, y: 0.95 })], { look: 'filmNight', via: 'black', viaMs: 1600, from: [0.5, 0.5, 1], end: [0.5, 0.62, 0.74], ms: 7000 }) }),
+    k.mah('I keep trying to remember my father’s voice. It is getting harder.', { music: 'none', shot: on('gulchfire', [k.me(0.42, 'near', { head: 10, gaze: [0, 0.8], lids: 0.4, brow: 0.7 })], { end: [0.44, 0.46, 0.86] }) }),
+    k.mind(FIRE_VOICES[k.a.id].voice, { shot: k.two('gulchfire', { him: { head: 6, lids: 0.3, gaze: [0, 0.6], keys: [{ head: 0, lids: 0, gaze: [0.6, 0], at: 2500, ms: 900 }] } }) }),
     tell('I do remember the last thing he said to me. He turned round, and he found me in the crowd, and he smiled.', { bed: { fire: 0.7, drone: 0.6 }, shot: film('c2c', { ...PAST, via: 'dissolve', viaMs: 1300 }) }),
     say('Orren', 'Do not hate him for this, Mahery. He is...', { who: 'father', hold: 4600, shot: film('p08', { ...PAST, ...push(NEAR, NEARER) }), acts: [cue('grief', 300, 0.8)] }),
-    tell('The fire cracked, and I lost the end of it. I have been trying to hear it ever since. I hated Yorrun anyway.', { hold: 4000, bed: { fire: 0.5, night: 0.5, heart: 0.7 }, shot: k.heroAt('gulchfire', { via: 'dissolve', viaMs: 700, ...push(NEAR, [0.5, 0.42, 0.56], 4200) }), acts: [cue('drum', 900, 0.8)] }),
-    tell('In the morning we came to a wood with a web in every tree.', { bed: { wood: 0.9 }, acts: [cue('silk', 700, 1)], shot: film('c2e', { via: 'dissolve', viaMs: 1500, end: [0.5, 0.56, 0.82], him: k.him('back', 0.475, 0.17, 1.3, LIT.wood) }) }),
-    ...lines(k, 'ch2', 'in', { shot: k.beastAt('wood') }),
-    who('Broken Pack Weaver', 'I felt you on the thread an hour ago. So you got past Sessik. It does not matter. Nobody has ever walked out of this wood.', { bed: { wood: 0.7, drone: 0.7 }, shot: film('c2f', { end: [0.5, 0.44, 0.78] }), acts: [cue('sting', 0, 0.6), cue('riser', 2900, 0.7)] }),
+    tell('The fire cracked, and I lost the end of it. I have been trying to hear it ever since. I hated Yorrun anyway.', { hold: 4400, bed: { fire: 0.5, night: 0.5, heart: 0.7 }, shot: on('gulchfire', [k.me(0.5, 'close', { view: 'f', lids: 0.9, keys: [{ lids: 0.1, brow: -1, at: 2200, ms: 700 }] })], { via: 'dissolve', viaMs: 700, end: [0.5, 0.46, 0.74], ms: 6000 }), acts: [cue('drum', 2300, 0.8)] }),
+    tell('In the morning we came to a wood with a web in every tree.', { bed: { wood: 0.9 }, acts: [cue('silk', 700, 1)], shot: at('c2e', 'wood', [k.beside(0.6, 0.46, { y: 0.94 }), k.meAt(0.44, 0.46, { view: 'b', y: 0.96 })], { via: 'dissolve', viaMs: 1500, end: [0.5, 0.58, 0.84] }) }),
+    ...lines(k, 'ch2', 'in', { shot: k.two('wood') }, on('wood', [k.mate(0.56, 'near')])),
+    who(WEAVER, 'I felt you on the thread an hour ago. So you got past Sessik. He came through here fast, and he told me your name.', { bed: { wood: 0.7, drone: 0.7 }, shot: on('wood', [face('vethra', 0.56, 'near', { view: 'f', tint: TINT.weaver, glow: RED, head: 0, y: -0.4, keys: [{ y: 0.45, at: 0, ms: 1100 }] })], { end: [0.55, 0.45, 0.84] }), acts: [cue('silk', 0, 1.2), cue('sting', 700, 0.6), cue('riser', 2900, 0.7)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
     tell('There was an old coat hung up in the web, with great care, and nobody in it. Somebody had been keeping it for years.', { music: 'none', bed: { wood: 0.8, drone: 0.4 }, hold: 5600, shot: film('c2g', { via: 'black' }), acts: [cue('silk', 600, 1.3)] }),
-    ...lines(k, 'ch2', 'won', { music: 'camp', shot: k.beastAt('wood') }),
+    ...lines(k, 'ch2', 'won', { music: 'camp', shot: k.two('wood', { him: { gaze: [0, -0.4], brow: 0.5 } }) }, on('wood', [k.mate(0.56, 'near')])),
   ],
   beforeBoss: (k: Kit): Beat[] => [
-    tell('It was a long time before I saw that the biggest web had a man in it. His name was Vethra.', { music: 'none', bed: { wood: 0.5, drone: 0.8 }, hold: 4800, shot: film('c2h', { via: 'black', viaMs: 1200, end: [0.55, 0.47, 0.8], him: k.him('back', 0.505, 0.67, 0.86, { light: [0.3, 0.34, 0.42], rim: [0.24, 0.32, 0.4] }) }), acts: [cue('silk', 800, 1)] }),
-    who(VETHRA, 'My tribe never leaves me. I make sure of it. One of them tried, long ago, and all that I have left of him is his coat. So now I wrap them tighter.', { shot: film('c2i', { ms: 10000 }) }),
-    ...lines(k, 'ch2', 'boss', { shot: k.beastAt('wood') }),
-    k.mah('I am leaving. You can move, or I can move you.', { hold: 4200, shot: k.heroAt('wood', { flip: true, end: [0.5, 0.42, 0.7], ms: 4400 }), acts: [cue('drum', 1500, 0.9), cue('riser', 1700, 0.7)] }),
+    tell('It was a long time before I saw that the biggest web had a man in it. His name was Vethra.', { music: 'none', bed: { wood: 0.5, drone: 0.8 }, hold: 5200, shot: at('c2e', 'wood', [double('enemy-spider', 0.62, 0.86, [['idle', 0, 1]], { y: 0.86, look: -1, dark: 0.55 }), k.meAt(0.3, 0.44, { view: 'b', y: 1.0 })], { via: 'black', viaMs: 1200, from: [0.44, 0.72, 0.6], end: [0.53, 0.5, 0.88], ms: 6000, ease: 'inOut' }), acts: [cue('silk', 800, 1)] }),
+    who(VETHRA, 'My people never leave me. I pull a thread, and they come. One of them got away, once. All that I have left of him is his coat. So I wrap them tighter now.', { shot: on('wood', [face('vethra', 0.56, 'near', { glow: RED, brow: 0.7, keys: [{ brow: -0.6, head: 6, at: 4200, ms: 1200 }] })], { end: [0.54, 0.45, 0.8], ms: 10000 }) }),
+    who(VETHRA, 'You have one that follows you. Pull its thread, boy. Show me how it comes.', { shot: k.past('wood', face('vethra', 0.66, 'near', { glow: RED, gaze: [-0.6, 0.2] })) }),
+    k.mah('There is no thread. It could leave any morning. It has not.', { hold: 5200, shot: on('wood', [k.mate(0.18, 'near', { look: 1, soft: 0.15 }), k.me(0.58, 'near', { look: 1, brow: 0.3, keys: [{ gaze: [-0.8, 0.1], at: 1800, ms: 500 }, { gaze: [0, 0], brow: -0.5, at: 3800, ms: 500 }] })], { end: [0.5, 0.47, 0.88] }) }),
+    ...lines(k, 'ch2', 'boss', { shot: on('wood', [k.mate(0.46, 'close', { look: 1 })]), acts: [cue('drum', 1500, 0.9), cue('riser', 1700, 0.7)] }),
   ],
+  // He spares this one because he needs him. Staying for the afternoon is the first thing he gives away.
   afterBoss: (k: Kit): Beat[] => [
-    who(VETHRA, 'Finish it, then. I would.', { hold: 4000, music: 'none', bed: { wood: 0.6 }, shot: film('c2k', { via: 'white', viaMs: 700 }), acts: [cue('fall', 0, 0.6)] }),
-    k.mah('I know. That is why I will not.', { hold: 3400, shot: k.heroAt('wood', { flip: true }) }),
-    tell('We could have walked on. We stayed, and we tore at his webs until the sun got in. It took all day. He had not seen it in years.', { music: 'camp', bed: { wood: 0.5, wind: 0.3 }, hold: 6600, acts: [{ do: 'flash', v: 0.5, color: [1, 0.96, 0.78] }, cue('hope', 200, 1)], shot: film('n-web', { via: 'white', viaMs: 1600, him: k.him('back', 0.505, 0.34, 0.6, LIT.sun) }) }),
-    ...lines(k, 'ch2', 'after', { shot: k.beastAt('sunwood') }),
-    who(VETHRA, 'Leave it open.', { hold: 4200, shot: film('c2m', { end: [0.5, 0.44, 0.82] }) }),
+    who(VETHRA, 'Finish it, then. I would.', { hold: 4000, music: 'none', bed: { wood: 0.6 }, shot: on('wood', [double('enemy-spider', 0.68, 0.8, [['death', 3, 1]], { y: 1.0 }), k.meAt(0.28, 0.98, { y: 1.12 })], { via: 'white', viaMs: 700, end: [0.52, 0.54, 0.88] }), acts: [cue('fall', 0, 0.6)] }),
+    k.mah('You know the way out of this wood, and I do not. Get up.', { hold: 4000, shot: k.facing('wood', 'vethra', { head: 6, gaze: [0.4, 0.4] }) }),
+    tell('He showed us the path, and we could have taken it. We stayed, and tore at his webs until the sun got in. It took all day. He had not seen it in years.', { music: 'camp', bed: { wood: 0.5, wind: 0.3 }, hold: 7000, acts: [{ do: 'flash', v: 0.5, color: [1, 0.96, 0.78] }, cue('hope', 200, 1), cue('silk', 1200, 1), cue('silk', 3000, 1)], shot: at('n-web', 'sunwood', [k.beside(0.24, 0.6, {}), k.meDoes(0.44, 0.62, [['claw', 1, 1], ['claw', 3, 900], ['claw', 1, 1600], ['claw', 3, 2700], ['idle', 0, 3800]]), double('enemy-spider', 0.78, 0.56, [['idle', 0, 1]], { look: -1, dark: 0.3 })], { via: 'white', viaMs: 1600, from: [0.48, 0.56, 0.86], end: [0.5, 0.5, 1], ms: 8000 }) }),
+    ...lines(k, 'ch2', 'after', { shot: k.two('sunwood', { him: { smile: 0.6, brow: 0.4 } }) }),
+    who(VETHRA, 'Leave it open.', { hold: 4600, shot: on('sunwood', [face('vethra', 0.54, 'near', { view: 'f', brow: 1, head: 0, gaze: [0, -0.7], keys: [{ lids: 1, at: 2600, ms: 900 }] })], { end: [0.53, 0.45, 0.82] }) }),
   ],
 };
 
 // ------------------------------------------------------------------ three: the river
 
-const DREVIK = 'Drevik the Drowned';
+const DREVIK = 'Drevik the Drowned', SNAPPER = 'Broken Pack Snapper';
 export const ch3 = {
   beforeStage1: (k: Kit): Beat[] => [
-    hush(5200, { music: 'camp', bed: { river: 0.9 }, card: { over: 'Chapter Three', title: 'The River’s Share' }, shot: film('c3a', { via: 'black', viaMs: 1400, end: [0.5, 0.56, 0.82], him: k.him('back', 0.495, 0.14, 1.12, LIT.river) }) }),
-    tell('Yorrun taught me to swim in a river like this one.', { hold: 5000, shot: k.heroAt('river') }),
-    tell('He was my father’s best friend. They fought side by side for twenty years. I used to call him uncle.', { music: 'none', bed: { river: 0.5 }, acts: [cue('hope', 300, 0.6)], shot: film('c3c', { memory: 0.35, via: 'dissolve', viaMs: 1500 }) }),
-    tell('Twenty years. My father was kind to one stranger, and Yorrun killed him before the fire had burned down.', { bed: { fire: 0.6, drone: 0.9 }, acts: [cue('sting', 2800, 0.8)], shot: film('c3d', { ...PAST, memory: 0.3, via: 'dissolve', viaMs: 700, end: [0.5, 0.44, 0.7] }) }),
-    k.mah('He held me up in that water until I stopped being afraid. That is the part I cannot forgive.', { hold: 5000, bed: { river: 0.9 }, shot: k.heroAt('river', { via: 'dissolve', viaMs: 900, ...push(NEAR, NEARER) }) }),
-    ...lines(k, 'ch3', 'in', { shot: k.beastAt('river') }),
-    hush(4000, { bed: { river: 0.4, drone: 0.9 }, shot: film('c3e', { ms: 4400 }), acts: [cue('splash', 700, 1), cue('sting', 900, 0.8)] }),
-    who('Broken Pack Snapper', 'Everyone who crosses this river belongs to Drevik.', { shot: film('c3f') }),
-    k.mah('Then he can come and take me.', { hold: 3600, shot: k.heroAt('river', { flip: true, end: [0.5, 0.4, 0.8], ms: 4000 }), acts: [cue('riser', 700, 0.7), cue('drum', 900, 0.8)] }),
+    hush(5200, { music: 'camp', bed: { river: 0.9 }, card: { over: 'Chapter Three', title: 'The River’s Share' }, shot: at('c3a', 'river', [k.beside(0.24, 0.5, { y: 0.96 }), k.meAt(0.42, 0.5, { view: 'b', y: 0.98 })], { via: 'black', viaMs: 1400, from: [0.46, 0.6, 0.8], end: [0.5, 0.52, 0.96], ms: 7000 }) }),
+    tell('Yorrun taught me to swim in a river like this one. He was my father’s best friend. I used to call him uncle.', { music: 'none', bed: { river: 0.5 }, acts: [cue('hope', 300, 0.6)], shot: film('c3c', { memory: 0.35, via: 'dissolve', viaMs: 1500 }) }),
+    tell('He had no family but us. He used to laugh out loud at things his wolf told him, and never say what they were.', { hold: 5800, shot: film('c3c', { memory: 0.35, via: 'glide', viaMs: 5000, from: [0.5, 0.5, 0.93], end: [0.42, 0.46, 0.6] }) }),
+    tell('Then my father was kind to one stranger, and Yorrun stood by that fire half the night with a knife in his hand.', { bed: { fire: 0.6, drone: 0.9 }, acts: [cue('sting', 2800, 0.8)], shot: film('c3d', { ...PAST, memory: 0.3, via: 'dissolve', viaMs: 700, end: [0.5, 0.44, 0.7] }) }),
+    k.mah('He held me up in that water until I stopped being afraid. That is the part I cannot forgive.', { hold: 5000, bed: { river: 0.9 }, shot: on('river', [k.me(0.46, 'near', { head: 8, gaze: [0.2, 0.8], lids: 0.3, brow: 0.6, keys: [{ brow: -0.8, at: 3200, ms: 700 }] })], { via: 'dissolve', viaMs: 900, end: [0.47, 0.45, 0.8] }) }),
+    ...lines(k, 'ch3', 'in', { shot: k.two('river') }, on('river', [k.mate(0.56, 'near')])),
+    who(SNAPPER, 'Everyone who crosses this river belongs to Drevik.', { bed: { river: 0.4, drone: 0.9 }, shot: on('river', [face('drevik', 0.6, 'near', { tint: TINT.snapper, glow: RED, y: 1.3, keys: [{ y: 0.46, at: 200, ms: 1200 }] })], { end: [0.56, 0.47, 0.88] }), acts: [cue('splash', 300, 1.2), cue('sting', 700, 0.8)] }),
+    k.mah('Then he can come and take me.', { hold: 3600, shot: k.facing('river', 'drevik', { brow: -0.8 }, push([0.45, 0.46, 0.92], [0.42, 0.45, 0.76], 3600)), acts: [cue('riser', 700, 0.7), cue('drum', 900, 0.8)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
-    tell('There were boots all along the bottom of the river. Everyone who had tried to cross before us.', { hold: 5600, music: 'none', bed: { river: 0.35, drone: 0.7 }, acts: [cue('grief', 900, 0.6)], shot: film('c3h', { via: 'black', viaMs: 1000 }) }),
-    ...lines(k, 'ch3', 'won', { music: 'camp', bed: { river: 0.8 }, shot: k.beastAt('river') }),
+    tell('There were boots all along the bottom of the river. Everyone who had tried to cross before us.', { hold: 5600, music: 'none', bed: { river: 0.35, drone: 0.7 }, acts: [cue('grief', 900, 0.6)], shot: film('c3h', { via: 'black', viaMs: 1000, from: [0.3, 0.6, 0.72], end: [0.66, 0.58, 0.72], ms: 7000, ease: 'inOut' }) }),
+    ...lines(k, 'ch3', 'won', { music: 'camp', bed: { river: 0.8 }, shot: k.two('river', { him: { head: 8, gaze: [0, 0.7] } }) }),
   ],
   beforeBoss: (k: Kit): Beat[] => [
-    tell('The deepest part of the river belonged to Drevik.', { music: 'none', bed: { river: 0.4, drone: 0.8 }, hold: 5000, shot: film('c3i', { via: 'black', viaMs: 1200, him: k.him('back', 0.785, 0.07, 2.1, LIT.river) }), acts: [cue('beat', 1600, 0.5), cue('splash', 900, 1), cue('beat', 2900, 0.6)] }),
-    who(DREVIK, 'I had brothers. I drowned them, one after another, to lead the crocodile tribe. I thought that the hunger would stop then. It does not stop. You are next.', { shot: film('c3j', { ms: 9000 }) }),
-    ...lines(k, 'ch3', 'boss', { shot: k.beastAt('river') }),
-    k.mah('Not me. I have somewhere to be.', { hold: 3600, shot: k.heroAt('river', { flip: true, ...push([0.5, 0.42, 0.86], NEARER, 3800) }), acts: [cue('drum', 1000, 0.9), cue('riser', 1200, 0.7)] }),
+    tell('The deepest part of the river belonged to Drevik.', { music: 'none', bed: { river: 0.4, drone: 0.8 }, hold: 5000, shot: at('c3a', 'river', [stand('drevik', 0.66, 0.8, { y: 1.9, dark: 0.6, keys: [{ y: 1.4, at: 500, ms: 2600 }] }), k.meAt(0.2, 0.7, { view: 'b', y: 1.18 })], { via: 'black', viaMs: 1200, from: [0.5, 0.5, 0.96], end: [0.54, 0.54, 0.8] }), acts: [cue('beat', 1600, 0.5), cue('splash', 900, 1), cue('beat', 2900, 0.6)] }),
+    who(DREVIK, 'I drowned my brothers, one after another, so that I would be full. I am not full. Come in.', { hold: 6000, shot: on('river', [face('drevik', 0.6, 'near', { glow: RED, head: 4 })], { end: [0.56, 0.46, 0.8], ms: 8000 }) }),
+    ...lines(k, 'ch3', 'boss', { shot: k.two('river', { it: { x: 0.24, look: 1 }, him: { x: 0.6, look: 1 } }) }),
+    k.mah('How many would be enough?', { hold: 3600, shot: k.facing('river', 'drevik', { brow: 0.3 }) }),
+    who(DREVIK, 'One more.', { hold: 3400, shot: on('river', [face('drevik', 0.58, 'close', { glow: RED, lids: 0.3 })], push([0.55, 0.48, 0.92], [0.56, 0.47, 0.74], 3400)), acts: [cue('drum', 1000, 0.9), cue('riser', 1200, 0.7)] }),
   ],
+  // The first time that he gives before he has a reason to.
   afterBoss: (k: Kit): Beat[] => [
-    tell('Then he let himself sink. A crocodile does not drown. That was what was left of the man, giving up.', { music: 'none', bed: { river: 0.6 }, hold: 5400, shot: film('c3k', { via: 'white', viaMs: 700 }) }),
-    tell('I was halfway up the bank. I could have kept walking.', { hold: 4200, shot: k.heroAt('river', { via: 'dissolve', viaMs: 700, ...push([0.5, 0.45, 0.9], NEAR) }) }),
-    tell('I went back in.', { hold: 4200, bed: { river: 1 }, shot: film('n-sink', { ms: 4400, from: [0.5, 0.52, 0.9], end: [0.5, 0.52, 0.8], him: k.him('back', 0.665, 0.44, 1.5, { light: [0.2, 0.46, 0.36], rim: [0.2, 0.5, 0.3], near: 1 }) }), acts: [cue('splash', 200, 1.4), cue('hope', 1400, 0.7), { do: 'fade', v: 1, ms: 700, at: 3500 }] }),
-    who(DREVIK, 'Why did you pull me out?', { hold: 3800, music: 'camp', bed: { river: 0.6 }, shot: film('c3m', { via: 'black', viaMs: 900 }) }),
-    k.mah('Because my father would have.', { shot: k.hero('fire', { look: 'filmFire' }) }),
-    tell('Something came for me too, on the night I lay down to die. It might have been a crocodile. That was the whole difference between us.', { hold: 6000, shot: k.hero('fire', { look: 'filmFire', via: 'glide', viaMs: 7000, ...push(NEAR, NEARER, 7000) }) }),
-    ...lines(k, 'ch3', 'after', { shot: k.beast('night', { look: 'filmFire' }) }),
+    tell('Then he let himself sink. A crocodile does not drown. That was what was left of the man, giving up.', { music: 'none', bed: { river: 0.6 }, hold: 6000, shot: on('deep', [stand('drevik', 0.6, 1.1, { y: 0.9, tip: -16, head: 12, lids: 0.9, near: [40, 20, 10], far: [55, 10, 10], shadow: 0, keys: [{ y: 1.5, tip: -28, at: 300, ms: 5200 }] })], { via: 'white', viaMs: 700, end: [0.54, 0.52, 0.92] }) }),
+    tell('I was halfway up the bank. I could have kept walking.', { hold: 4400, shot: at('c3a', 'river', [k.beside(0.22, 0.56, { look: -1 }), k.meAt(0.42, 0.58, { look: -1, keys: [{ x: 0.33, walk: 1, at: 0, ms: 2600 }] })], { via: 'dissolve', viaMs: 700, from: [0.44, 0.6, 0.84], end: [0.4, 0.6, 0.72] }), acts: [cue('steps', 100, 0.6)] }),
+    hush(5200, { bed: { river: 1 }, acts: [cue('splash', 100, 1.4), cue('hope', 1500, 0.8)], shot: on('deep', [hand('drevik', 0.9, 0.86, 'open', { look: -1, keys: [{ x: 0.86, y: 0.98, at: 0, ms: 1500 }, { x: 0.62, y: 0.66, at: 2700, ms: 1700 }] }), k.myHand(0.1, -0.2, 'reach', { keys: [{ x: 0.7, y: 0.76, at: 500, ms: 1700 }, { x: 0.5, y: 0.5, at: 2700, ms: 1700 }] })], { end: [0.5, 0.5, 0.92] }) }),
+    tell('I went back in.', { hold: 3600, shot: at('c3a', 'river', [k.beside(0.2, 0.5, {}), k.kneels(0.42, 0.5), double('enemy-crocodile', 0.66, 0.5, [['death', 5, 1]], { look: -1 })], { via: 'dissolve', viaMs: 900, from: [0.44, 0.64, 0.72], end: [0.46, 0.6, 0.82] }) }),
+    who(DREVIK, 'Why did you pull me out?', { hold: 3800, music: 'camp', bed: { river: 0.6 }, shot: on('gulchfire', [face('drevik', 0.64, 'near', { head: 12, lids: 0.35, brow: 1, gaze: [0, 0.4] })], { via: 'black', viaMs: 900, end: [0.58, 0.47, 0.88] }) }),
+    k.mah('Because my father would have.', { hold: 4000, shot: on('gulchfire', [k.me(0.42, 'near', { brow: 0.7, head: 4, gaze: [0.4, 0.3] })], { end: [0.44, 0.46, 0.84] }) }),
+    tell('Something came for me too, on the night I lay down to die. It might have been a crocodile. That was the whole difference between us.', { hold: 6400, shot: at('c2a', 'gulchfire', [k.kneels(0.3, 0.42, { y: 0.96 }), k.beside(0.13, 0.42, {}), double('enemy-crocodile', 0.68, 0.42, [['death', 3, 1]], { y: 0.96, look: -1 })], { look: 'filmNight', via: 'dissolve', viaMs: 900, from: [0.44, 0.66, 0.68], end: [0.48, 0.58, 0.88], ms: 8000 }) }),
+    ...lines(k, 'ch3', 'after', { shot: k.two('gulchfire', { it: { gaze: [0.4, 0.1] }, him: { gaze: [0.5, 0], smile: 0.3 } }) }),
   ],
 };
 
 // ------------------------------------------------------------------ four: the ice
 
 const SKARROW = 'Skarrow the Unburied';
-const blizzard = { look: 'filmRiver' } as const, coldFire = { look: 'filmFire' } as const;
+const rill = (text: string, d: Direction = {}) => who('Rill', text, d);
+const sorry = (text: string, d: Direction = {}) => who('Rill', text, { who: 'rillsad', ...d });
 export const ch4 = {
   beforeStage1: (k: Kit): Beat[] => [
-    hush(5200, { music: 'camp', bed: { storm: 0.7, wind: 0.5 }, card: { over: 'Chapter Four', title: 'White Ground' }, shot: film('n-snow', { via: 'white', viaMs: 1700, end: [0.5, 0.57, 0.8], him: k.him('back', 0.495, 0.35, 0.64, LIT.snow) }) }),
-    tell('After the river there was only ice. Three weeks of it, and we had food for half.', { shot: k.heroAt('ice') }),
-    tell('Then we met a man called Rill, out there all alone.', { hold: 5000, shot: film('c4c') }),
-    say('Rill', 'You want Yorrun’s valley? I know a quick way. Ten days. I’ll take you, if you’ll share your food.', { who: 'foe', shot: film('c4d') }),
-    ...lines(k, 'ch4', 'in', { shot: k.beast('snow') }),
-    tell(k.a.id === 'boar' ? 'The boar liked him. So did I. All I heard was “ten days.”' : `The ${k.low} did not trust him. I did not listen. All I heard was “ten days.”`, { shot: film('n-rill', { via: 'dissolve' }) }),
-    say('Rill', 'What did he do to you, this Yorrun?', { who: 'foe', music: 'none', bed: { fire: 0.6, wind: 0.35 }, shot: film('c4f', { ...coldFire, via: 'black', viaMs: 1200 }) }),
-    k.mah('My father let a man live, and Yorrun killed him for it. He made me watch. I have not been right since.', { shot: k.heroAt('icefire') }),
-    say('Rill', '...I’m sorry. I mean that.', { who: 'foe', hold: 4200, shot: film('c4f', { ...coldFire, ...push(NEAR, NEARER) }) }),
-    tell('I gave him half of my food. My father would have. I thought that I had made a friend.', { hold: 5800, shot: film('c4h', { ...coldFire, ...onRight(0.4, 0.6) }) }),
+    hush(5400, { music: 'camp', bed: { storm: 0.7 }, card: { over: 'Chapter Four', title: 'Half the Food' }, shot: at('n-ice', 'ice', [k.beside(0.4, 0.34, { y: 0.9, keys: [{ x: 0.48, walk: 1, at: 0, ms: 5400 }] }), k.meAt(0.54, 0.36, { look: 1, y: 0.92, keys: [{ x: 0.62, walk: 1, at: 0, ms: 5400 }] })], { via: 'black', viaMs: 1400, from: [0.5, 0.56, 0.84], end: [0.52, 0.52, 0.96], ms: 7000 }), acts: [cue('steps', 300, 0.6), cue('steps', 2500, 0.6)] }),
+    tell('After the river there was only ice. Three weeks of it, and we had food for half.', { shot: on('ice', [k.me(0.56, 'near', { look: 1, lids: 0.45, head: 8 }), k.mate(0.2, 'near', { look: 1, lids: 0.4, head: 8 })], { end: [0.5, 0.47, 0.9] }) }),
+    rill('You want Yorrun’s valley? I know a quick way. Ten days. I’ll take you, if you’ll share your food.', { shot: k.past('ice', face('rill', 0.66, 'near', { gaze: [-0.5, 0] }), { via: 'dissolve' }) }),
+    ...lines(k, 'ch4', 'in', { shot: on('ice', [face('rill', 0.86, 'mid', { soft: 0.5 }), k.mate(0.42, 'near', { look: 1, lids: 0.2 })], { end: [0.46, 0.47, 0.88] }) }),
+    tell(k.a.id === 'boar' ? 'The boar liked him. So did I. All I heard was “ten days.”' : `The ${k.low} did not trust him. I did not listen. All I heard was “ten days.”`, { shot: k.facing('ice', 'rill', { smile: 0.5, brow: 0.4 }) }),
+    sorry('What did he do to you, this Yorrun?', { music: 'none', bed: { fire: 0.6, wind: 0.35 }, shot: on('icefire', [face('rillsad', 0.62, 'near', { brow: 0.4 })], { via: 'black', viaMs: 1200, end: [0.57, 0.46, 0.88] }) }),
+    k.mah('My father let a man live, and Yorrun killed him for it. He made me watch. I have not been right since.', { shot: on('icefire', [k.me(0.4, 'near', { head: 8, gaze: [0, 0.7], lids: 0.3, brow: 0.6 })], { end: [0.43, 0.46, 0.84] }) }),
+    sorry('...I’m sorry. I mean that.', { hold: 4600, shot: on('icefire', [face('rillsad', 0.62, 'near', { brow: 1, head: 6, keys: [{ gaze: [0.2, 0.8], lids: 0.4, at: 2200, ms: 700 }] })], { from: [0.57, 0.46, 0.88], end: [0.58, 0.45, 0.72] }) }),
+    tell('I gave him half of my food. My father would have. I thought that I had made a friend.', { hold: 6000, shot: on('icefire', [thing('food', 0.24, 0.42, 0.27, { keys: [{ x: 0.6, y: 0.5, at: 200, ms: 2200 }] }), k.myHand(0.26, 0.62, 'open', { keys: [{ x: 0.63, y: 0.66, at: 200, ms: 2200 }] }), face('rill', 0.86, 'near', { gaze: [-0.4, 0.6], h: 0.9 })], { end: [0.55, 0.5, 0.9] }) }),
     hush(3800, { bed: { storm: 0.6, crows: 1, drone: 0.7 }, shot: film('c4i', { via: 'dissolve', viaMs: 800, ms: 4000 }), acts: [cue('sting', 700, 0.8), cue('wings', 1400, 0.8)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
-    k.mah('They never touched you, Rill. They flew right past you.', { music: 'camp', bed: { storm: 0.5, wind: 0.4 }, shot: k.heroAt('ice', { via: 'black', from: NEAR, end: NEARER }) }),
-    say('Rill', '...Lucky me.', { who: 'foe', hold: 3600, shot: film('c4d', { ...push(NEAR, NEARER, 4000) }) }),
-    ...lines(k, 'ch4', 'won', { shot: k.beast('snow') }),
+    k.mah('They never touched you, Rill. They flew right past you.', { music: 'camp', bed: { storm: 0.5, wind: 0.4 }, shot: k.facing('ice', 'rill', { brow: 0.4 }, { via: 'black' }) }),
+    rill('...Lucky me.', { hold: 4200, shot: k.past('ice', face('rill', 0.64, 'near', { gaze: [0.7, 0.1], keys: [{ gaze: [-0.5, 0], at: 1800, ms: 300 }] }), push([0.55, 0.48, 0.94], [0.58, 0.46, 0.76], 4200)) }),
+    ...lines(k, 'ch4', 'won', { shot: k.two('ice', { him: { look: 1 } }) }),
   ],
   beforeBoss: (k: Kit): Beat[] => [
-    say('Rill', 'This is as far as I go. The Broken Pack paid me to bring you here. I’m sorry.', { who: 'foe', music: 'none', bed: { storm: 0.9 }, shot: film('c4j', { ...blizzard, via: 'white', viaMs: 900 }) }),
-    k.mah('I gave you half my food.', { hold: 4000, shot: k.heroAt('ice', { flip: true }) }),
-    tell('He took his money, and he went. We were still looking for the way out when it got dark.', { shot: film('c4l', { ...blizzard }), acts: [cue('steps', 100, 0.8), cue('grief', 700, 0.9)] }),
-    who(SKARROW, 'Tired. Hungry. Nobody coming to help. That is how my tribe likes them. We wait, and then we eat.', { hold: 7000, bed: { storm: 0.8, drone: 0.8, crows: 0.7 }, shot: film('c4m', { ...blizzard, end: [0.5, 0.42, 0.78] }), acts: [cue('wings', 0, 1.2), cue('boom', 450, 0.7), { do: 'shake', v: 0.5, at: 480 }] }),
-    ...lines(k, 'ch4', 'boss', { shot: k.beastAt('icenight') }),
-    k.mah('Then come and try.', { hold: 3200, shot: k.heroAt('icenight', { flip: true, ...push([0.5, 0.45, 0.8], [0.5, 0.42, 0.55], 3400) }), acts: [cue('drum', 300, 1), cue('riser', 700, 0.7)] }),
+    sorry('This is as far as I go. Sessik ran ahead of you, and he told them your name. The Broken Pack paid me to bring you here. I’m sorry.', { music: 'none', bed: { storm: 0.9 }, shot: k.past('ice', face('rillsad', 0.64, 'near', { brow: 1, gaze: [0, 0.5] }), { via: 'white', viaMs: 900 }) }),
+    k.mah('I gave you half my food.', { hold: 4200, shot: on('ice', [k.me(0.44, 'near', { brow: 1 })], { end: [0.45, 0.45, 0.8] }) }),
+    tell('He took his purse, and he went. We were still looking for the way out when it got dark.', { hold: 6000, shot: at('c4l', 'ice', [], { end: [0.5, 0.46, 0.86] }), acts: [cue('steps', 100, 0.8), cue('grief', 700, 0.9)] }),
+    who(SKARROW, 'Tired. Hungry. Nobody coming to help. That is how my tribe likes them. We wait, and then we eat.', { hold: 7000, bed: { storm: 0.8, drone: 0.8, crows: 0.7 }, shot: on('icenight', [face('skarrow', 0.6, 'near', { glow: RED, y: 1.2, keys: [{ y: 0.46, at: 0, ms: 900 }, { head: 8, at: 2800, ms: 1500 }] })], { via: 'black', viaMs: 900, end: [0.56, 0.46, 0.84] }), acts: [cue('wings', 0, 1.2), cue('boom', 850, 0.7), { do: 'shake', v: 0.5, at: 880 }] }),
+    ...lines(k, 'ch4', 'boss', { shot: on('icenight', [k.mate(0.66, 'near', { x: 0.8, keys: [{ x: 0.62, at: 300, ms: 1500 }] }), k.me(0.34, 'near', { lids: 0.4, head: 6, keys: [{ lids: 0, head: 0, at: 2200, ms: 700 }] })], { end: [0.5, 0.48, 0.9] }) }),
+    k.mah('Then come and try.', { hold: 3400, shot: k.facing('icenight', 'skarrow', { brow: -1, lids: 0.12 }, push([0.45, 0.46, 0.92], [0.4, 0.44, 0.68], 3400)), acts: [cue('drum', 300, 1), cue('riser', 700, 0.7)] }),
   ],
-  afterBoss: (k: Kit): Beat[] => [
-    tell('I had him beaten, and I did not stop.', { hold: 4800, music: 'none', bed: { storm: 0.5, heart: 1, drone: 0.9 }, shot: film('c4n', { look: 'filmNight', via: 'white', viaMs: 600, hand: 1.4, from: [0.8, 0.6, 0.56], end: [0.8, 0.56, 0.46], at: [0.8, 0.6] }), acts: [cue('fall', 620, 0.9), { do: 'shake', v: 0.5, at: 640 }] }),
-    tell('He was not Yorrun. He was not even Rill. I just wanted somebody to die, and he was there.', { hold: 6800, shot: k.heroAt('icenight', { hand: 1.6, ...push([0.5, 0.42, 0.72], [0.5, 0.38, 0.44], 7000) }), acts: [cue('riser', 4000, 0.7)] }),
-    ...lines(k, 'ch4', 'after', { bed: { wind: 0.3 }, shot: k.beastAt('icenight'), acts: [k.call(0, 1.3)] }),
-    tell('I let go of him. No god ever forbade my bond. The hunger that had hold of me was my own.', { hold: 6000, bed: { wind: 0.4 }, shot: k.heroAt('icenight', push([0.5, 0.45, 1], [0.5, 0.45, 0.9], 7000)), acts: [cue('breath', 700, 1.4)] }),
-    who(SKARROW, 'You stopped. Nobody ever stopped for me.', { hold: 4800, bed: { wind: 0.4 }, shot: film('c4n', { look: 'filmNight', via: 'dissolve', viaMs: 700, from: [0.8, 0.58, 0.5], end: [0.8, 0.57, 0.44], at: [0.8, 0.58] }) }),
-    k.mah('I have some food left. Take half.', { hold: 4000, music: 'camp', shot: k.heroAt('icenight', { flip: true }) }),
-    tell('I had hated Yorrun for so long that I was turning into him.', { hold: 6400, bed: { wind: 0.5 }, shot: k.heroAt('icenight', { via: 'dissolve', viaMs: 900, ...push([0.5, 0.45, 0.9], NEARER, 8000) }) }),
-  ],
+  // The magic breaks here. A good animal can say enough. He takes what it will not give, and it goes silent.
+  afterBoss: (k: Kit): Beat[] => {
+    const snow = { hand: 1.1 } as const;
+    return [
+      tell('I had him beaten. He was on his knees in the snow, and he had stopped fighting.', { hold: 4800, music: 'none', bed: { storm: 0.5, heart: 1, drone: 0.9 }, acts: [cue('fall', 200, 0.9)], shot: at('n-snownight', 'icenight', [double('enemy-vulture', 0.64, 0.5, [['death', 3, 1]]), k.meDoes(0.38, 0.58, [['claw', 0, 1]])], { ...snow, via: 'white', viaMs: 600, from: [0.5, 0.62, 0.76], end: [0.52, 0.64, 0.6], ms: 6000 }) }),
+      hush(2800, { acts: [cue('riser', 0, 0.7), cue('fall', 900, 1), { do: 'shake', v: 0.6, at: 930 }, cue('boom', 930, 0.6), cue('fall', 1900, 1), { do: 'shake', v: 0.8, at: 1930 }], shot: at('n-snownight', 'icenight', [double('enemy-vulture', 0.66, 0.95, [['death', 2, 1], ['death', 3, 900]], { y: 1.16, dark: 0.93 }), k.meDoes(0.36, 1.25, [['claw', 1, 1], ['claw', 3, 900], ['claw', 1, 1500], ['claw', 3, 1900]], { y: 1.3, dark: 0.96 })], { ...snow, hand: 2 }) }),
+      ...lines(k, 'ch4', 'after', { shot: on('icenight', [k.me(0.34, 'close', { head: 6, brow: -1, jaw: 0.15, lids: 0.1, keys: [{ head: 2, brow: -0.3, at: 1300, ms: 500 }] }), k.mate(0.72, 'close', { x: 1.25, brow: 1, head: 4, keys: [{ x: 0.64, at: 200, ms: 1000 }] })], { ...snow, ms: 7000 }), acts: [k.call(0, 1.3)] }),
+      tell(`The ${k.low} said enough, and it stopped giving. I took it anyway.`, { hold: 5200, bed: { heart: 1.2, drone: 1 }, acts: [cue('riser', 300, 1), { do: 'fade', v: 1, ms: 90, at: 4600 }, cue('boom', 4600, 1)], shot: on('icenight', [k.me(0.5, 'close', { view: 'f', head: 3, brow: -1, lids: 0.18, glow: [1, 0.12, 0.06], rim: [0.7, 0.1, 0.06], light: [0.62, 0.42, 0.5] })], { ...snow, hand: 1.8, end: [0.5, 0.46, 0.74], ms: 4800, ease: 'in' }) }),
+      hush(3400, { bed: { wind: 0.2 }, shot: on('icenight', [k.mate(0.6, 'near', { view: 'f', lids: 1, head: 8, dark: 0.35 })], { via: 'black', viaMs: 1200, ms: 5000 }) }),
+      tell(`I let go of him. For the first time since that night in the grass, I could not hear the ${k.low}.`, { hold: 6600, bed: { wind: 0.4 }, acts: [cue('breath', 700, 1.4)], shot: at('n-snownight', 'icenight', [k.beside(0.18, 0.56), k.kneels(0.46, 0.52, { look: 1 }), double('enemy-vulture', 0.72, 0.5, [['death', 3, 1]])], { via: 'dissolve', viaMs: 900, from: [0.44, 0.62, 0.72], end: [0.44, 0.54, 0.95], ms: 9000 }) }),
+      tell('No god ever forbade my bond. The hunger that had hold of me was my own.', { hold: 5600, shot: on('icenight', [k.me(0.5, 'near', { head: 12, lids: 0.55, gaze: [0, 0.8], brow: 0.8, keys: [{ lids: 1, head: 16, at: 2600, ms: 900 }] })], { via: 'dissolve', viaMs: 700 }) }),
+      who(SKARROW, 'You stopped. Nobody ever stopped for me.', { hold: 4800, shot: on('icenight', [face('skarrow', 0.62, 'near', { head: 6, brow: 1, gaze: [-0.4, -0.5] }), k.me(0.1, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.45 })], { ...snow }) }),
+      hush(4800, { music: 'camp', acts: [cue('hope', 900, 0.8)], shot: on('icenight', [hand('skarrow', 1.05, 0.6, 'open', { look: -1, keys: [{ x: 0.52, y: 0.66, at: 900, ms: 1300 }] }), thing('food', 0.24, 0.34, 0.27, { keys: [{ x: 0.52, y: 0.5, at: 0, ms: 1900 }] }), k.myHand(0.22, 0.32, 'reach', { keys: [{ x: 0.54, y: 0.43, at: 0, ms: 1900 }, { x: 0.36, y: 0.34, at: 2900, ms: 1400 }] })], { end: [0.5, 0.48, 0.9] }) }),
+      tell(`I gave him half of what I had left. We ate, and nobody spoke. Then, very quietly, I could hear the ${k.low} again.`, { hold: 7200, bed: { wind: 0.4 }, shot: at('n-snownight', 'icenight', [k.kneels(0.42, 0.46), k.beside(0.27, 0.46, { keys: [{ x: 0.31, at: 4200, ms: 1500 }] }), double('enemy-vulture', 0.64, 0.46, [['death', 3, 1]])], { via: 'dissolve', viaMs: 1100, from: [0.5, 0.56, 0.96], end: [0.44, 0.64, 0.66], ms: 9000 }) }),
+      k.mind(BACK_VOICES[k.a.id], { hold: 5200, acts: [k.call(0, 0.6), cue('bond', 200, 0.7)], shot: k.two('icenight', { him: { brow: 1, lids: 0.7, gaze: [0, 0.5], head: 6, keys: [{ lids: 0, gaze: [0.6, 0], smile: 0.7, head: -2, at: 900, ms: 700 }] }, it: { x: 0.64 }, from: [0.5, 0.5, 0.93], end: [0.51, 0.48, 0.8] }) }),
+    ];
+  },
 };
 
 // ------------------------------------------------------------------ five: the black canopy
 
-const CORVATH = 'Corvath the Unbound';
+const CORVATH = 'Corvath the Unbound', TALON = 'Broken Pack Talon';
 export const ch5 = {
   beforeStage1: (k: Kit): Beat[] => [
-    hush(5200, { music: 'none', bed: { crows: 1, wood: 0.8, drone: 0.4 }, card: { over: 'Chapter Five', title: 'The Black Canopy' }, shot: film('c5a', { via: 'black', viaMs: 1500, end: [0.5, 0.56, 0.82], him: k.him('back', 0.505, 0.18, 1.2, LIT.black) }), acts: [cue('wings', 2400, 0.7)] }),
-    tell('One more wood, and then Yorrun’s valley. The leader of the whole Broken Pack lives here. His name is Corvath.', { shot: k.heroAt('black'), acts: [cue('whisper', 300, 1.2), cue('wings', 2300, 0.8)] }),
-    ...lines(k, 'ch5', 'in', { shot: k.beastAt('black') }),
-    say('Broken Pack Talon', 'You are Orren’s son. Corvath said that you would come.', { who: 'foe', shot: film('c5c'), acts: [cue('sting', 0, 0.7)] }),
-    k.mah('What is my father to Corvath?', { hold: 3400, shot: k.heroAt('black', { ...push(NEAR, NEARER, 4000) }) }),
-    say('Broken Pack Talon', 'He was up in a tree the night that your father let that man go. He saw all of it, and he heard what was said.', { who: 'foe', shot: film('c5c', push(NEAR, NEARER, 6000)), acts: [cue('riser', 2200, 0.8)] }),
-    hush(3800, { bed: { rain: 1 }, shot: film('p03', { look: 'filmNight', via: 'white', viaMs: 500, memory: 0.45, ...push([0.56, 0.5, 0.86], [0.6, 0.48, 0.6], 3800) }), acts: [{ do: 'flash', v: 0.7 }, cue('thunder', 0, 1), { do: 'flash', v: 0.7, at: 2100 }, cue('thunder', 2100, 0.7)] }),
-    k.mah('That is the night my father died for. And somebody heard why.', { hold: 4600, bed: { wood: 0.7, drone: 0.7, heart: 0.8 }, shot: k.heroAt('black', { flip: true, end: [0.5, 0.42, 0.7], ms: 4800 }), acts: [cue('drum', 1200, 0.9)] }),
-    tell('I did not sleep that night. My father had died for a stranger, and I had never found out what the stranger did with it.', { bed: { fire: 0.6, wood: 0.6, crows: 0.25 }, hold: 7000, shot: film('c5f', { look: 'filmNight', via: 'black', viaMs: 1400, end: [0.5, 0.58, 0.8], him: k.him('sit', 0.41, 0.235, 0.74, LIT.camp) }) }),
-    k.mah('One more wood, and then Yorrun. And if there is nothing left of me, after that?', { shot: k.hero('fire', { look: 'filmFire' }) }),
-    k.mind(FIRE_VOICES[k.a.id].after, { shot: k.beast('night', { look: 'filmFire' }) }),
+    hush(5200, { music: 'none', bed: { crows: 1, wood: 0.8, drone: 0.4 }, card: { over: 'Chapter Five', title: 'The Black Canopy' }, shot: at('c5a', 'black', [k.beside(0.6, 0.42, { y: 0.94 }), k.meAt(0.45, 0.44, { view: 'b', y: 0.96 })], { via: 'black', viaMs: 1500, from: [0.5, 0.6, 0.8], end: [0.5, 0.52, 0.96], ms: 7000 }), acts: [cue('wings', 2400, 0.7)] }),
+    tell('One more wood, and then Yorrun’s valley. The leader of the whole Broken Pack lives here. His name is Corvath.', { shot: on('black', [k.mate(0.2, 'near', { look: 1, soft: 0.2 }), k.me(0.58, 'near', { look: 1, gaze: [0, -0.7], head: -6 })], { end: [0.52, 0.46, 0.88] }), acts: [cue('whisper', 300, 1.2), cue('wings', 2300, 0.8)] }),
+    ...lines(k, 'ch5', 'in', { shot: k.two('black') }),
+    who(TALON, 'You are Orren’s son. Corvath said that you would come.', { shot: on('black', [face('corvath', 0.6, 'near', { tint: TINT.talon, glow: RED, y: 0.36, head: 14, keys: [{ head: 4, at: 1500, ms: 500 }] })], { end: [0.56, 0.45, 0.86] }), acts: [cue('sting', 0, 0.7)] }),
+    k.mah('What is my father to Corvath?', { hold: 3400, shot: k.facing('black', 'corvath', { brow: 0.3, gaze: [0.4, -0.4], head: -5 }) }),
+    who(TALON, 'He was up in a tree, the night that your father let that man go. He heard every word that was said.', { shot: k.past('black', face('corvath', 0.66, 'near', { tint: TINT.talon, glow: RED, y: 0.38, head: 12 })), acts: [cue('riser', 2200, 0.8)] }),
+    k.mah('And if there is nothing left of me, after Yorrun?', { hold: 5000, bed: { fire: 0.6, wood: 0.6, crows: 0.25 }, shot: at('c5f', 'blackfire', [k.kneels(0.34, 0.4, { y: 0.96 }), k.beside(0.68, 0.4, { look: -1, y: 0.94 })], { via: 'black', viaMs: 1400, from: [0.5, 0.52, 0.96], end: [0.5, 0.62, 0.74], ms: 7000 }) }),
+    k.mind(FIRE_VOICES[k.a.id].after, { shot: on('blackfire', [k.mate(0.58, 'near', {})], { end: [0.56, 0.47, 0.86] }) }),
+    k.mah('You never told me why it was me.', { hold: 3600, shot: on('blackfire', [k.me(0.42, 'near', { gaze: [0.6, 0], brow: 0.6 })], { end: [0.44, 0.46, 0.86] }) }),
+    k.mind(WHY_VOICES[k.a.id], { hold: 7200, music: 'camp', acts: [k.call(0, 0.5), cue('hope', 1600, 0.9)], shot: k.two('blackfire', { him: { gaze: [0.6, 0], brow: 0.8, keys: [{ lids: 0.5, gaze: [0, 0.6], head: 6, at: 4200, ms: 1100 }] }, it: { x: 0.68 }, end: [0.51, 0.48, 0.82], ms: 9000 }) }),
   ],
   afterStage1: (k: Kit): Beat[] => [
-    k.mah('Corvath is at the top of this wood. He knows what my father said, and I am going to beat it out of him.', { music: 'none', bed: { wood: 0.8, crows: 0.4 }, shot: k.heroAt('black', { flip: true, via: 'black' }) }),
-    ...lines(k, 'ch5', 'won', { shot: k.beastAt('black') }),
+    k.mah('Corvath is at the top of this wood. He knows what my father said, and I am going to beat it out of him.', { music: 'none', bed: { wood: 0.8, crows: 0.4 }, shot: at('c5a', 'black', [k.beside(0.2, 0.6, {}), k.meAt(0.42, 0.62, { look: 1, keys: [{ x: 0.6, walk: 1, at: 200, ms: 4200 }] })], { via: 'black', from: [0.44, 0.58, 0.86], end: [0.54, 0.56, 0.8], ms: 5000 }), acts: [cue('steps', 300, 0.7)] }),
+    ...lines(k, 'ch5', 'won', { shot: on('black', [k.mate(0.48, 'near', { look: 1 })]) }),
   ],
+  // Mercy has a bill, and he is shown it.
   beforeBoss: (k: Kit): Beat[] => [
-    say(CORVATH, 'You have his face.', { who: 'foe', hold: 5800, music: 'none', bed: { wind: 0.8, crows: 0.3 }, acts: [cue('beat', 1900, 0.6)], shot: film('c5h', { via: 'black', viaMs: 1400, end: [0.55, 0.46, 0.78], him: k.him('back', 0.85, 0.13, 2.1, LIT.black) }) }),
-    k.mah('You were there. You saw my father let him go.', { hold: 4000, shot: k.heroAt('ridge') }),
-    say(CORVATH, 'I had waited two years for that war. Ravens eat well after a battle. Then your father gave one man his hand.', { who: 'foe', shot: film('c5i') }),
-    k.mah('One man went home. What was that to you?', { shot: k.heroAt('ridge', { flip: true, ...push([0.5, 0.45, 0.92], NEAR) }) }),
-    say(CORVATH, 'He talked. His tribe put down their spears, and mine went hungry. I laughed when I heard what Yorrun did to your father.', { who: 'foe', hold: 5000, shot: film('c5i', push(NEAR, NEARER, 6000)) }),
-    ...lines(k, 'ch5', 'boss', { shot: k.beastAt('ridge') }),
-    say(CORVATH, 'You are thin. But there are a great many of us, and nobody will go without.', { who: 'foe', hold: 4600, shot: film('c5k', { from: [0.54, 0.46, 0.92], end: [0.56, 0.44, 0.8], at: [0.66, 0.36], him: k.him('back', 0.365, 0.08, 2.1, LIT.black) }), acts: [cue('wings', 500, 1.2), cue('drum', 1200, 1)] }),
+    who(CORVATH, 'You have his face.', { hold: 5600, music: 'none', bed: { wind: 0.8, crows: 0.3 }, acts: [cue('beat', 1900, 0.6), cue('wings', 200, 0.6)], shot: at('n-ridge', 'ridge', [stand('corvath', 0.68, 0.66, { y: 0.8 }), k.meAt(0.16, 0.8, { view: 'b', y: 1.12 })], { via: 'black', viaMs: 1400, from: [0.5, 0.5, 1], end: [0.56, 0.46, 0.8], ms: 6000 }) }),
+    k.mah('You were there. You saw my father let him go.', { hold: 4000, shot: k.facing('ridge', 'corvath', { brow: -0.3 }) }),
+    who(CORVATH, 'I had waited two years for that war. Ravens eat well after a battle. Then your father gave one man his hand, and the man went home, and he talked. Two tribes put down their spears.', { hold: 8000, shot: on('ridge', [face('corvath', 0.6, 'near', { glow: RED, head: 2, keys: [{ head: 10, at: 3000, ms: 1400 }] })], { end: [0.56, 0.45, 0.82], ms: 9000 }) }),
+    who(CORVATH, 'You are just like him. You let Sessik walk. He brought me your name, and I bought Rill with it. I do like mercy.', { hold: 6600, shot: k.past('ridge', face('corvath', 0.66, 'near', { glow: RED, lids: 0.25 })) }),
+    ...lines(k, 'ch5', 'boss', { shot: on('ridge', [k.mate(0.2, 'near', { look: 1 }), k.me(0.58, 'near', { look: 1, brow: -0.8, lids: 0.1 })], { end: [0.5, 0.48, 0.88] }) }),
+    who(CORVATH, 'You are thin. But there are a great many of us, and nobody will go without.', { hold: 4800, shot: at('n-ridge', 'ridge', [double('beast-raven', 0.92, 0.26, [['idle', 0, 1]], { y: 0.52, look: -1, dark: 0.6 }), stand('corvath', 0.68, 0.8, { y: 0.96, near: [55, 30, 0], far: [70, 20, 0], jaw: 0.3 }), double('beast-raven', 0.5, 0.2, [['idle', 0, 1]], { y: 0.44, look: -1, dark: 0.6 }), k.meDoes(0.26, 0.76, [['idle', 0, 1]], { y: 1.0 })], { from: [0.52, 0.52, 0.96], end: [0.52, 0.54, 0.84] }), acts: [cue('wings', 500, 1.2), cue('drum', 1200, 1)] }),
   ],
   afterBoss: (k: Kit): Beat[] => [
-    k.mah('You heard them that night. Why did my father let him go?', { hold: 4800, music: 'none', bed: { wind: 0.8 }, shot: film('c5l', { via: 'white', viaMs: 700, end: [0.53, 0.5, 0.86], him: k.him('back', 0.31, 0.08, 2.1, LIT.black) }) }),
-    say(CORVATH, 'The man asked him the same. Your father said that he was an honorable man, and so was he. The man did not believe that was all of it.', { who: 'foe', shot: film('c5i', push([0.5, 0.45, 0.92], NEAR, 8000)) }),
-    say(CORVATH, 'So he told him the rest. “I have a boy asleep in that camp. I want this to stop before it gets to him.”', { who: 'foe', shot: film('c5i', push(NEAR, NEARER, 8000)) }),
-    hush(4600, { bed: { rain: 0.8 }, acts: [cue('grief', 200, 1)], shot: film('p04', { look: 'filmNight', via: 'dissolve', viaMs: 900, memory: 0.5, ...push([0.5, 0.45, 0.94], NEAR) }) }),
-    tell('He did it for me.', { hold: 5000, bed: { wind: 0.7, heart: 0.8 }, shot: k.heroAt('ridge', { via: 'dissolve', viaMs: 700, ...push(NEAR, NEARER, 7000) }) }),
-    say(CORVATH, 'The man ran home, and he kept faith with your father. His tribe has not fought yours from that day to this.', { who: 'foe', shot: film('p05', { look: 'filmNight', via: 'dissolve', viaMs: 900, memory: 0.4, from: [0.7, 0.42, 0.7], end: [0.76, 0.42, 0.5] }) }),
-    say(CORVATH, 'He came back once, to say thank you, and he found a grave. I know, because I was standing over it.', { who: 'foe', hold: 5400, shot: film('c5o', { via: 'dissolve', viaMs: 900, memory: 0.35 }) }),
-    say(CORVATH, 'I wanted my war back. I burned nine of Yorrun’s camps, and I left that tribe’s spears in the ashes. Yorrun believed it. The man’s people still would not fight.', { who: 'foe', shot: film('c5i', { via: 'dissolve', viaMs: 700, ...push(NEAR, NEARER, 8000) }) }),
-    k.mah('Then my father beat you with one open hand. Get up, Corvath. I am not going to feed you another death.', { music: 'camp', shot: k.heroAt('ridge', { flip: true, via: 'dissolve', viaMs: 700 }) }),
-    ...lines(k, 'ch5', 'after', { shot: k.beastAt('ridge') }),
-    tell('My father died so that this would stop with him. And I was still on my way to kill Yorrun.', { hold: 6600, shot: film('c5q', { via: 'dissolve', viaMs: 1400, from: [0.5, 0.56, 0.84], end: [0.5, 0.5, 1], him: k.him('back', 0.3, 0.05, 2, LIT.dawn) }), acts: [cue('drum', 2600, 0.7)] }),
+    k.mah('You heard them that night. Why did my father let him go?', { hold: 4800, music: 'none', bed: { wind: 0.8 }, shot: at('n-ridge', 'ridge', [double('enemy-raven', 0.66, 0.62, [['death', 3, 1]], { y: 0.94, look: -1 }), k.meAt(0.36, 0.76, { y: 0.98 })], { via: 'white', viaMs: 700, from: [0.5, 0.52, 0.92], end: [0.52, 0.56, 0.78] }) }),
+    who(CORVATH, 'The man asked him the same. Your father said that he was an honorable man, and so was he. The man did not believe that was all of it.', { shot: on('ridge', [face('corvath', 0.6, 'near', { head: -6, gaze: [-0.4, -0.5] })], { end: [0.56, 0.45, 0.84], ms: 8000 }) }),
+    who(CORVATH, 'So he told him the rest. “I have a boy asleep in that camp. I want this to stop before it gets to him.”', { shot: on('ridge', [face('corvath', 0.6, 'near', { head: -4, lids: 0.3 })], { via: 'glide', viaMs: 7000, from: [0.56, 0.45, 0.84], end: [0.57, 0.44, 0.62], ms: 8000 }) }),
+    hush(5600, { bed: { rain: 0.6, heart: 0.6 }, acts: [cue('grief', 200, 1)], shot: film('p01', { look: 'filmNight', via: 'dissolve', viaMs: 1200, memory: 0.5, from: [0.5, 0.5, 0.6], end: [0.5, 0.5, 0.9] }) }),
+    hush(5400, { bed: { wind: 0.7, heart: 0.8 }, shot: on('ridge', [k.me(0.48, 'close', { view: 'f', gaze: [0, 0.5], brow: 0.6, keys: [{ lids: 1, brow: 1, head: 5, at: 1500, ms: 1300 }] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.46, 0.8], ms: 7000 }) }),
+    who(CORVATH, 'I wanted my war back. I burned nine of Yorrun’s camps, and I left that tribe’s spears in the ashes. Yorrun believed it. And the man’s people still would not fight.', { shot: on('ridge', [face('corvath', 0.6, 'near', { head: 6, gaze: [0, 0.4] })], { via: 'dissolve', viaMs: 700, end: [0.56, 0.45, 0.8], ms: 8000 }) }),
+    k.mah('Then he beat you, with one open hand. Get up, Corvath. I am not going to feed you another death.', { music: 'camp', hold: 6000, shot: k.facing('ridge', 'corvath', { brow: 0.2, head: 2 }) }),
+    ...lines(k, 'ch5', 'after', { shot: k.two('ridge', { him: { brow: 0.7, gaze: [0, 0.4] } }) }),
+    tell('He wanted it to stop before it got to me. It had got to me. I kept walking.', { hold: 7200, shot: at('c5q', 'valley', [k.beside(0.2, 0.44, { y: 0.98 }), k.meAt(0.34, 0.46, { view: 'b', y: 1.0 })], { via: 'dissolve', viaMs: 1400, from: [0.4, 0.62, 0.72], end: [0.5, 0.5, 1], ms: 9000 }), acts: [cue('drum', 2600, 0.7)] }),
   ],
 };

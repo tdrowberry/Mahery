@@ -1,6 +1,7 @@
 import type { AnimalDef, DialogueLine } from '../data/types';
 import { PLACES, type PlaceId } from './looks';
-import type { Act, Cam, Direction, Him, Shot } from './types';
+import type { Actor, CastId, ViewId } from './puppets';
+import type { Act, Cam, Direction, Shot } from './types';
 
 // The words scenes are written in: who says what, and over which piece of film.
 
@@ -22,22 +23,60 @@ export const film = (clip: string, o: FilmExtra = {}): Shot => {
   return { look: 'film', clip, cam: cam(from), to: cam(end), ms: 9000, ease: 'out', hand: 0.4, ...rest };
 };
 
+/** how much of somebody is in the picture: the length of the head, and where the eyes are */
+const SIZE = { close: [0.84, 0.47], near: [0.64, 0.44], mid: [0.48, 0.42], loose: [0.34, 0.37] } as const;
+export type Size = keyof typeof SIZE;
+type Part = Partial<Actor>;
+/** somebody, filmed by the face. Whoever is on the left looks to the right, and the other way round. */
+export const face = (who: CastId, x: number, size: Size = 'near', o: Part = {}): Actor => ({ who, view: 'q', x, y: SIZE[size][1], h: SIZE[size][0], face: true, look: x < 0.5 ? 1 : -1, ...o });
+/** somebody, from head to foot: h is how tall he is, and y is where his feet are */
+export const stand = (who: CastId, x: number, h = 0.7, o: Part = {}): Actor => ({ who, view: 'q', x, y: 0.95, h, look: x < 0.5 ? 1 : -1, ...o });
+/** somebody in the middle of a fight, or at the end of one: [clip, frame, ms] from the fight's own sheets */
+export const double = (who: CastId, x: number, h: number, moves: NonNullable<Actor['moves']>, o: Part = {}): Actor => ({ who, x, y: 0.95, h, look: x < 0.5 ? 1 : -1, moves, ...o });
+/** an arm held out: x and y are its fingertips. 'open' is the offered hand, 'reach' is the one that takes it */
+export const hand = (who: CastId, x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => ({ who: `hand-${who}`, view: kind === 'open' ? 'f' : 'q', x, y, h: 1.7, face: true, look: 1, ...o });
+export const thing = (id: 'food' | 'purse', x: number, y: number, h: number, o: Part = {}): Actor => ({ who: id, view: 'f', x, y, h, face: true, ...o });
+/** people close to us, with the country out of focus behind them */
+export const on = (place: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(`at-${place}`, { look: PLACES[place].look, lit: place, cast, depth: 0.45, ...o });
+/** people standing in a country, all of it in focus */
+export const at = (clip: string, lit: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(clip, { look: PLACES[lit].look, lit, cast, depth: 1, ...o });
+
+/** the lesser ones of each tribe are painted over their chief's drawing, the same as in the fights */
+export const TINT = { skulker: [0.82, 1.32, 0.66, 0.42], weaver: [1.08, 0.86, 1.5, 0.42], snapper: [1.28, 1.1, 0.74, 0.4], talon: [1.5, 0.86, 0.64, 0.25], clan: [1.36, 0.78, 0.7, 0.3] } satisfies Record<string, [number, number, number, number]>;
+
+/** how tall each animal stands beside a man, and how large its head is filmed beside his */
+const BESIDE: Record<string, [stand: number, head: number]> = {
+  bear: [0.8, 0.8], moose: [1.3, 0.7], boar: [0.6, 0.78], elk: [1.2, 0.68], platypus: [0.24, 0.66], mountainLion: [0.62, 0.74], bobcat: [0.46, 0.74], buffalo: [0.98, 0.84], wolf: [0.62, 0.76], eagle: [0.44, 0.78], falcon: [0.36, 0.76],
+};
+
 /** Everything that changes with the animal. */
 export function kit(a: AnimalDef) {
   const mind = (text: string, d: Direction = {}): Beat => ({ speaker: a.name, text, who: 'mate', voice: 'mind', ...d });
-  const mah = (text: string, d: Direction = {}): Beat => ({ speaker: 'Mahery', text, who: 'me', ...d });
-  /** the animal, filmed: out of the dark, by day, at a fire, or in the snow */
-  const beast = (kind: 'dark' | 'day' | 'night' | 'snow', o: FilmExtra = {}): Shot => film(`m-${a.id}-${kind}`, o);
-  /** Mahery himself, half man and half this animal: as the bond is made, the morning after it, or at a fire */
-  const hero = (kind: 'bond' | 'dawn' | 'fire', o: FilmExtra = {}): Shot => film(`h-${a.id}-${kind}`, o);
-  /** either of them close, in the country the scene happens in: see PLACES in looks.ts */
-  const at = (who: 'h' | 'm', place: PlaceId, o: FilmExtra): Shot => film(`${who}-${a.id}-cut`, { look: PLACES[place].look, place, ...o });
-  const heroAt = (place: PlaceId, o: FilmExtra = {}): Shot => at('h', place, o);
-  const beastAt = (place: PlaceId, o: FilmExtra = {}): Shot => at('m', place, o);
-  /** the same Mahery with his back to us, standing or sitting in a wide shot: middle of his head, top of his hair, height */
-  const him = (pose: 'back' | 'sit', x: number, y: number, h: number, o: Partial<Him> = {}): Him => ({ art: `h-${a.id}-${pose}`, x, y, h, ...o });
+  const mah = (text: string, d: Direction = {}): Beat => ({ speaker: 'Mahery', text, who: ME, ...d });
+  const ME = `mahery-${a.id}`, [tall, big] = BESIDE[a.id], bird = a.id === 'eagle' || a.id === 'falcon';
+  /** Mahery, half man and half this animal, close */
+  const me = (x: number, size: Size = 'near', o: Part = {}): Actor => face(ME, x, size, o);
+  /** the animal, close */
+  const mate = (x: number, size: Size = 'near', o: Part = {}): Actor => ({ ...face(a.id, x, size), h: SIZE[size][0] * big, y: SIZE[size][1] + 0.05, ...o });
+  /** the animal beside a man who is `h` tall. */
+  const beside = (x: number, h = 0.7, o: Part = {}): Actor => (bird ? double(a.id, x, h * tall, [['idle', 0, 1]], o) : stand(a.id, x, h * tall, o));
+  const meAt = (x: number, h = 0.7, o: Part = {}): Actor => stand(ME, x, h, o);
+  const meDoes = (x: number, h: number, moves: NonNullable<Actor['moves']>, o: Part = {}): Actor => double(ME, x, h, moves, o);
+  /** on his knees (the platypus's Mahery only ever drops into a crouch) */
+  const kneels = (x: number, h = 0.7, o: Part = {}): Actor => meDoes(x, h, [['death', a.id === 'platypus' ? 2 : 3, 1]], o);
+  const myHand = (x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => hand(ME, x, y, kind, o);
+  /** the two of them together, he on the left and it on the right, or the other way about */
+  const two = (place: PlaceId, o: Omit<FilmExtra, 'him'> & { him?: Part; it?: Part; size?: Size; swap?: boolean } = {}): Shot => {
+    const { him, it, size = 'near', swap, ...rest } = o;
+    return on(place, [mate(swap ? 0.28 : 0.72, size, it), me(swap ? 0.68 : 0.32, size, him)], rest);
+  };
+  /** past his shoulder, at somebody on the right */
+  const past = (place: PlaceId, who: Actor, o: FilmExtra = {}): Shot => on(place, [who, me(0.09, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4 })], o);
+  /** and the answer: past somebody's shoulder on the right, at him */
+  const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(0.36, size, him), face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })], rest); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, call, mind, mah, beast, hero, heroAt, beastAt, him, low: a.name.toLowerCase() };
+  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, myHand, two, past, facing, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;
+export type { ViewId };

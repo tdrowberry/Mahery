@@ -5,7 +5,9 @@ const HASH = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p,
 /** The film itself, scaled up without going soft, and leaning into the mood of the scene. */
 export const FOOTAGE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uInk;
+float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
 vec3 soft(vec2 uv){ vec3 c=vec3(0.); float n=0.; for(int i=0;i<21;i++){ float a=float(i)*2.4, r=sqrt(float(i)/21.); c+=texture(uTex,uv+vec2(cos(a),sin(a)*uSize.x/uSize.y)*r*uBlur*.016,uBlur*2.4).rgb; n+=1.; } return c/n; }
 vec3 big(vec2 uv){ // Catmull-Rom in nine fetches
   vec2 p=uv*uSize, c=floor(p-.5)+.5, f=p-c, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2;
@@ -20,7 +22,11 @@ void main(){
   vec3 n=texture(uTex,uv-vec2(0.,e.y)).rgb, s=texture(uTex,uv+vec2(0.,e.y)).rgb, w=texture(uTex,uv-vec2(e.x,0.)).rgb, x=texture(uTex,uv+vec2(e.x,0.)).rgb;
   vec3 lo=min(c,min(min(n,s),min(w,x))), hi=max(c,max(max(n,s),max(w,x)));
   c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03); if(uBlur>.01) c=soft(uv);
-  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat)*uTone;
+  float l=dot(c,vec3(.3,.59,.11));
+  if(uInk>.01){ // the pen and the quieter colours of the painted figures who stand in it
+    vec2 q=uv*uSize; float g=vn(vec2(q.x*.30+q.y*.10,q.y*.055-q.x*.012))*.6+vn(vec2(q.x*.62-q.y*.16,q.y*.10+q.x*.03))*.4-.5, mid=smoothstep(.03,.2,l)*(1.-smoothstep(.55,.95,l));
+    c*=1.+g*.34*mid*uInk; c=mix(vec3(l),c,1.-.2*uInk); }
+  c=mix(vec3(l),c,uSat)*uTone;
   c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.42*smoothstep(.72,1.,p);
   if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
   o=vec4(c,1.);
