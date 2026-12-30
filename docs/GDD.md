@@ -234,22 +234,22 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Decided by Tyler
 
-Tyler settled these on 30 December 2026. The script in pull request 4 follows them. If anything else in the game or these docs disagrees, these win.
+Tyler settled these on 30 December 2026. If anything in the game or the sections above disagrees, the game has not caught up yet, and these win.
 
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
 - **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
 - **A forbidden bond shows in the face**, which looks more like the animal's. People with good bonds mostly keep a human face and form.
 - **The five leaders lead forbidden tribes.** They were never part of the normal bond tribes. They are evil bond leaders.
 - **Yorrun and his clan are a wolf tribe**, and Mahery's father Orren was bonded to a wolf.
+- **The man Orren spares is from another good tribe**, not an evil one.
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
 - **Mahery does not die in the dark ending.** It is left open for a second game.
 
 ## Questions for Tyler
 
-1. **Did Corvath already lead the raven tribe when Orren spared him?** The script says so, with enough of the man left in him to be worth sparing. That was made up to fit Tyler's answers.
-2. **Should one save be able to see both endings?** At present the choice comes once per save.
-3. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
-4. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
+1. **Should one save be able to see both endings?** At present the choice comes once per save.
+2. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
+3. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
 
 ## Known problems
 
