@@ -5,7 +5,7 @@ import { describe } from '../engine/describe';
 
 // Every fighter that stands in Mahery's way.
 //
-// The Broken Pack carry the five forbidden bonds, which do not stop at half: there is more animal in
+// The Broken Pack carry five of the bonds the gods forbid, which do not stop at half: there is more animal in
 // them than human. Each chapter's fighters work around one idea, and each stage mixes roles so the player
 // has to decide who falls first and what has to be answered right now:
 //   1 Snake      poison that stacks, and strikers who feed on it
@@ -371,7 +371,7 @@ const ROSTER: EnemyDef[] = [
   // ---------- Final chapter: the clan ----------
   enemy({
     id: 'clanSpirit', ch: 6, role: 'beast', name: 'Clan Spirit', color: '#8a2f2a', art: 'wolf', corrupted: true, scale: 0.8,
-    description: 'A wolf of the clan. There is nothing forbidden about this bond. It only does as the chief says.',
+    description: 'A wolf of the clan. The gods never forbade this bond. It only does as the chief says.',
     hp: 0.5, str: 0.75, footing: 3, speed: 14,
     moves: {
       maul: m('Maul', ['pounce', 'charge'], [hit(1), bleed(0.22)], { w: 3 }),
@@ -400,7 +400,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'yorrun', ch: 6, role: 'boss', name: 'Yorrun', title: 'the Old Chief', color: '#6e2620', art: 'oldChief', scale: 1.25,
-    description: 'Direwolf-bonded, and chief for longer than Mahery has been alive. No tribe would call his bond forbidden. He killed Mahery’s father for sparing an enemy.',
+    description: 'Direwolf-bonded, and chief for longer than Mahery has been alive. The gods never forbade his bond. He killed Mahery’s father for sparing an enemy.',
     hp: 3.4, str: 0.98, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
     moves: {
       bite: m('Direwolf Bite', BITE, [hit(0.9), bleed(0.22)]),

@@ -19,7 +19,7 @@ const mercy = (k: Kit): Fate[] => [
   ['Corvath', 'Came down off the ridge, and sat at Orren’s fire.', by('g06', { look: 'filmFire' })],
   [`The ${k.low}`, 'Has the warmest place at the fire.', beside(k.beastAt('campfire'))],
   ['Yorrun', 'Lived past the white rocks. His son went to see him every spring.', film('g13', { via: 'black', viaMs: 900, from: [0.65, 0.6, 0.74], end: [0.65, 0.6, 0.69], ms: 7000 })],
-  ['Mahery', 'Leads the clan now. Nobody kneels.', beside(k.heroAt('campfire'))],
+  ['Mahery', 'Leads the tribe now. Nobody kneels.', beside(k.heroAt('campfire'))],
   ['Orren', 'Was right.', by('g12')],
 ];
 
@@ -31,7 +31,7 @@ const blood = (k: Kit): Fate[] => [
   ['Rill', 'Never came back.', beside(film('c4l', { look: 'filmNight' }), 0.5)],
   ['Corvath', 'Wished that he had kept it to himself.', by('g11', { look: 'filmNight' })],
   [`The ${k.low}`, 'Stayed.', beside(k.beast('night', { look: 'filmNight' }))],
-  ['Mahery', 'Sat where Yorrun sat.', beside(k.heroAt('campfire', { desat: 0.35 }))],
+  ['Mahery', 'Was chief after Yorrun. They were afraid of him too.', beside(k.heroAt('campfire', { desat: 0.35 }))],
   ['Yorrun’s son', 'Has a son of his own now.', by('k06', { look: 'filmNight' })],
 ];
 
