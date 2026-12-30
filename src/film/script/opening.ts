@@ -21,7 +21,7 @@ export const PROLOGUE_WAKE: Beat[] = [
   tell('We were at war. My father, Orren, was the best fighter in the clan, and he hated every minute of it.', { shot: film('p02', { ...storm, from: [0.5, 0.48, 1], end: [0.5, 0.42, 0.8] }), acts: [cue('spears', 400, 0.7)] }),
   tell('He beat an enemy warrior. He had him on his knees, with a spear at his throat. One push would have done it.', { shot: film('p03', { ...storm, end: [0.52, 0.5, 0.82] }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)] }),
   say('Orren', 'I watched you fight. You are an honorable man, and so am I. Get up. Enough people have died tonight.', { who: 'father', hold: 6400, shot: film('p04', { ...storm }), acts: [cue('breath', 300, 0.8)] }),
-  tell('My father knew an honorable man when he saw one. He gave him his hand, and he let him go home. He had more heart than the rest of us put together.', { hold: 6800, shot: film('p05', { ...storm }), acts: [cue('steps', 600, 0.8), cue('thunder', 2600, 0.5)] }),
+  tell('My father knew an honorable man when he saw one. He helped him up off the ground, and he let him go home. He had more heart than the rest of us put together.', { hold: 6800, shot: film('p05', { ...storm }), acts: [cue('steps', 600, 0.8), cue('thunder', 2600, 0.5)] }),
   tell('Chief Yorrun saw it. He was bonded to a great wolf, and the whole clan followed it. He had never spared anyone in his life, and he did not forgive men who did.', {
     bed: { fire: 0.8, drone: 0.7 }, acts: [cue('drum', 300, 0.9), cue('drum', 1500, 0.9)],
     shot: film('p06', { ...court, via: 'dissolve', viaMs: 1100, end: [0.5, 0.54, 0.78], ms: 11000 }),
@@ -48,14 +48,14 @@ export const PROLOGUE_WAKE: Beat[] = [
 export const bonding = (k: Kit): Beat[] => {
   const { a } = k, v = a.voice.prologue;
   return [
-    tell(`It was ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${k.low}. It could have killed me on any of those three nights.`, { hold: 5200, bed: { night: 0.6, drone: 0.4 }, music: 'none', acts: [cue('breath', 300), k.call(1500, 0.6)], shot: k.beast('dark', { look: 'filmNight', via: 'black', viaMs: 700, end: [0.5, 0.5, 0.86] }) }),
+    tell(`It was ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${k.low}. It could have left me there on any of those three nights.`, { hold: 5200, bed: { night: 0.6, drone: 0.4 }, music: 'none', acts: [cue('breath', 300), k.call(1500, 0.6)], shot: k.beast('dark', { look: 'filmNight', via: 'black', viaMs: 700, end: [0.5, 0.5, 0.86] }) }),
     tell('It put its head against mine instead, and something in us joined. I felt its heart beating next to my own, and it felt mine.', {
       hold: 7200, bed: { night: 0.4, heart: 0.8 }, shot: k.hero('bond', { look: 'filmNight', via: 'dissolve', viaMs: 1300, end: [0.5, 0.48, 0.86] }),
       acts: [cue('bond', 1100, 1), { do: 'light', x: 0.5, y: 0.6, n: 16, at: 1400, color: [1, 0.78, 0.36] }, cue('beat', 2600, 0.8), cue('beat', 2850, 0.6), cue('beat', 4000, 0.8), cue('beat', 4250, 0.6)],
     }),
     k.mah('...I can hear you.', { hold: 3400, shot: k.hero('bond', { look: 'filmNight', from: [0.42, 0.47, 0.8], end: [0.4, 0.46, 0.68], ms: 5000 }) }),
     k.mind(FIRE_VOICES[a.id].bond, { shot: k.hero('bond', { look: 'filmNight', from: [0.6, 0.47, 0.8], end: [0.62, 0.46, 0.68], ms: 6000 }) }),
-    tell('Then the bond changed me. Half of you stays human. The other half is for good. Nobody has ever changed back.', {
+    tell('Then the bond changed me. Half of you stays human. The other half never will be again. Nobody has ever changed back.', {
       bed: { wind: 0.5 }, hold: 6800, shot: film('b01', { via: 'white', viaMs: 1300 }),
       acts: [{ do: 'light', x: 0.5, y: 0.75, n: 26, at: 1300, color: [1, 0.76, 0.4] }, cue('bond', 900, 1), cue('riser', 3600, 0.7), { do: 'fade', v: 1, ms: 900, at: 5900, color: [1, 1, 1] }],
     }),

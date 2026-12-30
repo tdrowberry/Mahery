@@ -80,6 +80,8 @@ void main(){
     float r=smoothstep(.12,.62,length(d*vec2(1.,.9))); vec3 s=vec3(0.); for(int i=0;i<8;i++){ float t=float(i)*.785; s+=texture(uTex,vUv+vec2(cos(t),sin(t))*.006*(.4+r*2.2)).rgb; } c=mix(c,s/8.,uMemory*(.25+.75*r)); b*=1.+uMemory*1.4;
   }
   vec3 st=vec3(0.); for(int i=-7;i<=7;i++){ float n=float(i), X=vUv.x+n*.026; st+=max(texture(uBloom,vec2(X,vUv.y)).rgb-.32,0.)*exp(-n*n*.045)*(1.-abs(n)/8.)*smoothstep(0.,.05,X)*smoothstep(1.,.95,X); }
+  // somebody dark in front of snow or sun stays solid: the glow goes round them, not through them
+  float lit=smoothstep(.3,.8,dot(c,vec3(.33))); b*=mix(min(1.,.2/max(dot(b,vec3(.33)),.01)),1.,lit); st*=mix(min(1.,.1/max(dot(st,vec3(.33)),.01)),1.,lit);
   c+=b*.4+mix(st,vec3(dot(st,vec3(.4)))*vec3(.55,.8,1.35),.45)*uStreak;
   float pk=max(c.r,max(c.g,c.b)); if(pk>.7){ float t=.7+.3*(1.-exp(-(pk-.7)/.5)); c=mix(c*t/pk, vec3(t), clamp((pk-1.1)*.25,0.,.8)); }
   c=pow(max(c,0.),vec3(.88));

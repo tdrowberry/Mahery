@@ -119,7 +119,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'sessik', ch: 1, role: 'boss', name: 'Sessik', title: 'the Coiled', color: '#2f6b4f', art: 'enemy-snake',
-    description: 'Leader of the snake-bonded on this stretch of road. He let a forbidden bond in to be strong enough for revenge, and the revenge is all that is left.',
+    description: 'Leader of the snake-bonded on this stretch of road. Bonded to a kind that is forbidden, cast out for it, and he chose cruelty.',
     hp: 4.7, str: 1.26, footing: 7, speed: 9, marks: 30, guaranteedLoot: 'guard3', loot: [{ itemId: 'guard2', chance: 0.16 }, { itemId: 'speed2', chance: 0.12 }],
     moves: {
       spit: m('Venom Spit', VENOM, [hit(0.5), poison(0.3)]),

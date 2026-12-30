@@ -5,6 +5,8 @@
 #   clan       the two warriors at the edge of the camp have the ears of the wolf their tribe grew up around
 #   yorrun     past the white rocks Yorrun is still half wolf: nobody changes back
 #   skarrow    lying in the snow he has the same pink head and brown feathers as when he is standing
+#   crowd      most of the clan round the fire have wolf ears too: a bond is common here
+#   eyes       the four who were let live have brown eyes in the good ending, not burning red ones
 #   edges      a branch and some grass that came and went at the edge of two cut-out animals
 #   stranger   the plain man who stood where the half animal Mahery now stands on Corvath's ridge
 #
@@ -19,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 loops = __import__('film-loops')
 ART = loops.ROOT + '/public/art/'
 OUT = sys.argv[1]
-WHAT = sys.argv[2:] or ['platypus', 'clan', 'yorrun', 'skarrow', 'edges', 'stranger']
+WHAT = sys.argv[2:] or ['platypus', 'clan', 'yorrun', 'skarrow', 'crowd', 'eyes', 'edges', 'stranger']
 
 
 def ramp(v, a, b):
@@ -164,6 +166,47 @@ def skarrow():
         im = im * (1 - red) + pink * red
         out.append(im.clip(0, 255).astype(np.uint8))
     save('c4n', out)
+
+
+# middle of the top of each head, how tall the ears are, how far the head is turned
+HEADS = {
+    'p06': [(46, 149, 38, 6), (128, 163, 36, 6), (185, 170, 33, 8), (292, 198, 27, 8), (335, 206, 25, 8), (434, 221, 19, 4),
+            (1108, 164, 38, -6), (974, 172, 36, -6), (862, 202, 29, -8), (820, 208, 25, -6), (747, 221, 20, -4), (712, 224, 19, -4)],
+    'k02': [(54, 203, 34, 4), (152, 205, 35, 14), (262, 220, 38, 18), (334, 226, 31, 10), (818, 230, 30, -8), (897, 217, 38, -14), (980, 220, 27, -8), (1024, 206, 37, -12), (1117, 196, 34, -6)],
+    'n-son': [(56, 209, 28, 4), (265, 232, 24, 3), (346, 234, 23, 0), (459, 234, 24, 0), (538, 241, 21, 0), (616, 238, 23, 0), (713, 240, 23, -3)],
+}
+
+
+def crowd():
+    for name, heads in HEADS.items():
+        f = loops.read(loops.R + name + '.mp4')
+        tint = (0.42, 0.44, 0.52) if name != 'n-son' else (0.36, 0.42, 0.55)
+        L, R = ears(tint)
+        moves = [follow(f, (max(26, x - 20), min(1126, x + 20), y - 4, y + 34)) for x, y, _, _ in heads]
+        out = []
+        for i, im in enumerate(f):
+            im = im.astype(np.float32)
+            for (x, y, size, lean), t in zip(heads, moves):
+                dx, dy = np.clip(t[i], -14, 14)
+                im = put(im, L, x - size * 0.34 + dx, y + size * (0.2 + lean * 0.006) + dy, size, -lean)
+                im = put(im, R, x + size * 0.34 + dx, y + size * (0.2 + lean * 0.006) + dy, size, -lean)
+            out.append(im.clip(0, 255).astype(np.uint8))
+        save(name, out)
+
+
+def eyes():
+    for name, (x0, x1, y0, y1) in {'g01': (210, 390, 120, 180), 'g02': (225, 375, 95, 175), 'g03': (305, 410, 75, 140), 'g04': (260, 320, 95, 150)}.items():
+        out = []
+        for f in loops.read(loops.R + name + '.mp4'):
+            z = f[y0:y1, x0:x1].astype(np.float32)
+            b, g, r = z[..., 0], z[..., 1], z[..., 2]
+            lim = 1.9 if name != 'g04' else 2.3
+            m = cv2.GaussianBlur((ramp(r / (b + 1), lim, lim + 0.5) * ramp(r, 90, 140) * ramp(r / (g + 1), 1.35, 1.6)).astype(np.float32), (0, 0), 0.7)[..., None]
+            brown_ = (z.mean(2, keepdims=True) * np.float32([0.42, 0.78, 1.12]))
+            f = f.copy()
+            f[y0:y1, x0:x1] = (z * (1 - m) + brown_ * m).clip(0, 255)
+            out.append(f)
+        save(name, out)
 
 
 def edges():
