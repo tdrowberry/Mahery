@@ -1,6 +1,6 @@
 # Mahery: Game Design Document
 
-This describes the game as it is built. The numbers were read from the code on 30 December 2026; where this page and the code disagree, the code is right and this page needs fixing. Each section names the file that settles it. Story facts Tyler has settled that the game may not show yet are under [Decided by Tyler](#decided-by-tyler), and anything still open is under [Questions for Tyler](#questions-for-tyler).
+This describes the game as it is built. The numbers were read from the code on 30 December 2026; where this page and the code disagree, the code is right and this page needs fixing. Each section names the file that settles it. Story facts Tyler has settled are under [Decided by Tyler](#decided-by-tyler), and anything still open is under [Questions for Tyler](#questions-for-tyler).
 
 Related: [STORY_AND_WORLD.md](STORY_AND_WORLD.md) (story; its last section is what was filmed), [SKILLS_AND_CLASSES.md](SKILLS_AND_CLASSES.md) (the eleven animals; its skill tables are the first plan, and [Abilities](#abilities) below replaces them), [CLAUDE_CODE_PROMPT.md](CLAUDE_CODE_PROMPT.md) (how to brief Claude Code for more work), [README](../README.md) (how to run it).
 
@@ -170,17 +170,17 @@ Yorrun is bonded to a direwolf. His fighter art is the half-wolf Mahery repainte
 
 Source: `src/film/script/`, with the animal's lines in `src/data/animals.ts`, `roadVoices.ts` and `fireVoices.ts`. This follows the rewritten script of 30 December 2026 ([pull request 4](https://github.com/tdrowberry/Mahery/pull/4)).
 
-- **The world.** Bonds between people and animals are common and for life, and whole tribes have grown up around one animal. A bond leaves half of a person human. **Forbidden bonds** do not: they leave a person more animal than human. The script names five: snake, spider, crocodile, vulture and raven.
+- **The world.** Bonds between people and animals are common and for life, and whole tribes have grown up around one animal. A bond leaves half of a person human. The gods have **forbidden** the kinds that do not. Whoever carries one is eaten up by the animal's hunger until there is more animal than human. The script names snake, spider, scorpion, crocodile, alligator, vulture and raven, and says there are more. The five Mahery meets are snake, spider, crocodile, vulture and raven.
 - **The night.** Mahery is sixteen. His father Orren beats an enemy warrior, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out. Yorrun is bonded to a great wolf, and his clan follows it.
 - **The bond.** Three nights later an animal that has followed Mahery makes an ordinary bond with him. He is half that animal from then on. He swears to go back and kill Yorrun.
 - **The road.** Seven years later he starts home. The only road is held by the Broken Pack, outcasts who carry the forbidden bonds. He beats their five leaders, finds a person still in each one, and lets them live.
-- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that he became more animal than human without a forbidden bond, and shares his food with him. In chapter five he learns that Corvath is the man his father spared.
-- **The end.** Yorrun calls the five forbidden things. Mahery answers that there was a person in every one of them, and that he is still looking for the one in Yorrun. Yorrun ends on his knees, with his own son watching as Mahery once did.
+- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that the hunger that had hold of him was his own and not his bond's, and shares his food with him. In chapter five he learns that Corvath is the man his father spared.
+- **The end.** Yorrun says the gods forbade the five leaders' bonds, and that nothing is left in them but hunger. Mahery answers that there was a person in every one of them, and that he is still looking for the one in Yorrun. Yorrun ends on his knees, with his own son watching as Mahery once did.
 
 | Choice | What happens |
 |---|---|
-| Kill him | The clan kneels to Mahery and the people he spared walk away. Twenty years later Yorrun's son comes to his fire. The card reads "It goes on". |
-| Banish him | Yorrun walks out as Mahery once did. His son grows up at Mahery's fire and has never had to kill anyone. Mahery leads the clan, and nobody kneels. The card reads "It stops here". |
+| Kill him | The clan kneels to Mahery out of fear, he takes Yorrun's place as chief, and the people he spared walk away. Twenty years later Yorrun's son comes to his fire. The card reads "It goes on". |
+| Banish him | Yorrun walks out as Mahery once did. The clan kneels to Mahery, and he tells them to get up: he will lead them, but nobody kneels. Yorrun's son grows up at his fire and has never had to kill anyone. The card reads "It stops here". |
 
 Both endings close with a run of cards saying what became of the main characters. A player who leaves before choosing is asked again when they continue that save.
 
@@ -234,7 +234,7 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Decided by Tyler
 
-Tyler settled these on 30 December 2026. Where the sections above still differ, the game has not caught up yet, and these win.
+Tyler settled these on 30 December 2026. The script in pull request 4 follows them. If anything else in the game or these docs disagrees, these win.
 
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
 - **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
@@ -245,9 +245,10 @@ Tyler settled these on 30 December 2026. Where the sections above still differ, 
 
 1. **Is this how a forbidden bond should look?** The Broken Pack have animal bodies or heads, while Mahery has only ears, horns, fur or feathers.
 2. **What was Orren's bond?** He belonged to Yorrun's wolf tribe, and the script does not say.
-3. **Should one save be able to see both endings?** At present the choice comes once per save.
-4. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
-5. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
+3. **Are the people who carry forbidden bonds outcasts?** The game treats the Broken Pack that way, and each leader has a story of how the bond came. Both were made up for the script.
+4. **Should one save be able to see both endings?** At present the choice comes once per save.
+5. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
+6. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
 
 ## Known problems
 
