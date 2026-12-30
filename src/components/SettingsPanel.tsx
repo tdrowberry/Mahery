@@ -97,15 +97,8 @@ export function SettingsPanel() {
             )}
 
             <div className="settings-section">
-              <div className="settings-row"><span>Cloud save</span></div>
-              <div className="muted small" style={{ marginBottom: 8 }}>
-                Sign in with your Google Play account to keep saves synced across devices - available
-                once Mahery is published to the Play Store. For now, progress saves locally on this
-                device.
-              </div>
-              <button className="btn btn-sm" disabled title="Coming once Mahery is on the Play Store">
-                Sign in with Google Play (coming soon)
-              </button>
+              <div className="settings-row"><span>Saves</span></div>
+              <div className="muted small">Your progress is kept on this device.</div>
             </div>
 
             <div className="settings-section">
