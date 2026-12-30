@@ -353,7 +353,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'corvath', ch: 5, role: 'boss', name: 'Corvath', title: 'the Unbound', color: '#1c1a2e', art: 'enemy-raven',
-    description: 'Leader of the raven tribe and of the whole Broken Pack, and more raven than man. He is the enemy Mahery’s father let live.',
+    description: 'Leader of the raven tribe and of the whole Broken Pack, and more raven than man. He feeds his people on other people’s wars, and Mahery’s father cost him one.',
     hp: 3.55, str: 1.06, footing: 10, speed: 18, marks: 100, guaranteedLoot: 'strength5', loot: [{ itemId: 'strength4', chance: 0.16 }, { itemId: 'speed4', chance: 0.12 }],
     moves: {
       storm: m('Feather Storm', ['feather', 'aoe'], [hit(0.6), put('marked', 2, 0.25)], { on: 'allEnemies' }),
