@@ -31,7 +31,7 @@ const blood = (k: Kit): Fate[] => [
   ['Rill', 'Never came back.', beside(film('c4l', { look: 'filmNight' }), 0.5)],
   ['Corvath', 'Wished that he had kept it to himself.', by('g11', { look: 'filmNight' })],
   [`The ${k.low}`, 'Stayed.', beside(k.beast('night', { look: 'filmNight' }))],
-  ['Mahery', 'Was chief after Yorrun. They were afraid of him too.', beside(k.heroAt('campfire', { desat: 0.35 }))],
+  ['Mahery', 'Is not finished yet.', beside(k.heroAt('campfire', { desat: 0.35 }))],
   ['Yorrun’s son', 'Has a son of his own now.', by('k06', { look: 'filmNight' })],
 ];
 

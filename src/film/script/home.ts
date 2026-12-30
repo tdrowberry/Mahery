@@ -84,7 +84,8 @@ export const kill = (k: Kit): Beat[] => [
   hush(3400, { bed: { fire: 0.7, heart: 1 }, shot: film('k06', { ...fire, via: 'dissolve', viaMs: 500, ms: 4000 }) }),
   k.mah('I know. I have been waiting for you.', { hold: 5200, bed: { fire: 0.5, heart: 1.2 }, shot: film('k04', { ...night, from: [0.29, 0.5, 0.57], end: [0.3, 0.48, 0.5], ms: 5200, him: k.him('sit', 0.315, 0.24, 0.7, { light: [0.46, 0.46, 0.66], rim: [0.3, 0.18, 0.12] }) }), acts: [cue('riser', 2200, 1)] }),
   hush(2400, { bed: {}, shot: film('p11', { ...night }), acts: [{ do: 'fade', v: 1, ms: 40 }, cue('boom', 0, 1.1)] }),
-  hush(6400, { music: 'theme', card: { title: 'Mahery', sub: 'It goes on', style: 'end' }, shot: film('p11', { ...night, via: 'black', viaMs: 1200 }) }),
+  tell('He did not kill me. What happened by that fire is another story.', { hold: 6400, bed: { wind: 0.5 }, shot: film('p11', { ...night, via: 'black', viaMs: 1600 }), acts: [cue('drum', 3600, 0.7)] }),
+  hush(6400, { music: 'theme', card: { title: 'Mahery', sub: 'To be continued', style: 'end' }, shot: film('p11', { ...night, via: 'black', viaMs: 1200 }) }),
   ...afterwards(k, 'kill'),
 ];
 

@@ -119,7 +119,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'sessik', ch: 1, role: 'boss', name: 'Sessik', title: 'the Coiled', color: '#2f6b4f', art: 'enemy-snake',
-    description: 'Leader of the snake-bonded on this stretch of road. Bonded, exiled, and he chose cruelty.',
+    description: 'Leader of the snake tribe. He robs everyone who walks this road, and he enjoys it.',
     hp: 4.7, str: 1.26, footing: 7, speed: 9, marks: 30, guaranteedLoot: 'guard3', loot: [{ itemId: 'guard2', chance: 0.16 }, { itemId: 'speed2', chance: 0.12 }],
     moves: {
       spit: m('Venom Spit', VENOM, [hit(0.5), poison(0.3)]),
@@ -179,7 +179,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'vethra', ch: 2, role: 'boss', name: 'Vethra', title: 'the Weaver', color: '#2e2440', art: 'enemy-spider',
-    description: 'Leader of the spider-bonded in the webbed forest. Nobody came for him but the spider, and now nobody leaves.',
+    description: 'Leader of the spider tribe in the webbed forest. Nobody who comes to him is allowed to leave.',
     hp: 3.9, str: 1.06, footing: 8, speed: 10, marks: 50, guaranteedLoot: 'speed4', loot: [{ itemId: 'speed3', chance: 0.14 }, { itemId: 'instinct3', chance: 0.1 }],
     moves: {
       cast: m('Cast the Net', ['web', 'aoe'], [hit(0.45), put('speedDown', 2, 0.3)], { on: 'allEnemies' }),
@@ -237,7 +237,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'drevik', ch: 3, role: 'boss', name: 'Drevik', title: 'the Drowned', color: '#425440', art: 'enemy-crocodile',
-    description: 'Leader of the crocodile-bonded on the river road. He called for help as he drowned, and only the crocodile came.',
+    description: 'Leader of the crocodile tribe on the river road. He drowned his own brothers for it, and it was not enough.',
     hp: 3.35, str: 0.98, footing: 9, speed: 8, armor: 0.25, marks: 65, guaranteedLoot: 'vitality5', loot: [{ itemId: 'guard3', chance: 0.14 }, { itemId: 'vitality3', chance: 0.1 }],
     moves: {
       clamp: m('Clamp Down', ['shadow', 'charge'], [hit(0.9), put('speedDown', 2, 0.35)]),
@@ -294,7 +294,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'skarrow', ch: 4, role: 'boss', name: 'Skarrow', title: 'the Unburied', color: '#5e3a34', art: 'enemy-vulture',
-    description: 'Leader of the vulture-bonded. To him everyone is prey that has not fallen yet, and he does not like to remember that he was ever anything else.',
+    description: 'Leader of the vulture tribe. To him everyone is prey that has not fallen yet, and he does not like to remember that he was ever anything else.',
     hp: 3.65, str: 1.17, footing: 9, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
     moves: {
       curse: m('Carrion Curse', ['skull', 'aoe'], [hit(0.4), put('rot', 3, 0.6)], { on: 'allEnemies' }),
@@ -353,7 +353,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'corvath', ch: 5, role: 'boss', name: 'Corvath', title: 'the Unbound', color: '#1c1a2e', art: 'enemy-raven',
-    description: 'Leader of the whole Broken Pack, and more raven than man. He is the enemy Mahery’s father let live.',
+    description: 'Leader of the raven tribe and of the whole Broken Pack, and more raven than man. He is the enemy Mahery’s father let live.',
     hp: 3.55, str: 1.06, footing: 10, speed: 18, marks: 100, guaranteedLoot: 'strength5', loot: [{ itemId: 'strength4', chance: 0.16 }, { itemId: 'speed4', chance: 0.12 }],
     moves: {
       storm: m('Feather Storm', ['feather', 'aoe'], [hit(0.6), put('marked', 2, 0.25)], { on: 'allEnemies' }),

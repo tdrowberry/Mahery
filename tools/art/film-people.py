@@ -9,6 +9,7 @@
 #   eyes       the four who were let live have brown eyes in the good ending, not burning red ones
 #   web        Vethra's web is torn open where the sun comes in
 #   edges      a branch and some grass that came and went at the edge of two cut-out animals
+#   orren      Mahery's father is bonded to the wolf like his clan, so he has its ears (run on the clips `crowd` made)
 #   stranger   the plain man who stood where the half animal Mahery now stands on Corvath's ridge
 #
 #   pip install numpy opencv-python-headless ; python3 tools/art/film-people.py outdir [what ...]
@@ -22,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 loops = __import__('film-loops')
 ART = loops.ROOT + '/public/art/'
 OUT = sys.argv[1]
-WHAT = sys.argv[2:] or ['platypus', 'clan', 'yorrun', 'skarrow', 'crowd', 'eyes', 'web', 'edges', 'stranger']
+WHAT = sys.argv[2:] or ['platypus', 'clan', 'yorrun', 'skarrow', 'crowd', 'eyes', 'web', 'edges', 'stranger', 'orren']
 
 
 def ramp(v, a, b):
@@ -191,6 +192,53 @@ def crowd():
                 dx, dy = np.clip(t[i], -14, 14)
                 im = put(im, L, x - size * 0.34 + dx, y + size * (0.2 + lean * 0.006) + dy, size, -lean)
                 im = put(im, R, x + size * 0.34 + dx, y + size * (0.2 + lean * 0.006) + dy, size, -lean)
+            out.append(im.clip(0, 255).astype(np.uint8))
+        save(name, out)
+
+
+# Orren: the part of his head that is followed, then for each ear: which, foot x and y, height, turn; and the light on him
+ORREN = {
+    'p03': ((370, 430, 30, 95), [('R', 408, 40, 32, 0), ('L', 388, 44, 36, 4)], (0.5, 0.45, 0.45)),
+    'p04': ((520, 700, 70, 200), [('L', 536, 38, 110, 4), ('R', 688, 38, 110, -4)], (0.6, 0.5, 0.48)),
+    'p06': ((560, 594, 215, 275), [('L', 572, 219, 20, 4), ('R', 595, 219, 20, -4)], (0.4, 0.42, 0.5)),
+    'p08': ((520, 660, 90, 210), [('L', 540, 76, 86, 4), ('R', 638, 76, 86, -4)], (0.5, 0.5, 0.58)),
+    'p09': ((405, 490, 165, 235), [('L', 424, 178, 46, 6), ('R', 470, 178, 46, -10)], (0.2, 0.2, 0.26)),
+}
+
+
+# where he turns or walks, by hand: frame, then left foot, right foot and height of the ears
+TURNS = {
+    'p02': ([(0, 546, 82, 640, 82, 84), (30, 546, 82, 640, 82, 84), (52, 560, 80, 657, 82, 84), (79, 577, 64, 680, 80, 80), (105, 590, 62, 692, 78, 80), (158, 588, 62, 690, 78, 80), (185, 546, 82, 640, 82, 84)], (4, -4), (0.62, 0.52, 0.5)),
+    'p05': ([(0, 326, 54, 374, 58, 42), (68, 336, 54, 386, 58, 42), (136, 370, 52, 420, 56, 42), (205, 378, 50, 428, 54, 42), (273, 374, 52, 424, 56, 42), (479, 374, 52, 424, 56, 42)], (4, -10), (0.36, 0.32, 0.34)),
+    'c2c': ([(0, 340, 60, 400, 70, 62), (58, 356, 57, 416, 67, 62), (116, 362, 58, 422, 68, 62), (174, 366, 57, 426, 67, 62), (407, 368, 57, 428, 67, 62)], (4, -10), (0.42, 0.44, 0.52)),
+    'c3c': ([(0, 650, 116, 712, 116, 58), (26, 645, 110, 708, 110, 58), (53, 657, 95, 724, 97, 60), (80, 674, 88, 744, 91, 62), (106, 682, 88, 752, 91, 62), (133, 682, 88, 752, 91, 62), (160, 672, 104, 740, 106, 60), (187, 650, 116, 712, 116, 58)], (4, -6), (0.42, 0.5, 0.62)),
+}
+
+
+def turning(keys, n):
+    K = np.float32(keys)
+    v = np.stack([np.interp(np.arange(n), K[:, 0], K[:, j]) for j in range(1, 6)], 1)
+    k = cv2.getGaussianKernel(13, 3)[:, 0]
+    return np.stack([np.convolve(np.pad(v[:, j], 6, 'edge'), k, 'valid') for j in range(5)], 1)
+
+
+def orren():
+    for name, (keys, (a, b), tint) in TURNS.items():
+        L, R = ears(tint)
+        f = loops.read(loops.R + name + '.mp4')
+        out = []
+        for im, (lx, ly, rx, ry, size) in zip(f, turning(keys, len(f))):
+            im = put(put(im.astype(np.float32), L, lx, ly, size, a), R, rx, ry, size, b)
+            out.append(im.clip(0, 255).astype(np.uint8))
+        save(name, out)
+    for name, (box, where, tint) in ORREN.items():
+        E = dict(zip('LR', ears(tint)))
+        f = loops.read(loops.R + name + '.mp4')
+        out = []
+        for im, (dx, dy) in zip(f, follow(f, box)):
+            im = im.astype(np.float32)
+            for side, x, y, size, turn in where:
+                im = put(im, E[side], x + dx, y + dy, size, turn)
             out.append(im.clip(0, 255).astype(np.uint8))
         save(name, out)
 
