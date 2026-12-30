@@ -12,6 +12,7 @@ npm run dev      # http://localhost:5173
 npm test         # combat rules, saves, content checks, and simulated fights for every chapter
 npm run build    # production build to dist/ (only the art the game loads; see vite.config.ts)
 npm run art      # rebuild the battle and story art from the drawings in public/art
+npm run android:release  # signed bundle for Google Play; see docs/PLAY_STORE.md
 ```
 
 ## What is in it
