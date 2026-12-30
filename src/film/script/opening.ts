@@ -19,7 +19,7 @@ export const PROLOGUE_WAKE: Beat[] = [
     shot: film('p01', { ...storm, via: 'black', viaMs: 1800, end: [0.5, 0.52, 0.86] }),
   }),
   tell('We were at war. My father, Orren, was bonded to the wolf, like most of our clan. He was the best fighter we had, and he hated every minute of it.', { shot: film('p02', { ...storm, from: [0.5, 0.48, 1], end: [0.5, 0.42, 0.8] }), acts: [cue('spears', 400, 0.7)] }),
-  tell('He beat an enemy warrior. He had him on his knees, with a spear at his throat. One push would have done it.', { shot: film('p03', { ...storm, end: [0.52, 0.5, 0.82] }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)] }),
+  tell('He beat an enemy warrior, a man from another good tribe, no worse than ours. He had him on his knees, with a spear at his throat. One push would have done it.', { shot: film('p03', { ...storm, end: [0.52, 0.5, 0.82] }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)] }),
   say('Orren', 'I watched you fight. You are an honorable man, and so am I. Get up. Enough people have died tonight.', { who: 'father', hold: 6400, shot: film('p04', { ...storm }), acts: [cue('breath', 300, 0.8)] }),
   tell('My father knew an honorable man when he saw one. He gave him his hand, and he let him go home. He had more heart than the rest of us put together.', { hold: 6800, shot: film('p05', { ...storm }), acts: [cue('steps', 600, 0.8), cue('thunder', 2600, 0.5)] }),
   tell('That night they stood him in front of the whole clan.', { hold: 4600, bed: { fire: 0.8, drone: 0.7 }, acts: [cue('drum', 300, 0.9), cue('drum', 1500, 0.9)], shot: film('p06', { ...court, via: 'dissolve', viaMs: 1100, end: [0.5, 0.54, 0.78], ms: 8000 }) }),
