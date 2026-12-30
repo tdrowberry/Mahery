@@ -5,7 +5,8 @@ const HASH = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p,
 /** The film itself, scaled up without going soft, and leaning into the mood of the scene. */
 export const FOOTAGE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur;
+vec3 soft(vec2 uv){ vec3 c=vec3(0.); float n=0.; for(int i=0;i<21;i++){ float a=float(i)*2.4, r=sqrt(float(i)/21.); c+=texture(uTex,uv+vec2(cos(a),sin(a)*uSize.x/uSize.y)*r*uBlur*.016,uBlur*2.4).rgb; n+=1.; } return c/n; }
 vec3 big(vec2 uv){ // Catmull-Rom in nine fetches
   vec2 p=uv*uSize, c=floor(p-.5)+.5, f=p-c, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2;
   vec2 a=(c-1.)/uSize, b=(c+w2/w)/uSize, d=(c+2.)/uSize; vec3 s=vec3(0.);
@@ -18,7 +19,7 @@ void main(){
   vec3 c=big(uv); vec2 e=.8/uSize;
   vec3 n=texture(uTex,uv-vec2(0.,e.y)).rgb, s=texture(uTex,uv+vec2(0.,e.y)).rgb, w=texture(uTex,uv-vec2(e.x,0.)).rgb, x=texture(uTex,uv+vec2(e.x,0.)).rgb;
   vec3 lo=min(c,min(min(n,s),min(w,x))), hi=max(c,max(max(n,s),max(w,x)));
-  c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03);
+  c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03); if(uBlur>.01) c=soft(uv);
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat)*uTone;
   c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.42*smoothstep(.72,1.,p);
   if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);

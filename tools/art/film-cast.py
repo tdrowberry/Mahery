@@ -1,0 +1,243 @@
+# The cast of the film: the same model sheets the fights are drawn from (public/art/mahery, enemies,
+# companions), taken apart into a body and two arms and marked up so that they can act.
+#   python3 tools/art/film-cast.py [id ...]
+# Writes public/art/cast/<id>-<view>.webp and src/data/filmCast.json (read by src/film/puppets.ts).
+import os, sys, json
+import cv2, numpy as np
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+ART, OUT, DATA = ROOT + '/public/art/', ROOT + '/public/art/cast/', ROOT + '/src/data/filmCast.json'
+
+# ---- marks, in pixels of the sheets ----
+# f: from the front. q: three quarters on. b: from behind. eyes: x, y, half width, half height.
+# mouth: its two corners, or for a snout or beak ('h') the hinge and the tip.
+E = lambda *a: [list(e) + ([14, 7] if len(e) == 2 else []) for e in a]
+FACES = {
+ 'mahery/bear': {'f': (E((290,113),(355,113)), (292,184,353,184), 234), 'q': (E((329,113),(384,113,11,7)), (327,184,381,184), 232)},
+ 'mahery/moose': {'f': (E((330,197),(392,197)), (332,269,392,269), 308), 'q': (E((360,204),(415,204,11,7)), (363,275,412,273), 319)},
+ 'mahery/boar': {'f': (E((289,118),(350,118)), (283,196,356,196), 233), 'q': (E((352,117),(395,118,10,6)), (345,200,398,199), 233)},
+ 'mahery/elk': {'f': (E((339,233),(399,233)), (340,295,398,295), 337), 'q': (E((373,227),(420,227,10,7)), (373,294,418,290), 328)},
+ 'mahery/platypus': {'f': (E((281,133),(344,133)), (284,196,343,196), 239), 'q': (E((318,125),(371,126,11,7)), (320,193,370,189), 234)},
+ 'mahery/mountainLion': {'f': (E((279,122),(345,122)), (284,193,345,193), 232), 'q': (E((367,122),(415,125,11,7)), (369,190,421,189), 232)},
+ 'mahery/bobcat': {'f': (E((285,118),(346,118)), (288,180,343,180), 216), 'q': (E((339,116),(384,118,10,6)), (340,177,381,174), 215)},
+ 'mahery/buffalo': {'f': (E((292,150),(352,150)), (289,214,356,214), 255), 'q': (E((352,153),(394,154,10,6)), (344,219,396,217), 260)},
+ 'mahery/wolf': {'f': (E((294,151),(358,151)), (298,214,353,214), 257), 'q': (E((254,152),(203,155,10,7)), (208,214,252,217), 257)},
+ 'mahery/eagle': {'f': (E((299,218),(361,218)), (302,284,359,284), 322), 'q': (E((395,201)), (398,263,430,253), 297)},
+ 'mahery/falcon': {'f': (E((298,129),(364,129)), (304,193,358,193), 236), 'q': (E((260,124),(209,126,10,7)), (213,184,257,190), 231)},
+ 'mahery/default': {'f': (E((230,111),(290,111)), (232,180,286,180), 216), 'q': (E((280,111),(330,112,11,7)), (284,179,326,176), 215)},
+ 'enemies/snake': {'f': (E((387,132,15,9),(454,132,15,9)), (390,195,450,195), 236), 'q': (E((455,122,17,9),(515,124,9,9)), (462,184,511,181), 228)},
+ 'enemies/spider': {'f': (E((412,130,16,10),(476,130,16,10)), (424,192,464,192), 222), 'q': (E((367,122,16,10),(314,126,7,9)), (324,183,358,184), 220)},
+ 'enemies/crocodile': {'f': (E((291,105,14,9),(371,105,14,9)), (300,196,363,196), 235), 'q': (E((255,103,15,9),(184,107,5,9)), (268,150,142,199,'h'), 226)},
+ 'enemies/vulture': {'f': (E((289,129,13,11),(372,129,13,11)), None, 240), 'q': (E((256,108,15,11)), (269,154,158,190,'h'), 200)},
+ 'enemies/raven': {'f': (E((288,132,13,12),(373,132,13,12)), None, 232), 'q': (E((253,110,12,11)), (251,146,128,180,'h'), 192)},
+}
+# joints of the two ways the sheets are posed. arm: shoulder, elbow, wrist, finger tips. leg: hip, knee, ankle
+A_F = dict(chin=234, mid=320, neck=(320,245), waist=600, hip=720, near=[(110,320),(62,560),(66,715),(100,890)], far=[(532,320),(588,560),(580,715),(545,890)], legs=[[(220,760),(205,985),(215,1210)],[(420,760),(440,985),(435,1210)]], face=1)
+A_Q = dict(chin=232, mid=350, neck=(330,250), waist=600, hip=720, near=[(120,325),(66,560),(100,715),(170,880)], far=[(468,330),(510,560),(560,700),(560,880)], legs=[[(215,760),(205,985),(200,1210)],[(400,760),(420,985),(395,1200)]], face=1)
+B_F = dict(chin=257, mid=326, neck=(326,280), waist=650, hip=760, near=[(120,360),(62,600),(66,760),(90,930)], far=[(545,360),(605,600),(592,760),(565,930)], legs=[[(220,810),(205,1030),(190,1280)],[(450,810),(470,1030),(490,1280)]], face=1)
+B_Q = dict(chin=257, mid=235, neck=(260,280), waist=650, hip=760, near=[(465,365),(548,610),(505,775),(480,930)], far=[(150,390),(95,610),(66,770),(40,900)], legs=[[(400,810),(490,1020),(490,1290)],[(190,810),(230,1030),(180,1290)]], face=-1)
+C_F = dict(chin=236, mid=420, neck=(420,250), waist=590, hip=700, near=[(205,330),(130,560),(130,710),(150,870)], far=[(640,330),(700,560),(700,710),(680,870)], legs=[], face=1)
+C_Q = dict(chin=228, mid=470, neck=(450,250), waist=590, hip=700, near=[(215,335),(175,560),(200,720),(270,880)], far=[(575,335),(650,560),(690,720),(670,880)], legs=[], face=1)
+POSE = {k: (A_F, A_Q) for k in FACES}
+for k in ('mahery/wolf', 'mahery/falcon', 'enemies/crocodile', 'enemies/vulture', 'enemies/raven'): POSE[k] = (B_F, B_Q)
+POSE['enemies/snake'] = (C_F, C_Q)
+SP_Q = dict(C_Q, face=-1, mid=330, neck=(350,250), near=[(520,330),(545,540),(450,690),(400,850)], far=[(270,340),(250,540),(210,690),(180,840)])
+POSE['enemies/spider'] = (C_F, SP_Q)
+MAN_F = dict(chin=216, mid=260, neck=(260,228), waist=560, hip=660, near=[(82,315),(46,520),(40,650),(58,780)], far=[(425,315),(468,520),(476,650),(466,780)], legs=[[(180,780),(165,980),(150,1230)],[(345,780),(350,980),(372,1230)]], face=1)
+MAN_Q = dict(chin=215, mid=305, neck=(280,232), waist=560, hip=660, near=[(78,315),(42,520),(58,640),(92,770)], far=[(362,320),(398,520),(430,660),(455,780)], legs=[[(170,780),(150,980),(140,1230)],[(320,780),(325,980),(320,1230)]], face=1)
+POSE['mahery/default'] = (MAN_F, MAN_Q)
+# where a face in profile would throw the joints off
+SHIFT = {('mahery/eagle', 'q'): (10, 65), ('enemies/crocodile', 'q'): (0, -70), ('enemies/crocodile', 'f'): (4, -50), ('enemies/vulture', 'q'): (0, -15), ('enemies/raven', 'q'): (0, -15), ('enemies/vulture', 'f'): (4, -15), ('enemies/raven', 'f'): (4, -15)}
+# thick of an arm at shoulder, elbow, wrist, hand
+THICK = (84, 62, 56, 74)
+LEADERS = {'snake': 'sessik', 'spider': 'vethra', 'crocodile': 'drevik', 'vulture': 'skarrow', 'raven': 'corvath'}
+BEASTS = 'bear moose boar elk platypus mountainLion bobcat buffalo wolf eagle falcon'.split()
+only = sys.argv[1:]
+
+def clean(im, paper=True):
+    """the sheets were cut from white paper: take off what is left of it, inside and along the edge"""
+    b, a = im[..., :3].astype(np.float32), im[..., 3].copy()
+    paper = ((b.min(2) > 243) & (a > 0) & paper).astype(np.uint8)
+    n, l, st, _ = cv2.connectedComponentsWithStats(paper, connectivity=4)
+    for i in range(1, n):
+        if st[i, 4] > 900: a[cv2.dilate((l == i).astype(np.uint8), np.ones((5, 5))) > 0] = 0
+    a = cv2.erode(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
+    a = np.where(a > 128, 255, a).astype(np.uint8); a = cv2.GaussianBlur(a, (0, 0), .7)
+    n, l, st, _ = cv2.connectedComponentsWithStats((a > 40).astype(np.uint8))
+    keep = np.isin(l, [i for i in range(1, n) if st[i, 4] > 500]); a[~keep] = 0
+    # colour of the pixels just outside comes from just inside, so that no pale thread shows
+    solid = cv2.erode((a > 250).astype(np.uint8), np.ones((3, 3))); rgb = b.astype(np.uint8)
+    for _ in range(4):
+        d = cv2.dilate(solid, np.ones((3, 3))); f = cv2.blur(rgb * solid[..., None], (3, 3)).astype(np.float32); w = cv2.blur(solid.astype(np.float32), (3, 3))[..., None]
+        rgb = np.where((d > solid)[..., None], (f / np.maximum(w, 1e-3)).clip(0, 255), rgb).astype(np.uint8); solid = d
+    return np.dstack([rgb, a])
+
+def capsule(shape, pts, r):
+    """how far inside an arm each pixel is, 1 in the middle, 0 at its edge"""
+    h, w = shape; y, x = np.mgrid[0:h, 0:w].astype(np.float32); best = np.full((h, w), -9, np.float32)
+    for (p, q, r0, r1) in zip(pts, pts[1:], r, r[1:]):
+        d = np.array(q, np.float32) - p; t = (((x - p[0]) * d[0] + (y - p[1]) * d[1]) / (d @ d)).clip(0, 1)
+        rr = r0 + (r1 - r0) * t; best = np.maximum(best, 1 - np.hypot(x - p[0] - d[0] * t, y - p[1] - d[1] * t) / rr)
+    return best
+
+def quieter_mouth(im, src, at, ref):
+    """Mahery of the bear snarls on his sheet; for talking he borrows the closed mouth of the moose, who is drawn from the same head"""
+    s = cv2.imread(ART + src, cv2.IMREAD_UNCHANGED); (x, y), (u, v), (w, h) = at, ref, (84, 78)
+    patch = np.full_like(im[..., :3], 0); patch[y - h // 2:y + h // 2, x - w // 2:x + w // 2] = s[v - h // 2:v + h // 2, u - w // 2:u + w // 2, :3]
+    m = np.zeros(im.shape[:2], np.uint8); cv2.ellipse(m, (x, y), (w // 2 - 3, h // 2 - 3), 0, 0, 360, 255, -1)
+    box = im[..., :3].copy(); r = cv2.seamlessClone(patch, box, m, (x, y), cv2.NORMAL_CLONE)
+    im[..., :3] = r; return im
+
+def person(src, id, view, file, post=None):
+    im = cv2.imread(f'{ART}{src}/{file}.png', cv2.IMREAD_UNCHANGED); im = clean(im)
+    if src == 'mahery/bear' and view != 'b':
+        im = quieter_mouth(im, 'mahery/moose/front.png', (322, 186), (362, 270)) if view == 'f' else quieter_mouth(im, 'mahery/moose/left.png', (356, 186), (390, 274))
+    if post:
+        im = post(im)
+        if view != 'b': im = paint(im, FACES[src][view][0], FACES[src][view][2])
+    H, W = im.shape[:2]; rig = {'h': H, 'w': W}
+    if view == 'b':
+        crown = int(np.argmax(im[..., 3].max(1) > 60)); face = POSE[src][1]['face']
+        rig.update(face=-face if POSE[src][0] is A_F else 0, neck=[W * .5, crown + 235], waist=H * .45, hip=H * .54, eyes=[], mouth=None, chin=crown + 230, arms=[], legs=[])
+        parts = [im]
+    else:
+        eyes, mouth, chin = FACES[src][view]; T = POSE[src][view == 'q']; m = np.mean([e[0] for e in eyes]) if view == 'f' else None
+        dx = (m - T['mid']) if m is not None else ((mouth[0] + mouth[2]) / 2 - T['mid'] if mouth and len(mouth) < 5 else 0); dy = chin - T['chin']
+        dx, dy = SHIFT.get((src, view), (dx, dy))
+        mv = lambda p: [round(p[0] + dx), round(p[1] + dy)]
+        arms = [[mv(p) for p in T['near']], [mv(p) for p in T['far']]]; legs = [[mv(p) for p in l] for l in T['legs']]
+        rig.update(face=0 if view == 'f' else T['face'], neck=mv(T['neck']), waist=T['waist'] + dy, hip=T['hip'] + dy, eyes=eyes, mouth=mouth, chin=chin, arms=arms, legs=legs)
+        parts, body = [im], im.copy()
+        # which pixels are whose: start from the middle of each limb, and let the ink lines decide the rest
+        n = rig['neck']; hips = np.mean([l[0] for l in legs], 0) if legs else np.array([n[0], rig['hip']]); hx = hips[0]
+        q = view == 'q'; k = .9 if src == 'mahery/default' else 1
+        trunk = capsule((H, W), [n, (n[0] * .6 + hx * .4, n[1] + 200), (hx, rig['waist']), (hx, rig['hip'] + 90)], [95 * k, (150 if q else 172) * k, (122 if q else 138) * k, 132 * k])
+        for l in legs: trunk = np.maximum(trunk, capsule((H, W), l, (96, 74, 60)))
+        if not legs: trunk = np.maximum(trunk, capsule((H, W), [(hx, rig['hip']), (hx, H - 60)], (150, 200)))
+        arm_c = [capsule((H, W), arm, [t * k for t in THICK]) for arm in arms]; seen = im[..., 3] > 30
+        mark = np.zeros((H, W), np.int32); mark[~seen] = 4
+        mark[seen & (trunk > .3) & (trunk > np.maximum(*arm_c) + .12)] = 1
+        for i, c in enumerate(arm_c): mark[seen & (c > .38) & (c > trunk + .05) & (c >= arm_c[1 - i])] = 2 + i
+        y = np.mgrid[0:H, 0:W][0]
+        far_off = seen & (np.maximum(trunk, np.maximum(*arm_c)) < -.35); mark[far_off & (mark == 0)] = 1
+        look = im[..., :3].copy(); look[~seen] = 128; own = cv2.watershed(cv2.GaussianBlur(look, (0, 0), 1.2), mark.copy())
+        for i, arm in enumerate(arms):
+            c, hold = arm_c[i], cv2.morphologyEx(((own == 2 + i) & (arm_c[i] > -.22)).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((5, 5)))
+            hold = cv2.dilate(hold, np.ones((3, 3)))   # the ink line belongs to the arm
+            m, l, st, _ = cv2.connectedComponentsWithStats(hold); hold = (l == 1 + np.argmax(st[1:, 4])).astype(np.uint8) if m > 1 else hold
+            sy = arm[0][1]; cap = np.clip(capsule((H, W), arm[:2], (80 * k, 62 * k)) / .25, 0, 1)
+            top = np.clip((y - (sy + 10)) / 60, 0, 1); soft = cv2.GaussianBlur(hold.astype(np.float32), (0, 0), .8)
+            take = np.where(y < sy + 70, soft * top + cap * (1 - top) * (trunk < .75), soft); arm_im = im.copy(); arm_im[..., 3] = (im[..., 3] * take).astype(np.uint8)
+            gone = soft * np.clip((y - (sy + 30)) / 50, 0, 1); behind = ((gone > .02) & seen & (trunk > .02)).astype(np.uint8)
+            if behind.any(): body[..., :3] = np.where(behind[..., None] > 0, cv2.inpaint(body[..., :3], (cv2.dilate(behind, np.ones((25, 25))) & (cv2.dilate((own != 1).astype(np.uint8), np.ones((3, 3))))).astype(np.uint8), 4, cv2.INPAINT_TELEA), body[..., :3])
+            edge = np.clip(trunk / .06, 0, 1); body[..., 3] = (body[..., 3] * (1 - gone * (1 - edge * (behind > 0)))).astype(np.uint8)
+            parts.append(arm_im)
+        m, l, st, _ = cv2.connectedComponentsWithStats((body[..., 3] > 30).astype(np.uint8)); body[..., 3][np.isin(l, [i for i in range(1, m) if st[i, 4] < 6000])] = 0
+        parts[0] = body
+    return pack(id, view, parts, rig)
+
+# the animals act with their heads. eyes, neck, the length of the head, and which way the side view looks
+ANIMALS = {
+ 'bear': {'f': (E((278,288,17,10),(430,288,17,10)), (355,520), 480), 'q': (E((783,263,13,9),(905,265,10,8)), (640,400), 430, 1)},
+ 'moose': {'f': (E((402,448,14,11),(569,448,14,11)), (485,640), 500), 'q': (E((263,382,15,11)), (390,450), 340, -1)},
+ 'boar': {'f': (E((201,280,17,13),(394,280,17,13)), (300,540), 520), 'q': (E((631,265,17,13)), (480,390), 440, 1)},
+ 'elk': {'f': (E((297,547,14,11),(449,547,14,11)), (371,680), 400), 'q': (E((220,500,14,11)), (345,570), 260, -1)},
+ 'platypus': {'f': (E((232,233,9,9),(376,233,9,9)), (300,330), 330), 'q': (E((244,167,11,8)), (340,230), 240, -1)},
+ 'mountainLion': {'f': (E((137,214,21,14),(281,214,21,14)), (210,430), 400), 'q': (E((177,210,15,11),(66,212,7,11)), (310,330), 360, -1)},
+ 'bobcat': {'f': (E((157,275,23,16),(300,275,23,16)), (228,470), 420), 'q': (E((167,287,17,12),(64,287,7,12)), (290,400), 380, -1)},
+ 'buffalo': {'f': (E((145,392,14,12),(403,392,14,12)), (275,600), 540), 'q': (E((241,379,15,12)), (400,430), 440, -1)},
+ 'wolf': {'f': (E((168,265,21,14),(307,265,21,14)), (240,480), 440), 'q': (E((176,245,15,11),(78,249,6,10)), (300,380), 400, -1)},
+ 'eagle': {'f': (E((341,117,19,17),(481,117,19,17)), (410,330), 270), 'q': (E((659,86,19,16)), (560,280), 260, 1)},
+ 'falcon': {'f': (E((330,117,29,25),(496,117,29,25)), (410,280), 260), 'q': (E((650,93,31,27)), (560,270), 240, 1)},
+}
+def animal(id, view, file):
+    im = cv2.imread(f'{ART}companions/{id}/{file}.png', cv2.IMREAD_UNCHANGED)
+    if id == 'platypus':   # the paper under his feet
+        b = im[..., :3].astype(int); H = im.shape[0]; y = np.mgrid[0:H, 0:im.shape[1]][0]
+        pale = ((b.min(2) > 105) & (b.max(2) - b.min(2) < 26) & (y > H * (.78 if view == 'f' else .74))).astype(np.uint8)
+        im[..., 3][cv2.dilate(cv2.morphologyEx(pale, cv2.MORPH_OPEN, np.ones((5, 5))), np.ones((7, 7))) > 0] = 0
+    im = clean(im, id not in ('eagle', 'falcon')); eyes, neck, head, *face = ANIMALS[id][view]; H, W = im.shape[:2]
+    rig = dict(h=H, w=W, face=face[0] if face else 0, neck=list(neck), waist=H * .5, hip=H * .6, eyes=eyes, mouth=None, chin=neck[1], arms=[], legs=[], head=head)
+    return pack(id, view, [im], rig)
+
+# ---- those who are in no fight: taken out of the film they were drawn in ----
+# clip, moment, box around them, what is surely them (polygon), eyes, mouth, chin, neck, head, look
+EXTRAS = {
+ 'rill': ('c4d', 0, (395, 0, 1085, 512), [(520,30),(720,20),(750,190),(860,230),(985,400),(1040,505),(450,505),(480,330),(540,280)], E((568,168,20,12),(650,166,20,12)), (588,268,690,272), 350, (650,330), 330, -1),
+ 'rillsad': ('c4j', 0, (555, 0, 1110, 512), [(650,60),(800,50),(830,180),(960,240),(1050,440),(1090,505),(580,505),(600,330),(690,250)], E((702,163,17,9),(767,163,17,9)), (706,236,770,240), 285, (770,270), 260, -1),
+ 'sonman': ('k05', 0, (290, 0, 1010, 512), [(480,20),(740,20),(820,260),(960,360),(990,420),(330,430),(420,340),(530,260)], E((562,130,22,12),(660,130,22,12)), (582,240,668,240), 300, (620,330), 300, 0),
+ 'sonboy': ('p07', 0, (725, 90, 1110, 512), [(850,130),(930,120),(960,240),(1000,300),(1040,440),(1010,480),(760,480),(780,330),(840,260)], E((852,206,15,14),(916,206,15,14)), (858,256,900,256), 280, (900,290), 180, -1),
+}
+def extra(id):
+    clip, t, (x0, y0, x1, y1), poly, eyes, mouth, chin, neck, head, look = EXTRAS[id]
+    v = cv2.VideoCapture(f'{ART}movie/{clip}.mp4'); v.set(cv2.CAP_PROP_POS_MSEC, t * 1000); ok, im = v.read(); H, W = im.shape[:2]
+    m = np.full((H, W), cv2.GC_BGD, np.uint8); m[y0:y1, x0:x1] = cv2.GC_PR_BGD
+    p = np.array(poly, np.int32); cv2.fillPoly(m, [p], cv2.GC_PR_FGD); sure = np.zeros((H, W), np.uint8); cv2.fillPoly(sure, [p], 1); m[cv2.erode(sure, np.ones((45, 45))) > 0] = cv2.GC_FGD
+    cv2.grabCut(im, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    a = ((m == 1) | (m == 3)).astype(np.uint8); a = cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5))); a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, np.ones((9, 9)))
+    n, l, st, _ = cv2.connectedComponentsWithStats(a); a = (l == 1 + np.argmax(st[1:, 4])).astype(np.uint8)
+    inv = 1 - a; n, l, st, _ = cv2.connectedComponentsWithStats(inv)
+    for i in range(1, n):
+        if st[i, 4] < 900: a[l == i] = 1
+    im = engrave(im); im = clean(np.dstack([im, a * 255]), False)
+    rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head)
+    return pack(id, 'f', [im], rig)
+
+def engrave(im, k=.2):
+    """the pen strokes of the model sheets, laid along the forms of a flat drawing"""
+    g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); b = cv2.GaussianBlur(g, (0, 0), 2)
+    gx, gy = cv2.Sobel(b, cv2.CV_32F, 1, 0), cv2.Sobel(b, cv2.CV_32F, 0, 1); J = [cv2.GaussianBlur(q, (0, 0), 9) for q in (gx * gx, gy * gy, gx * gy)]
+    th = .5 * np.arctan2(2 * J[2], J[0] - J[1]) + np.pi / 2; dx, dy = np.cos(th), np.sin(th); H, W = g.shape
+    noise = np.random.default_rng(4).random((H, W)).astype(np.float32); y, x = np.mgrid[0:H, 0:W].astype(np.float32); out = np.zeros_like(g)
+    for s in (1, -1):
+        px, py = x.copy(), y.copy()
+        for _ in range(11): out += cv2.remap(noise, px, py, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); vx, vy = cv2.remap(dx, px, py, cv2.INTER_NEAREST), cv2.remap(dy, px, py, cv2.INTER_NEAREST); px += s * vx; py += s * vy
+    out = (out - cv2.GaussianBlur(out, (0, 0), 6)); out /= out.std() + 1e-3
+    shade = np.clip((205 - g) / 150, .15, 1); f = 1 + k * shade * np.clip(out, -1.6, 1.2) * .6
+    return np.clip(im * f[..., None], 0, 255).astype(np.uint8)
+
+def chief(im):
+    """Yorrun: a wolf man with a white mane, twenty hard years and red across his eyes"""
+    global _age
+    import importlib.util
+    src = open(ROOT + '/tools/art/old-chief.py').read(); src = src[src.index('def age'):src.index("for d,s,q in")]; ns = {'cv2': cv2, 'np': np}; exec(src, ns)
+    return ns['age'](im, 2.3)
+def paint(im, eyes, chin):
+    b = im[..., :3].astype(np.float32); y, x = np.mgrid[0:im.shape[0], 0:im.shape[1]].astype(np.float32); ey = np.mean([e[1] for e in eyes]); l, r = min(e[0] for e in eyes), max(e[0] for e in eyes)
+    warm = np.clip((b[..., 2] - b[..., 0] - 26) / 26, 0, 1); rag = np.random.default_rng(2).random(im.shape[1]).astype(np.float32); rag = cv2.GaussianBlur(rag[None], (0, 0), 3)[0]; rag = (rag - rag.mean()) / rag.std()
+    low = ey + 15 + rag[x.astype(int)] * 5; band = np.clip((y - ey + 25) / 4, 0, 1) * np.clip((low - y) / 4, 0, 1) * np.clip((x - l + 34) / 8, 0, 1) * np.clip((r + 34 - x) / 8, 0, 1)
+    for e in eyes: band *= np.clip((((x - e[0]) / (e[2] + 1)) ** 2 + ((y - e[1]) / (e[3] + 1)) ** 2 - .8) / .5, 0, 1)
+    m = (band * warm * .85)[..., None]; L = (b @ np.array([.11, .59, .3], np.float32))[..., None]; red = L * np.array([.30, .24, 1.12], np.float32)
+    b = b * (1 - m) + red * m
+    # and the lines of his age: from the nose to the mouth, and under the eyes
+    ink = np.zeros(im.shape[:2], np.uint8); q = (chin - ey) / 100
+    for e in eyes:
+        side = 1 if e[0] > (l + r) / 2 else -1
+        for k in (0, 1): cv2.ellipse(ink, (int(e[0]), int(ey + 13 + k * 6)), (15, 6), 0, 15, 165, 150 - k * 50, 1, cv2.LINE_AA)
+        for k in (0, 1): cv2.line(ink, (int(e[0] - side * 8 + side * k * 10), int(ey + (56 + k * 6) * q)), (int(e[0] + side * (4 + k * 10)), int(ey + (84 + k * 4) * q)), 170, 1, cv2.LINE_AA)
+    m = (cv2.GaussianBlur(ink, (0, 0), .6) / 255. * .75)[..., None] * warm[..., None]; b = b * (1 - m) + b * .35 * m
+    im[..., :3] = b.clip(0, 255); return im
+
+def pack(id, view, parts, rig):
+    boxes, x, H = [], 0, 0
+    for p in parts:
+        ys, xs = np.where(p[..., 3] > 3); x0, x1, y0, y1 = max(0, xs.min() - 2), xs.max() + 3, max(0, ys.min() - 2), ys.max() + 3
+        c = p[y0:y1, x0:x1]; boxes.append([x, 0, int(c.shape[1]), int(c.shape[0]), int(x0), int(y0)]); x += c.shape[1] + 4; H = max(H, c.shape[0])
+    sheet = np.zeros((H, x, 4), np.uint8)
+    for p, (X, Y, w, h, x0, y0) in zip(parts, boxes): c = p[y0:y0 + h, x0:x0 + w]; sheet[Y:Y + h, X:X + w] = c[:h, :w]
+    cv2.imwrite(f'{OUT}{id}-{view}.webp', sheet, [cv2.IMWRITE_WEBP_QUALITY, 88])
+    rig.setdefault('head', 228); rig.update(parts=boxes, sheet=[x, H]); return json.loads(json.dumps(rig, default=float))
+
+def main():
+    os.makedirs(OUT, exist_ok=True); data = json.load(open(DATA)) if os.path.exists(DATA) else {}
+    jobs = [(f'mahery/{a}', f'mahery-{a}') for a in BEASTS] + [('mahery/default', 'man')] + [(f'enemies/{k}', v) for k, v in LEADERS.items()]
+    for src, id in jobs:
+        if only and id not in only: continue
+        data[id] = {v: person(src, id, v, f) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}; print(id)
+    if not only or 'yorrun' in only: data['yorrun'] = {v: person('mahery/wolf', 'yorrun', v, f, chief) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}
+    for id in EXTRAS:
+        if not only or id in only: data[id] = {'f': extra(id)}
+    for id in ANIMALS:
+        if only and id not in only: continue
+        data[id] = {v: animal(id, v, f) for v, f in (('f', 'front'), ('q', 'left'))}; print(id)
+    json.dump(data, open(DATA, 'w'), separators=(',', ':'))
+if __name__ == '__main__': main()

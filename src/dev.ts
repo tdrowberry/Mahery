@@ -133,7 +133,7 @@ const tools = {
     sheet.width = w * cols; sheet.height = h * Math.ceil(shots.length / cols);
     for (const [i, s] of shots.entries()) {
       cam.show(s); await pause(60); cam.act(acts, () => {});
-      for (let t = 0; t < after; t += 33) cam.frame(performance.now(), 33);
+      for (let t = 0; t < after; t += 260) cam.frame(performance.now(), 260);
       c.drawImage(cam.canvas, (i % cols) * w, Math.floor(i / cols) * h, w - 2, h - 2);
     }
     await fetch(`http://localhost:5199/${name}.jpg`, { method: 'POST', body: await new Promise<Blob | null>((r) => sheet.toBlob(r, 'image/jpeg', 0.88)) });

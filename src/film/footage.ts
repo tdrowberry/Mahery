@@ -12,13 +12,17 @@ export interface Clip {
   at: [number, number];
   /** it comes round to its own beginning, so it may run for as long as the line lasts */
   loop?: boolean;
+  /** a painted place that does not move by itself */
+  still?: boolean;
 }
-export const clipOf = (id: string): Clip | undefined => (CLIPS as unknown as Record<string, Clip>)[id];
+/** 'at-…' is a place out of focus, 'bd-…' the ground a fight happens on, 'set-…' a place of the film with nobody in it */
+const STILL: Record<string, Clip> = { at: { w: 1152, h: 512, ms: 0, at: [0.5, 0.5], still: true }, bd: { w: 2560, h: 1397, ms: 0, at: [0.5, 0.5], still: true }, set: { w: 1152, h: 512, ms: 0, at: [0.5, 0.5], still: true } };
+export const clipOf = (id: string): Clip | undefined => (CLIPS as unknown as Record<string, Clip>)[id] ?? STILL[id.split('-')[0]];
 /** A figure cut out of its picture: its size, the middle of its head, and the top of its hair, as fractions. */
 export interface Cut { w: number; h: number; mid: number; crown: number }
 export const cutOf = (id: string): Cut | undefined => (CUTS as Record<string, Cut>)[id];
 export const clipUrl = (id: string) => asset(`/art/movie/${id}.mp4`);
-export const posterUrl = (id: string) => asset(`/art/movie/${id}.webp`);
+export const posterUrl = (id: string) => asset(id.startsWith('bd-') ? `/art/backdrops/${id.slice(3)}.webp` : id.startsWith('cast:') ? `/art/cast/${id.slice(5)}.webp` : `/art/movie/${id}.webp`);
 
 /** The projector: keeps the clip on screen running and has the next one threaded and waiting. */
 export class Projector {
@@ -39,7 +43,7 @@ export class Projector {
     return p;
   }
   /** the order the clips will be wanted in */
-  schedule(ids: string[]) { this.order = ids; }
+  schedule(ids: string[]) { this.order = ids.filter((i) => !clipOf(i)?.still); }
 
   private thread(id: string): HTMLVideoElement {
     let v = this.reels.get(id);
@@ -56,6 +60,7 @@ export class Projector {
   private roll(v: HTMLVideoElement) { if (this.still) return; v.play().catch(() => { /* battery savers forbid it: the first frame stays */ }); }
 
   run(id: string) {
+    if (clipOf(id)?.still) { if (this.running) this.reels.get(this.running)?.pause(); this.running = null; return; }
     const onward = this.running === id; // the next line on the same picture: closer in, but time has not stopped
     if (this.running && !onward) this.reels.get(this.running)?.pause();
     this.running = id;

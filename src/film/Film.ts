@@ -3,7 +3,11 @@ import { dropTarget, imageTexture, loadBitmap, program, target, type Target } fr
 import { K } from '../stage/particles';
 import { FULL_VS, QUAD_VS } from '../stage/shaders';
 import { clipOf, cutOf, posterUrl, Projector } from './footage';
-import { LOOKS, PLACES, type Look } from './looks';
+import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
+import { bend, blink, chatter, meshesOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, tallOf, type Actor, type Key, type Now } from './puppets';
+import { Fighter } from '../stage/fighter';
+import { CHIEFS_FIRE, SCENES } from '../stage/scenes';
+import type { ArtId } from '../data/types';
 import { FIGURE_FS, FILM_POST_FS, FOOTAGE_FS, HIM_FS } from './shaders';
 import type { Act, Cam, RGB, Shot } from './types';
 
@@ -18,7 +22,10 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
 /** every still picture a shot needs: its first frame, whoever stands in front of it, and the country behind it */
-const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.him ? [s.him.art] : []), ...(s.place ? [PLACES[s.place].pic] : [])]);
+const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.him ? [s.him.art] : []), ...(s.place ? [PLACES[s.place].pic] : []), ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
+const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) !== rigOf(a.who, 'f') ? a.view : 'f');
+/** the light of the fights, for whoever is drawn from their sheets */
+const FIGHT_LIGHT: Record<PlaceId, number> = { gulch: 1, cave: 2, wood: 2, sunwood: 2, river: 3, ice: 4, icenight: 5, black: 5, ridge: 6, valley: 1, camp: 6, gulchfire: 0, icefire: 0, campfire: 0 };
 
 export class Film extends Stage {
   private shot: Shot | null = null;
@@ -41,6 +48,14 @@ export class Film extends Stage {
   private low = 1;
   private old: [number, number, number] | null = null;
   private projector = new Projector();
+  /** who is speaking (see Beat.who): his is the mouth that moves */
+  voice: string | null = null;
+  private castAge = 0;
+  /** where everyone was when the camera last moved over to a new framing, so that they go on from there */
+  private before = new Map<string, Now>();
+  private asked = new Map<string, Key[]>();
+  private doubles = new Map<string, Fighter>();
+  private skin: { vao: WebGLVertexArrayObject; at: WebGLBuffer; src: WebGLBuffer; index: WebGLBuffer } | null = null;
   /** the frame of film now on the screen, and which one it is */
   private reel: (Pic & { id: string; at: number }) | null = null;
 
@@ -48,11 +63,12 @@ export class Film extends Stage {
 
   private filmSetup() {
     const gl = this.gl;
-    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), him: program(gl, QUAD_VS, HIM_FS), figure: program(gl, QUAD_VS, FIGURE_FS), film: program(gl, FULL_VS, FILM_POST_FS) });
+    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), him: program(gl, QUAD_VS, HIM_FS), figure: program(gl, QUAD_VS, FIGURE_FS), film: program(gl, FULL_VS, FILM_POST_FS), puppet: program(gl, PUPPET_VS, PUPPET_FS) });
+    this.skin = { vao: gl.createVertexArray()!, at: gl.createBuffer()!, src: gl.createBuffer()!, index: gl.createBuffer()! };
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
   protected override rebuild() {
-    this.forget(); this.prev = null; this.reel = null; this.pics.clear(); this.got.clear();
+    this.forget(); this.prev = null; this.reel = null; this.doubles.clear(); this.pics.clear(); this.got.clear();
     this.setup(); this.filmSetup(); this.resize();
     if (this.shot) void this.load(picsOf([this.shot])).catch(() => { /* the film itself will do */ });
   }
@@ -80,9 +96,9 @@ export class Film extends Stage {
     const clips = clipsOf(shots);
     this.projector.still = !!this.calm;
     this.projector.schedule(clips);
-    const opening = this.calm ? [] : clips.slice(0, 2).map((c) => this.projector.fetch(c).catch(() => ''));
-    await Promise.all([this.load(picsOf(shots)), ...opening]);
-    if (!this.calm) void (async () => { for (const c of clips.slice(2)) await this.projector.fetch(c).catch(() => ''); })();
+    const moving = clips.filter((c) => !clipOf(c)?.still), opening = this.calm ? [] : moving.slice(0, 2).map((c) => this.projector.fetch(c).catch(() => ''));
+    await Promise.all([this.load(picsOf(shots)), ...opening, ...shots.flatMap((s) => (s.cast ?? []).filter((a) => a.moves).map((a) => this.body(a.who as ArtId).catch(() => null)))]);
+    if (!this.calm) void (async () => { for (const c of moving.slice(2)) await this.projector.fetch(c).catch(() => ''); })();
   }
   /** Let go of pictures that these shots do not need: phones have little memory to spare. */
   keepOnly(shots: Shot[]) {
@@ -114,7 +130,8 @@ export class Film extends Stage {
 
   /** Cut, or dissolve, to a new shot. Its first frame must already be loaded. */
   show(shot: Shot) {
-    if (shot.via === 'glide' && this.shot?.clip === shot.clip && !this.calm) { this.shot = shot; this.lk = LOOKS[shot.look]; this.dolly(shot.to, shot.viaMs ?? 1400, 'inOut'); return; }
+    if (shot.via === 'glide' && this.shot?.clip === shot.clip && !this.calm) { this.recast(shot, true); this.shot = shot; this.lk = LOOKS[shot.look]; this.dolly(shot.to, shot.viaMs ?? 1400, 'inOut'); return; }
+    this.recast(shot, false);
     const via = shot.via === 'glide' ? 'dissolve' : shot.via ?? 'cut', ms = shot.viaMs ?? (via === 'dissolve' ? 900 : 700);
     if (via === 'dissolve' && this.scene && this.got.size && !this.calm) {
       if (!this.prev || this.prev.w !== this.canvas.width || this.prev.h !== this.canvas.height) { dropTarget(this.gl, this.prev); this.prev = target(this.gl, this.canvas.width, this.canvas.height); }
@@ -132,6 +149,23 @@ export class Film extends Stage {
     this.camMove = null;
     if (!this.calm) this.dolly(shot.to, shot.ms, shot.ease);
     this.frameUp();
+  }
+  private recast(shot: Shot, on: boolean) {
+    this.before.clear();
+    if (on) for (const a of this.shot?.cast ?? []) this.before.set(a.who, this.nowOf(a));
+    this.asked.clear(); this.castAge = 0;
+    if (!on) this.doubles.clear();
+    for (const a of shot.cast ?? []) if (a.moves && !this.doubles.has(a.who)) {
+      const f = new Fighter(a.who, a.who as ArtId, 'player'); this.doubles.set(a.who, f); f.mood = 'down';
+      const at = (m: [string, number, number]) => f.anim(m[0]).at + m[1];
+      f.a = f.b = at(a.moves[0]); f.t = 1; void this.attach(f).then(() => { if (a.moves!.length > 1) void f.run(a.moves!.slice(1).map((m) => ({ to: at(m), ms: m[2] }))); });
+    }
+  }
+  /** what one of the cast is doing at this moment */
+  private nowOf(a: Actor): Now {
+    const more = this.asked.get(a.who), now = poseAt(more ? { ...a, keys: [...(a.keys ?? []), ...more] } : a, this.calm ? 1e6 : this.castAge), was = this.before.get(a.who);
+    if (was && this.castAge < 900) { const k = smooth(0, 900, this.castAge); for (const n of Object.keys(now) as (keyof Now)[]) { const v = now[n], w = was[n]; if (typeof v === 'number') (now[n] as number) = mix(w as number, v, k); else (now[n] as number[]) = v.map((q, i) => mix((w as number[])[i], q, k)); } }
+    return now;
   }
   private dolly(b: Cam, ms: number, e: Shot['ease']) {
     const a = { ...this.lens };
@@ -159,6 +193,7 @@ export class Film extends Stage {
       case 'flash': this.flashScreen(a.color ?? [1, 1, 1], a.v); if (!a.color) this.bolt = a.v; break;
       case 'fade': this.fadeTo(a.v, a.ms, a.color); break;
       case 'cue': cue(a.cue, a.v ?? 1); break;
+      case 'pose': { const l = this.asked.get(a.who) ?? []; l.push({ ...a.key, at: this.castAge + (a.key.at ?? 0) }); this.asked.set(a.who, l); break; }
       case 'light': { const [x, y, s] = this.spot(a.x, a.y); this.fx.u = s / 30; this.fx.rise(x, y, s, a.color ?? [1, 0.8, 0.5], a.n ?? 12); break; }
     }
   }
@@ -171,7 +206,8 @@ export class Film extends Stage {
   protected override step(ms: number) {
     super.step(ms);
     const dt = ms / 1000;
-    this.shotAge += ms;
+    this.shotAge += ms; this.castAge += ms;
+    for (const f of this.doubles.values()) f.step(dt, this.time);
     if (this.queued.length) { const due = this.queued.filter((q) => q.at <= this.shotAge); if (due.length) { this.queued = this.queued.filter((q) => q.at > this.shotAge); due.forEach((q) => q.run()); } }
     const run = (m: Tween) => { m.t += ms; const k = Math.min(1, m.t / m.ms); m.fn(m.e(k)); return k < 1; };
     if (this.moves.length) { const now = this.moves; this.moves = []; const left = now.filter(run); this.moves = [...left, ...this.moves]; }
@@ -211,14 +247,60 @@ export class Film extends Stage {
   }
   private drawFootage(shot: Shot) {
     if (shot.place) { this.drawPlaced(shot); return; }
-    const pic = this.frameOf(shot.clip);
-    if (pic) this.drawPicture(pic, this.frameMap, shot.flip);
+    const pic = this.frameOf(shot.clip), v = this.lens, d = shot.depth ?? 1, c = clipOf(shot.clip);
+    if (pic) this.drawPicture(pic, d < 1 && c ? this.lay(mix(0.5, v.x, 0.35 + d * 0.65), mix(0.5, v.y, 0.35 + d * 0.65), 1 - (1 - v.h) * d, c.w / c.h, this.low * this.h) : this.frameMap, shot.flip, shot.blur);
   }
-  private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean) {
+
+  /** the actors, furthest away first */
+  private drawCast(shot: Shot) {
+    for (const [i, a] of (shot.cast ?? []).entries()) {
+      const now = this.nowOf(a); if (now.alpha < 0.01) continue;
+      if (a.moves) this.drawDouble(a, now, shot); else this.drawPuppet(a, now, shot, i);
+    }
+  }
+  private drawDouble(a: Actor, now: Now, shot: Shot) {
+    const f = this.doubles.get(a.who); if (!f?.body) return;
+    const [mx, my, mw, mh] = this.frameMap, look = this.look, n = FIGHT_LIGHT[shot.lit ?? shot.place ?? 'gulch'];
+    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = 1 - (a.dark ?? 0) * 0.9;
+    this.look = n ? SCENES[n] : CHIEFS_FIRE; this.drawFighter(f); this.look = look;
+    this.toScene(); this.over();
+  }
+  private drawPuppet(a: Actor, now: Now, shot: Shot, order: number) {
+    const view = rigView(a), rig = rigOf(a.who, view), pic = this.got.get(`cast:${a.who}-${view}`), S = this.skin; if (!rig || !pic || !S) return;
+    const gl = this.gl, P = PLACES[shot.lit ?? shot.place ?? 'gulch'], [mx, my, mw, mh] = this.frameMap, b = 1 + this.bolt * 0.9, t = this.calm ? 0 : this.time, seed = order * 1.37 + a.who.length * 0.31;
+    const flip = a.look && rig.face && a.look !== rig.face ? -1 : 1, still = !!this.calm;
+    // a face is placed by its eyes, and a standing figure by its feet
+    const eye = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
+    const [px, py] = a.face ? eye : [rig.neck[0], rig.h - 12], size = (now.h * mh) / (a.face ? rig.head : tallOf(rig));
+    const X = mx + now.x * mw - px * size * flip, Y = my + now.y * mh - py * size;
+    if (!a.face && view !== 'b' && (a.shadow ?? 1) > 0 || (!a.face && view === 'b')) { const s = (a.shadow ?? 1) * 0.5, r = size * (rig.legs.length || rig.arms.length ? 250 : rig.w * 0.42); this.blob(mx + now.x * mw, my + now.y * mh, r, r * 0.2, [0, 0, 0, s]); this.blob(mx + now.x * mw, my + now.y * mh, r * 0.62, r * 0.11, [0, 0, 0, s]); }
+    const u = this.use('puppet'); this.over(); this.tex(pic.tex, u.uTex);
+    const light = a.light ?? P.light, rim = a.rim ?? P.rim, talk = !still && !!this.voice && this.voice === (a.as ?? a.who);
+    gl.uniform4f(u.uPlace, X, Y, size * flip, size); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform2f(u.uSheet, rig.sheet[0], rig.sheet[1]); gl.uniform2f(u.uFig, rig.w, rig.h);
+    gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); gl.uniform1f(u.uSide, (a.side ?? P.side) * flip); gl.uniform1f(u.uLow, this.low);
+    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha);
+    const eyes = new Float32Array(8); rig.eyes.slice(0, 2).forEach((e, i) => eyes.set(e, i * 4)); gl.uniform4fv(u.uEye, eyes); gl.uniform1i(u.uEyes, Math.min(2, rig.eyes.length));
+    const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] === 'h' ? 2 : 1); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
+    gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.head); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow); gl.uniform1f(u.uSmile, now.smile);
+    gl.uniform1f(u.uLids, Math.max(now.lids, still ? 0 : blink(t, seed))); gl.uniform1f(u.uJaw, Math.max(now.jaw, talk ? chatter(t + seed) * 0.8 : 0)); gl.uniform2f(u.uGaze, now.gaze[0] * flip, now.gaze[1]);
+    const parts = meshesOf(rig), first = rig.face ? [2, 0, 1] : [0, 1, 2];
+    gl.bindVertexArray(S.vao);
+    for (const n of first) {
+      const part = parts[n]; if (!part) continue;
+      const at = bend(rig, part, now, t, seed, still);
+      gl.bindBuffer(gl.ARRAY_BUFFER, S.at); gl.bufferData(gl.ARRAY_BUFFER, at, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, S.src); gl.bufferData(gl.ARRAY_BUFFER, part.src, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, S.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, part.index, gl.DYNAMIC_DRAW);
+      gl.uniform4f(u.uBox, part.box[0], part.box[1], part.box[2], part.box[3]); gl.uniform2f(u.uOff, part.box[4], part.box[5]); gl.uniform1f(u.uFace, n === 0 && rig.eyes.length ? 1 : 0);
+      gl.drawElements(gl.TRIANGLES, part.index.length, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.bindVertexArray(null);
+  }
+  private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean, blur = 0) {
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;
     this.tex(pic.tex, u.uTex);
     gl.uniform2f(u.uSize, pic.w, pic.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
-    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uLow, this.low);
+    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uLow, this.low);
     gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
     if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
     this.rect();
@@ -267,7 +349,7 @@ export class Film extends Stage {
     this.old = [ox, oy, os];
     this.toScene();
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (shot) { this.drawFootage(shot); this.drawHim(shot); }
+    if (shot) { this.drawFootage(shot); this.drawHim(shot); this.drawCast(shot); }
     this.drawParticles(false);
     this.drawParticles(true);
     Object.assign(c, save);

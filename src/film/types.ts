@@ -3,6 +3,7 @@
 
 import type { AmbientBed, CueName } from '../lib/score';
 import type { LookId, PlaceId } from './looks';
+import type { Actor, Key } from './puppets';
 
 export type RGB = [number, number, number];
 /** A framing inside the picture: x and y are the middle of the view, 0 to 1, and h is how much of its height shows. */
@@ -25,6 +26,10 @@ export interface Shot {
   him?: Him;
   /** the clip is a figure on its own, and this is the country it is stood in (see PLACES in looks.ts) */
   place?: PlaceId;
+  /** who is in the shot, furthest away first (see puppets.ts), and the light they stand in */
+  cast?: Actor[]; lit?: PlaceId;
+  /** how much the country behind them moves with the camera: 1 when they stand on it, less when they are close to us */
+  depth?: number; /** out of focus behind them, 0 to 1 */ blur?: number;
   /** what an upright phone should look at, where that is not the same for every use of the clip */
   at?: [number, number];
   look: LookId;
@@ -46,6 +51,8 @@ export type Act = { at?: number } & (
   | { do: 'flash'; v: number; color?: RGB }
   | { do: 'fade'; v: number; ms: number; color?: RGB }
   | { do: 'cue'; cue: CueName; v?: number }
+  /** one of the cast does something: see Key */
+  | { do: 'pose'; who: string; key: Key }
 );
 
 export interface Card { over?: string; title: string; sub?: string; style?: 'chapter' | 'title' | 'end' | 'fate' | 'thanks'; /** the picture only fills its left half */ half?: boolean }
