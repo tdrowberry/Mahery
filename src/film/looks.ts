@@ -12,10 +12,41 @@ export const LOOKS = {
   filmWood: { sat: 0.86, tone: [0.82, 0.94, 0.88], vignette: 0.36, air: 'drift' },
   filmRiver: { sat: 0.9, tone: [0.86, 0.96, 1.04], vignette: 0.3, air: 'none' },
   filmBlack: { sat: 0.82, tone: [0.8, 0.8, 1.08], vignette: 0.4, air: 'feathers' },
-  // for the close shots of Mahery, which are drawn against an empty sky and are lent to every country
-  filmSnow: { sat: 0.6, tone: [0.86, 0.95, 1.08], vignette: 0.3, air: 'snow' },
-  filmMoon: { sat: 0.5, tone: [0.46, 0.6, 0.92], vignette: 0.44, air: 'snow' },
-  filmCave: { sat: 0.76, tone: [0.56, 0.65, 0.7], vignette: 0.5, air: 'drift' },
-  filmDusk: { sat: 0.92, tone: [0.98, 0.78, 0.92], vignette: 0.36, air: 'none' },
+  // what is in the air of a country, for the shots that are put together there (PLACES)
+  inWood: { sat: 1, tone: [1, 1, 1], vignette: 0.34, air: 'drift' },
+  inSnow: { sat: 1, tone: [1, 1, 1], vignette: 0.28, air: 'snow' },
+  inBlack: { sat: 1, tone: [1, 1, 1], vignette: 0.36, air: 'feathers' },
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
+
+/**
+ * Where a close shot happens. Mahery and his animal are filmed once each, cut out of their picture
+ * (`h-<animal>-cut`, `m-<animal>-cut`), and stood in front of the country they are in: the same rocks,
+ * trees or tents as the wide shots around them, out of focus, with that country's light on them.
+ */
+export interface Place {
+  /** the picture behind (public/art/movie/at-<place>.webp, made by tools/art/film-places.py) */
+  pic: string;
+  look: keyof typeof LOOKS;
+  /** the light over the whole of them, along the edge that faces it, and which side it comes from (-1 left, 0 above, 1 right) */
+  light: RGB; rim: RGB; side: number;
+  /** how much of their own colour is left */
+  sat: number;
+  /** the air between them and us */
+  haze: RGB;
+}
+const place = (pic: string, look: Place['look'], light: RGB, rim: RGB, haze: RGB, sat = 1, side = 0): Place => ({ pic: `at-${pic}`, look, light, rim, haze, sat, side });
+export const PLACES = {
+  gulch: place('gulch', 'film', [1.02, 0.86, 0.74], [0.5, 0.32, 0.12], [0.86, 0.5, 0.3], 1),
+  cave: place('cave', 'inWood', [0.68, 0.76, 0.78], [0.32, 0.36, 0.26], [0.12, 0.17, 0.2], 0.72, -1),
+  wood: place('wood', 'inWood', [0.68, 0.8, 0.76], [0.2, 0.28, 0.25], [0.5, 0.62, 0.58], 0.78),
+  sunwood: place('sunwood', 'inWood', [0.94, 0.8, 0.6], [0.55, 0.44, 0.18], [0.7, 0.52, 0.2], 0.95),
+  river: place('river', 'film', [0.7, 0.8, 0.78], [0.16, 0.22, 0.21], [0.36, 0.44, 0.42], 0.78),
+  ice: place('ice', 'inSnow', [0.84, 0.92, 1.02], [0.16, 0.2, 0.24], [0.74, 0.82, 0.9], 0.78),
+  icenight: place('icenight', 'inSnow', [0.42, 0.56, 0.86], [0.14, 0.24, 0.42], [0.04, 0.14, 0.34], 0.66),
+  black: place('black', 'inBlack', [0.62, 0.58, 0.86], [0.26, 0.22, 0.42], [0.36, 0.3, 0.56], 0.7),
+  ridge: place('ridge', 'film', [0.74, 0.58, 0.8], [0.48, 0.24, 0.4], [0.34, 0.16, 0.42], 0.84),
+  valley: place('valley', 'film', [0.98, 0.82, 0.7], [0.5, 0.36, 0.16], [0.74, 0.54, 0.4], 0.98),
+  camp: place('camp', 'film', [0.84, 0.7, 0.78], [0.42, 0.28, 0.18], [0.42, 0.32, 0.42], 0.9),
+} satisfies Record<string, Place>;
+export type PlaceId = keyof typeof PLACES;

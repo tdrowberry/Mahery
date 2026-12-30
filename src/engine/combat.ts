@@ -133,8 +133,6 @@ export interface BattleState {
   rngState: number;
   voice: VoiceLines | null;
   animalName: string;
-  companionArt: ArtId;
-  heroArt: ArtId;
   flags: Record<string, boolean>;
   lastError: string | null;
   banner: string | null;
@@ -201,7 +199,7 @@ function makeEnemy(s: BattleState, def: EnemyDef, id: UnitId, name: string, slot
   return {
     ...blankCombat, statuses: [], cooldowns: {}, usedOnce: {}, lastMoves: [],
     id, defId: def.id, name, side: 'enemy', kind: 'enemy', color: def.color, slot, scale: def.scale ?? (def.isBoss ? 1.18 : 1),
-    art: def.corrupted ? (def.role === 'beast' ? s.companionArt : s.heroArt) : def.art,
+    art: def.art,
     attributes: { ...def.attributes, strength: def.attributes.strength * d.damage, instinct: def.attributes.instinct * d.damage },
     maxHealth: hp, health: hp, maxSpirit: 0, spirit: 0,
     evasionBonus: def.evasionBonus ?? 0, armor: def.armor ?? 0, skills: [], moves: def.moves, isBoss: def.isBoss, corrupted: def.corrupted,
@@ -247,7 +245,7 @@ export function createBattle(setup: BattleSetup): BattleState {
     encounterId: setup.encounterId, units: { mahery: maheryUnit, companion }, enemyIds: [], queue: [], round: 0, phase: 'enemyTurn',
     activeId: setup.play ?? 'mahery', nextId: setup.play ?? 'mahery', moved: false, allyStance: setup.stance ?? 'balanced', currentActor: null, bond: 0, difficulty: setup.difficulty ?? 'hunter',
     events: [], beat: 0, log: [], seq: 0, rngState: setup.seed >>> 0, voice: animal.voice, animalName: animal.name,
-    companionArt: animal.art, heroArt: heroArtId(animal.id), flags: {}, lastError: null, banner: null,
+    flags: {}, lastError: null, banner: null,
   };
   const seen: Record<string, number> = {};
   enemies.forEach((def, i) => {

@@ -14,6 +14,8 @@ describe('the film can be shown', () => {
   it('every piece of footage is there, with its first frame and somewhere for a phone to look', () => {
     const lost = new Set<string>();
     for (const [, beats] of everyScene()) for (const { shot } of beats) if (shot?.clip) {
+      if (shot.place && !existsSync(`public/art/movie/at-${shot.place}.webp`)) lost.add(`at-${shot.place}`);
+      if (/-cut$/.test(shot.clip) !== !!shot.place) lost.add(`${shot.clip}: a cut-out figure and the country behind it go together`);
       const c = clipOf(shot.clip), at = `public/art/movie/${shot.clip}`;
       if (!c || !existsSync(`${at}.mp4`) || !existsSync(`${at}.webp`)) { lost.add(shot.clip); continue; }
       if (!(c.w > 0 && c.h > 0 && c.ms > 800 && c.at.every((n) => n >= 0 && n <= 1))) lost.add(`${shot.clip}: odd measurements`);

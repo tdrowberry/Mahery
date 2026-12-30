@@ -26,20 +26,20 @@ const onSon = (o: Parameters<typeof film>[1] = {}): Shot => film('f10', { ...fir
 export const final = {
   beforeStage1: (k: Kit): Beat[] => [
     hush(5600, { music: 'camp', bed: { wind: 0.7 }, card: { over: 'Chapter Six', title: 'The Open Hand' }, shot: film('f01', { via: 'black', viaMs: 1500, end: [0.5, 0.56, 0.8], him: k.him('back', 0.365, 0.19, 1.12, BY_DUSK) }) }),
-    tell('Home. Seven years, and it was smaller than I remembered.', { shot: k.hero('day', { look: 'filmDusk' }) }),
-    ...lines(k, 'in', { shot: k.beast('day') }),
+    tell('Home. Seven years, and it was smaller than I remembered.', { shot: k.heroAt('camp') }),
+    ...lines(k, 'in', { shot: k.beastAt('camp') }),
     tell('I could see the fire from there. It was the same one. That was where my father stood, and that was where they held me.', {
       music: 'none', bed: { fire: 0.7, drone: 0.7 }, acts: [cue('beat', 1800, 0.6), cue('beat', 3000, 0.7)], shot: film('p06', { ...fire, memory: 0.5, via: 'dissolve', viaMs: 1500, from: [0.5, 0.54, 0.9], end: [0.5, 0.56, 0.6], ms: 10000 }),
     }),
-    tell('Most of me had never left it. Tonight I was going to kill Yorrun beside that fire, and then it would be over.', { bed: { wind: 0.6, heart: 0.8 }, shot: k.hero('day', { look: 'filmDusk', via: 'dissolve', viaMs: 900, ...push(NEAR, NEARER, 7000) }), acts: [cue('drum', 2800, 0.9)] }),
+    tell('Most of me had never left it. Tonight I was going to kill Yorrun beside that fire, and then it would be over.', { bed: { wind: 0.6, heart: 0.8 }, shot: k.heroAt('camp', { via: 'dissolve', viaMs: 900, ...push(NEAR, NEARER, 7000) }), acts: [cue('drum', 2800, 0.9)] }),
     say('Clan Warrior', 'Mahery. You were told never to come back.', { who: 'foe', music: 'none', bed: { wind: 0.6, drone: 0.7 }, shot: film('f04') }),
-    k.mah('I am here for Yorrun. You do not have to die for him.', { shot: k.hero('day', { look: 'filmDusk', flip: true, ...push([0.5, 0.45, 0.92], NEAR) }) }),
+    k.mah('I am here for Yorrun. You do not have to die for him.', { shot: k.heroAt('camp', { flip: true, ...push([0.5, 0.45, 0.92], NEAR) }) }),
     say('Clan Warrior', 'If we let you past, he will kill us too. ...Please. Do not make us.', { who: 'foe', hold: 4400, shot: film('f05'), acts: [cue('drum', 1500, 0.8), cue('spears', 2100, 0.8)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
     say('Clan Warrior', 'We were all there that night. Any one of us could have said something. Nobody did.', { who: 'foe', music: 'none', bed: { wind: 0.6 }, shot: film('f05', { via: 'black' }) }),
-    ...lines(k, 'won', { shot: k.beast('day') }),
-    tell('Up on the ridge stood everyone I had let live. All five of them had followed me home.', { hold: 7000, acts: [cue('riser', 200, 0.6), cue('hope', 1500, 1)], shot: film('f06', { via: 'dissolve', viaMs: 1200, end: [0.5, 0.46, 0.82] }) }),
+    ...lines(k, 'won', { shot: k.beastAt('camp') }),
+    tell('Up on the ridge stood everyone I had let live. Five forbidden bonds that no tribe would have. All five of them had followed me home.', { hold: 7000, acts: [cue('riser', 200, 0.6), cue('hope', 1500, 1)], shot: film('f06', { via: 'dissolve', viaMs: 1200, end: [0.5, 0.46, 0.82] }) }),
   ],
   beforeBoss: (k: Kit): Beat[] => [
     tell('Yorrun. In my head he had been a giant for seven years. He was an old man, sitting by himself.', { music: 'none', bed: { fire: 0.8, drone: 0.6 }, hold: 5600, shot: film('f07', { ...fire, via: 'black', viaMs: 1700, end: [0.55, 0.5, 0.74], him: k.him('back', 0.785, 0.08, 2.15, BY_FIRE) }) }),
@@ -48,6 +48,8 @@ export const final = {
     he('And your honorable man came back and burned nine of my camps. Count the dead, boy. Then tell me about honor.', { shot: film('f08', { ...fire, ...push([0.5, 0.45, 0.9], NEAR, 7000) }) }),
     k.mah('He came back to say thank you. You had put the man he came to thank in the ground.', { shot: k.hero('fire', { ...fire, ...push(NEAR, NEARER) }) }),
     he('...Yes. I have had seven years to think about that. I would do it again.', { hold: 5000, shot: film('f08', { ...fire, ...push([0.5, 0.43, 0.7], CLOSE) }), acts: [cue('grief', 500, 0.6)] }),
+    he('And now you bring him to my fire, and four more like him. Forbidden things. More animal than human.', { shot: film('f06', { via: 'dissolve', viaMs: 900, memory: 0.25, from: [0.5, 0.5, 0.86], end: [0.62, 0.42, 0.62], ms: 8000 }) }),
+    k.mah('I have fought all five. There was a person in every one of them. I am still looking for the one in you.', { hold: 6000, shot: k.hero('fire', { ...fire, via: 'dissolve', viaMs: 700, ...push(NEARER, CLOSE, 7000) }), acts: [cue('drum', 3200, 0.8)] }),
     ...lines(k, 'boss', { shot: k.beast('night', { ...fire }) }),
     tell('His son was standing in the doorway behind him. He was about to see what I had seen.', { shot: onSon(), acts: [cue('beat', 1400, 0.6), cue('beat', 2700, 0.6)] }),
     he('Let him watch. You watched, and look how strong it made you.', { hold: 5200, shot: film('f11', { ...fire, ...onRight() }), acts: [cue('drum', 1300, 1), cue('drum', 2300, 1), cue('riser', 1800, 0.7)] }),
@@ -70,7 +72,7 @@ export const choiceShot = (_k: Kit): Shot => film('f13', { ...fire, via: 'dissol
 
 export const kill = (k: Kit): Beat[] => [
   hush(3600, { music: 'none', bed: { fire: 0.6, heart: 1 }, shot: k.hero('fire', { ...fire, from: [0.5, 0.36, 0.46], end: [0.5, 0.35, 0.32], ms: 3400 }), acts: [cue('riser', 700, 1), cue('blade', 2700, 1), { do: 'fade', v: 1, ms: 60, at: 2760 }, cue('boom', 2760, 1)] }),
-  tell('I killed him. It was quick.', { hold: 4200, bed: { fire: 0.6 }, shot: film('p11', { ...night, from: [0.5, 0.5, 0.9] }) }),
+  tell(`I killed him. It was quick. The ${k.low} had no part in it. That was the human half.`, { hold: 5600, bed: { fire: 0.6 }, shot: film('p11', { ...night, from: [0.5, 0.5, 0.9] }) }),
   tell('I waited to feel better. Then I waited to feel anything.', { hold: 6000, shot: k.hero('fire', { ...night, via: 'black', viaMs: 1500, end: [0.5, 0.43, 0.8], desat: 0.35 }) }),
   tell('Then the clan knelt. They were used to being afraid of somebody. They put his paint on my face.', { bed: { fire: 0.7, drone: 0.5 }, acts: [cue('drum', 2600, 0.7)], shot: film('k02', { ...fire, via: 'dissolve', viaMs: 1200, him: k.him('back', 0.505, 0.14, 0.86, BY_FIRE) }) }),
   tell('Up on the ridge, the people I had let live turned round and went away.', { hold: 6200, shot: film('k03', { via: 'dissolve', viaMs: 1300, desat: 0.25, from: [0.5, 0.56, 0.64], end: [0.5, 0.5, 1], ms: 7600, ease: 'inOut' }), acts: [cue('grief', 600, 1)] }),

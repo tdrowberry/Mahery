@@ -164,6 +164,9 @@ export function effectivePassiveBonuses(save: SaveFile) {
   return passiveBonuses(save.mahery.passives);
 }
 
+/** Yorrun is beaten, and the player left before saying what becomes of him: ask again. */
+export const awaitsEnding = (save: SaveFile) => !!save.story.flags['seen:final.afterBoss'] && !save.story.flags['ending:kill'] && !save.story.flags['ending:banish'];
+
 /** A newly learned ability goes straight into the first empty battle slot. */
 function withNewSkill(bar: (string | null)[], skillId: string, rank: number) {
   const free = bar.slice(0, ACTION_BAR_SLOTS).indexOf(null);
@@ -210,7 +213,7 @@ export const useGame = create<GameState>((set, get) => ({
   continueGame: (slot) => {
     const save = loadSlot(slot);
     if (!save) return;
-    set({ slot, save, screen: 'hub', battle: null, results: null, dialogue: null, pendingSlot: null });
+    set({ slot, save, screen: awaitsEnding(save) ? 'ending' : 'hub', battle: null, results: null, dialogue: null, pendingSlot: null });
   },
 
   deleteSave: (slot) => {

@@ -25,6 +25,28 @@ void main(){
   o=vec4(c,1.);
 }`;
 
+/** A figure filmed on its own, put into a country: lit by it, with its light along the edges and its air in front. */
+export const FIGURE_FS = `#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uLight, uRim, uHaze; uniform float uSat, uFlip, uPacked, uSide, uLow;
+vec2 cl(vec2 uv){ return clamp(uv,1./uSize,1.-1./uSize); }
+float al(vec2 uv){ uv=cl(uv); return uPacked>.5 ? smoothstep(.06,.94,texture(uTex,vec2(uv.x,.5+uv.y*.5)).r) : texture(uTex,uv).a; }
+vec3 co(vec2 uv){ uv=cl(uv); if(uPacked>.5) return texture(uTex,vec2(uv.x,uv.y*.5)).rgb; vec4 t=texture(uTex,uv); return t.rgb/max(t.a,.004); }
+void main(){
+  vec2 uv=(vUv-uMap.xy)/uMap.zw; if(uFlip<0.) uv.x=1.-uv.x; float a=al(uv); if(a<.004) discard;
+  vec2 e=.9/uSize, r=vec2(uSide*uFlip*6., -8.+abs(uSide)*3.)/uSize;
+  vec3 c=co(uv), m=(co(uv-vec2(e.x,0.))+co(uv+vec2(e.x,0.))+co(uv-vec2(0.,e.y))+co(uv+vec2(0.,e.y)))*.25;
+  c=clamp(c+(c-m)*.6,0.,1.);
+  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat)*uLight;
+  c*=mix(1.05,.74,smoothstep(.45,1.05,uv.y)); if(abs(uSide)>.1) c*=mix(1.12,.72,smoothstep(.25,.75,uSide*uFlip>0.?1.-uv.x:uv.x));
+  float edge=a-min(al(uv+r),min(al(uv+r*.5+vec2(4.,0.)/uSize),al(uv+r*.5-vec2(4.,0.)/uSize)));
+  c+=uRim*smoothstep(.1,.9,edge)*(1.-.6*smoothstep(.5,1.,uv.y));
+  c=mix(c,uHaze,.07);
+  c=pow(max(c,0.),vec3(1.12));
+  if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
+  o=vec4(c*a,a);
+}`;
+
 /** Somebody cut out and stood in front of the film: lit like it, breathing, with the wind in his clothes. */
 export const HIM_FS = `#version 300 es
 precision highp float;

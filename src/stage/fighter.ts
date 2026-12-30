@@ -15,7 +15,7 @@ export interface Sheet {
 const SHEETS = atlas as unknown as Record<string, Sheet>;
 
 /** Characters without a sheet of their own borrow one. */
-const STAND_IN: Partial<Record<ArtId, string>> = { oldChief: 'mahery-wolf', clanWarrior: 'mahery-bear', mahery: 'mahery-bear', skulker: 'enemy-snake', sessik: 'enemy-snake', weaver: 'enemy-spider', vethra: 'enemy-spider' };
+const STAND_IN: Partial<Record<ArtId, string>> = { clanWarrior: 'mahery-wolf', mahery: 'mahery-bear', skulker: 'enemy-snake', sessik: 'enemy-snake', weaver: 'enemy-spider', vethra: 'enemy-spider' };
 export const sheetId = (art: ArtId): string => (SHEETS[art] ? art : STAND_IN[art] ?? 'mahery-bear');
 export const sheetOf = (art: ArtId): Sheet => SHEETS[sheetId(art)];
 

@@ -40,7 +40,7 @@ export const ENCOUNTERS: EncounterDef[] = [
     enemyIds: ['widowStalker', 'webSkulker', 'broodling'], xpReward: 180, isBoss: false,
   },
   {
-    id: 'ch2-s3', chapter: 2, stage: 3, name: 'The Snare Path', subtitle: 'She keeps calling, and they keep hatching.',
+    id: 'ch2-s3', chapter: 2, stage: 3, name: 'The Snare Path', subtitle: 'It keeps calling, and they keep hatching.',
     enemyIds: ['silkMother', 'widowStalker', 'broodling'], xpReward: 210, isBoss: false,
   },
   {
