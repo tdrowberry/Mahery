@@ -198,6 +198,12 @@ void main(){
   }
   vec4 t=at(s); if(gap>.5) t=vec4(inside,1.)*max(t.a,at(vSrc).a); float a=t.a; if(a<.004) discard;
   vec3 c=t.rgb/a; c=mix(c,c*.22,lid*step(.13,lid)); c*=1.-min(lid,.12);
+  if(uAge>.01){ // twenty years: his hair goes grey in streaks, first at the temples, and there are lines round the eyes and across the brow
+    vec2 m=uEyes>1?(uEye[0].xy+uEye[1].xy)*.5:uEyes>0?uEye[0].xy:vec2(-9e3); vec2 f=(vSrc-m-vec2(0.,uHead*.14))/(uHead*vec2(.32,.42)); float in_face=1.-smoothstep(.72,1.02,length(f)), y=dot(c,vec3(.3,.59,.11));
+    float hair=(1.-smoothstep(.2,.36,y))*(1.-smoothstep(.07,.15,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))*(1.-in_face)*(1.-smoothstep(uChin+uHead*.55,uChin+uHead*.95,vSrc.y)), far=vSrc.x*.16/max(u,.2);
+    float st=smoothstep(.34,.72,ln(far+ln(vSrc.y*.012/max(u,.2))*2.6)*.65+ln(far*2.7)*.35); c=mix(c,vec3(.7,.7,.72)*(.3+y*3.),uAge*hair*mix(.42,.96,st));
+    for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; vec2 q=(vSrc-e.xy)/e.zw; float bag=abs(q.y-1.9+q.x*q.x*.5)*e.w/u; c*=1.-.3*uAge*(1.-smoothstep(.6,2.2,bag))*(1.-smoothstep(.7,1.1,abs(q.x))); }
+    if(uEyes>1) for(int i=0;i<3;i++){ vec2 q=vSrc-m; float line=abs(q.y+uHead*(.2+float(i)*.052)+sin(q.x/uHead*9.+float(i))*uHead*.006)/u; c*=1.-.24*uAge*(1.-smoothstep(.5,2.,line))*(1.-smoothstep(uHead*.1,uHead*.19,abs(q.x+float(i)*3.))); } }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c=mix(c,uTint.rgb*l*(1.15+l*.6),uTint.a*mix(1.,.42,smoothstep(.42,.82,l))); c*=uLight;
   float across=uDir*(vSrc.x/uFig.x-.5);
   if(abs(uSide)>.05) c*=mix(1.2,.62,smoothstep(-.42,.42,-(vSrc.x/uFig.x-.5)*uSide)); // light from one side

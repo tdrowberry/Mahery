@@ -83,8 +83,8 @@ const bear: AnimalDef = {
   voice: voice({
     prologue: [
       "You're awake. Good. I was starting to think I'd bonded to a rock.",
-      "There's a reason. Ask me when you're not lying down.",
-      "Your pack is gone. Your father is gone. I'm what's left. Stand up anyway.",
+      "There's a reason. It can wait until you've eaten something.",
+      "Your pack is gone. Your father is gone. I'm what's left. Start walking anyway.",
     ],
     beforeStage1: [
       "Snake country. Smell that? Rot and old fear. Somebody's been feeding on this road.",
@@ -99,7 +99,7 @@ const bear: AnimalDef = {
       "Don't rush it. A bear doesn't chase. A bear waits, and then the fight is over.",
     ],
     afterBoss: [
-      "It's done. You didn't flinch. I noticed.",
+      "He'll run, and he'll talk. You wanted that. I hope you still want it when we get there.",
     ],
     onSwapIn: ['Rest. I will hold the line.', 'My turn.', 'Behind me. Now.'],
     onLowHealth: ["Plant your feet. You're not falling today.", 'Breathe. Then hit back.'],

@@ -90,13 +90,15 @@ export function kit(a: AnimalDef) {
     const { him, it, size = antlers ? 'mid' : 'near', swap, ...rest } = o;
     return on(place, [mate(swap ? 0.28 : 0.72, size, it), me(swap ? 0.68 : 0.32, size, him)], rest);
   };
-  /** past his shoulder, at somebody on the right; antlers that near to us would hide whoever it is, so then he is left out */
-  const past = (place: PlaceId, who: Actor, o: FilmExtra = {}): Shot => on(place, antlers ? [who] : [who, me(0.09, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4 })], o);
+  /** the back of his head, close to us; antlers that near would hide whoever is there, so then he is left out */
+  const nape = (x: number, o: Part = {}): Actor[] => (antlers ? [] : [me(x, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4, ...o })]);
+  /** past his shoulder, at somebody on the right */
+  const past = (place: PlaceId, who: Actor, o: FilmExtra = {}): Shot => on(place, [who, ...nape(0.09)], o);
   /** and the answer: past somebody's shoulder on the right, at him */
   const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], rest); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, loom, heard, myHand, two, past, facing, tall, low: a.name.toLowerCase() };
+  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, loom, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;
 export type { ViewId };

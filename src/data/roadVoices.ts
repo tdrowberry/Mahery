@@ -121,7 +121,7 @@ export const ROAD_VOICES: Record<AnimalId, Lines> = {
 /** ch4: the first thing it says again, after it had stopped saying anything */
 export const BACK_VOICES: Record<AnimalId, string> = {
   bear: "...There you are. I was right next to you. You just couldn't hear me for all that noise.",
-  moose: 'I am still here. I did not walk off. I only stopped pushing.',
+  moose: 'I am still here. I went down. I have not done that before. Hm. Do not make me do it again.',
   boar: "Don't you EVER do that again. ...Is there any of that food left?",
   wolf: 'I called you the whole time. You did not come. Now you have. That is all I need to know about it.',
   elk: 'That was a good thing to do with a hand. I had begun to wonder if I should have to find another one.',
