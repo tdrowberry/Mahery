@@ -21,12 +21,12 @@ export const PROLOGUE_WAKE: Beat[] = [
   tell('We were at war. My father, Orren, was the best fighter in the clan, and he hated every minute of it.', { shot: film('p02', { ...storm, from: [0.5, 0.48, 1], end: [0.5, 0.42, 0.8] }), acts: [cue('spears', 400, 0.7)] }),
   tell('He beat an enemy warrior. He had him on his knees, with a spear at his throat. One push would have done it.', { shot: film('p03', { ...storm, end: [0.52, 0.5, 0.82] }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)] }),
   say('Orren', 'I watched you fight. You are an honorable man, and so am I. Get up. Enough people have died tonight.', { who: 'father', hold: 6400, shot: film('p04', { ...storm }), acts: [cue('breath', 300, 0.8)] }),
-  tell('My father knew an honorable man when he saw one. He helped him up off the ground, and he let him go home. He had more heart than the rest of us put together.', { hold: 6800, shot: film('p05', { ...storm }), acts: [cue('steps', 600, 0.8), cue('thunder', 2600, 0.5)] }),
-  tell('Chief Yorrun saw it. He was bonded to a great wolf, and the whole clan followed it. He had never spared anyone in his life, and he did not forgive men who did.', {
-    bed: { fire: 0.8, drone: 0.7 }, acts: [cue('drum', 300, 0.9), cue('drum', 1500, 0.9)],
-    shot: film('p06', { ...court, via: 'dissolve', viaMs: 1100, end: [0.5, 0.54, 0.78], ms: 11000 }),
+  tell('My father knew an honorable man when he saw one. He gave him his hand, and he let him go home. He had more heart than the rest of us put together.', { hold: 6800, shot: film('p05', { ...storm }), acts: [cue('steps', 600, 0.8), cue('thunder', 2600, 0.5)] }),
+  tell('That night they stood him in front of the whole clan.', { hold: 4600, bed: { fire: 0.8, drone: 0.7 }, acts: [cue('drum', 300, 0.9), cue('drum', 1500, 0.9)], shot: film('p06', { ...court, via: 'dissolve', viaMs: 1100, end: [0.5, 0.54, 0.78], ms: 8000 }) }),
+  tell('Chief Yorrun had seen it. He was bonded to a great wolf, and the whole clan followed it. He had never spared anyone in his life, and he did not forgive men who did.', {
+    shot: film('p07', { ...court, end: [0.5, 0.48, 0.86], ms: 11000 }),
   }),
-  say(CHIEF, 'You gave him your hand, Orren. He will be back, and he will come for our children. Mercy is only a slower way to die.', { who: 'chief', shot: film('p07', { ...court }) }),
+  say(CHIEF, 'You gave him your hand, Orren. He will be back, and he will come for our children. Mercy is only a slower way to die.', { who: 'chief', shot: film('p07', { ...court, via: 'glide', viaMs: 7000, from: [0.5, 0.48, 0.86], end: [0.5, 0.45, 0.68], ms: 8000 }) }),
   say('Orren', 'He is an honorable man, Yorrun, and he was only afraid. Most of them are. I would do it again.', { who: 'father', hold: 5400, shot: film('p08', { ...court }) }),
   tell('So Yorrun killed him. Nothing said that he had to. He did it himself, in front of everyone, because my father had been kind.', { bed: { fire: 0.7, drone: 0.9, heart: 0.6 }, acts: [cue('riser', 1600, 0.6)], shot: film('p09', { ...court, end: [0.5, 0.45, 0.8] }) }),
   tell('I was sixteen. They held me there and made me watch.', {

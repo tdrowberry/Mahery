@@ -119,7 +119,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'sessik', ch: 1, role: 'boss', name: 'Sessik', title: 'the Coiled', color: '#2f6b4f', art: 'enemy-snake',
-    description: 'Leader of the snake-bonded on this stretch of road. Bonded to a kind that is forbidden, cast out for it, and he chose cruelty.',
+    description: 'Leader of the snake-bonded on this stretch of road. Bonded, exiled, and he chose cruelty.',
     hp: 4.7, str: 1.26, footing: 7, speed: 9, marks: 30, guaranteedLoot: 'guard3', loot: [{ itemId: 'guard2', chance: 0.16 }, { itemId: 'speed2', chance: 0.12 }],
     moves: {
       spit: m('Venom Spit', VENOM, [hit(0.5), poison(0.3)]),
@@ -294,7 +294,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'skarrow', ch: 4, role: 'boss', name: 'Skarrow', title: 'the Unburied', color: '#5e3a34', art: 'enemy-vulture',
-    description: 'Leader of the vulture-bonded. To him everyone is prey that has not fallen yet, and he has forgotten that he was ever anything else.',
+    description: 'Leader of the vulture-bonded. To him everyone is prey that has not fallen yet, and he does not like to remember that he was ever anything else.',
     hp: 3.65, str: 1.17, footing: 9, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
     moves: {
       curse: m('Carrion Curse', ['skull', 'aoe'], [hit(0.4), put('rot', 3, 0.6)], { on: 'allEnemies' }),

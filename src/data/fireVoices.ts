@@ -59,6 +59,6 @@ export const FIRE_VOICES: Record<AnimalId, { bond: string; voice: string; after:
   falcon: {
     bond: 'Yes, yes, I hear you too, both ways, very quick. I like it.',
     voice: "He'll have talked slower than you do. They always do. Try it slower. That's MY advice, slower, think about that.",
-    after: 'Then we get there first.',
+    after: 'Then I go and find you! I am fast. I will find you before you notice that you are gone.',
   },
 };

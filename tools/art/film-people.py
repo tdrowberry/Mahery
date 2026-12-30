@@ -7,6 +7,7 @@
 #   skarrow    lying in the snow he has the same pink head and brown feathers as when he is standing
 #   crowd      most of the clan round the fire have wolf ears too: a bond is common here
 #   eyes       the four who were let live have brown eyes in the good ending, not burning red ones
+#   web        Vethra's web is torn open where the sun comes in
 #   edges      a branch and some grass that came and went at the edge of two cut-out animals
 #   stranger   the plain man who stood where the half animal Mahery now stands on Corvath's ridge
 #
@@ -21,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 loops = __import__('film-loops')
 ART = loops.ROOT + '/public/art/'
 OUT = sys.argv[1]
-WHAT = sys.argv[2:] or ['platypus', 'clan', 'yorrun', 'skarrow', 'crowd', 'eyes', 'edges', 'stranger']
+WHAT = sys.argv[2:] or ['platypus', 'clan', 'yorrun', 'skarrow', 'crowd', 'eyes', 'web', 'edges', 'stranger']
 
 
 def ramp(v, a, b):
@@ -207,6 +208,21 @@ def eyes():
             f[y0:y1, x0:x1] = (z * (1 - m) + brown_ * m).clip(0, 255)
             out.append(f)
         save(name, out)
+
+
+def web():
+    """the threads are thin, so what is behind them is what most of the picture round them is"""
+    ring = [(590, 40), (655, 95), (700, 60), (760, 150), (742, 215), (800, 270), (735, 330), (742, 410), (660, 440), (600, 512), (500, 505), (478, 420), (400, 395), (432, 300), (372, 235), (440, 190), (430, 110), (520, 120), (560, 50), (575, 0), (596, 0)]
+    m = np.zeros((512, 1152), np.uint8)
+    cv2.fillPoly(m, [np.int32(ring)], 255)
+    m = cv2.GaussianBlur(m, (0, 0), 5).astype(np.float32)[..., None] / 255
+    out = []
+    for f in loops.read(loops.R + 'n-web.mp4'):
+        small = cv2.resize(f, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        bare = cv2.resize(cv2.GaussianBlur(cv2.medianBlur(cv2.medianBlur(small, 21), 13), (0, 0), 4), (1152, 512), interpolation=cv2.INTER_CUBIC)
+        im = f * (1 - m) + bare * m
+        out.append(im.clip(0, 255).astype(np.uint8))
+    save('n-web', out)
 
 
 def edges():

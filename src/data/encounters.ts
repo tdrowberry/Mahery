@@ -116,7 +116,7 @@ export const ENCOUNTERS: EncounterDef[] = [
     enemyIds: ['omenRaven', 'talon', 'omenRaven', 'talon'], xpReward: 540, isBoss: false,
   },
   {
-    id: 'ch5-s4', chapter: 5, stage: 4, name: "Corvath's Shadow", subtitle: 'He wants to see what you do before he bothers to come himself.',
+    id: 'ch5-s4', chapter: 5, stage: 4, name: "Corvath's Shadow", subtitle: 'He wants to see whose son you are before he comes himself.',
     enemyIds: ['shadowwing', 'whisperer', 'talon'], xpReward: 600, isBoss: false,
   },
   {
