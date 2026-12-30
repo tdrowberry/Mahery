@@ -1,33 +1,69 @@
 # Prompt for Claude Code
 
-Put this file in the same project folder as GDD.md, STORY_AND_WORLD.md, and SKILLS_AND_CLASSES.md, then start Claude Code in that folder. Paste everything below the line as your first message.
+The first version of this file asked Claude Code to build Mahery from nothing in three phases. That work is done, so this version is for changing the finished game.
+
+Start Claude Code in the project folder, paste everything below the line, and put your request where it says to.
 
 ---
 
-I'm building a browser based turn based RPG called Mahery, styled after the Flash game Sonny 2. Before writing any code, read GDD.md, STORY_AND_WORLD.md, and SKILLS_AND_CLASSES.md in this folder. They cover the combat system, the story, and the 11 playable animal classes.
+You are working on Mahery, a finished and playable turn-based RPG in the style of Sonny 2. It is built with React, TypeScript, Vite and Zustand, draws battles and story film with WebGL2, and is wrapped for Android with Capacitor. It has 11 animals to bond with, 6 chapters, 27 story fights, 28 story scenes and two endings. Improve what is there. Do not rebuild it.
 
-Build this in phases. Confirm each phase works before moving to the next one. Don't jump ahead.
+**What I want:** [write the change here, and how you will know it is done]
 
-**Phase 1, MVP**
-- Set up React, TypeScript, and Vite.
-- Build the combat engine: turn order by Speed, Health and Spirit bars, targeting, and the damage and heal formulas from GDD.md.
-- Store skill and animal data in one typed data file, not hardcoded into components. Follow the shared skill plus unique skill structure in SKILLS_AND_CLASSES.md.
-- Fully implement one animal: Bear. All 4 shared skills and its unique skill, each with 3 ranks.
-- Build the Bear companion as a second unit that swaps in with Mahery, following the party rules in GDD.md. Give it Bear's Basic Strike and Guard Stance plus the one shared companion move, nothing more for Phase 1.
-- Build the skill unlock screen and an action bar with 4 slots.
-- Build one regular enemy encounter and the Chapter 1 boss fight from STORY_AND_WORLD.md.
-- Use placeholder shapes or flat colors for character and enemy art. Don't try to generate illustrated sprites, real art comes later.
-- Save locally with localStorage, no backend.
-- Tell me when Phase 1 is playable start to finish, then stop.
+**Read first**
+- `README.md`: how to run it, how fights and story work, and where everything lives.
+- `docs/GDD.md`: the design as built, with open questions and known problems at the end.
+- `docs/STORY_AND_WORLD.md`, for story work. Its last section, "The story as it is filmed", wins over the notes above it.
+- `docs/SKILLS_AND_CLASSES.md`, for each animal's looks and personality. Its skill tables are the first plan; use `src/data` for the real abilities.
 
-**Phase 2, only after I approve Phase 1**
-- Add the remaining 10 animals as data entries in the same structure, reusing the Phase 1 engine.
-- Add the class select screen for a new game.
+If a document and the code disagree, trust the code, tell me, and fix the document in the same change.
 
-**Phase 3, only after I approve Phase 2**
-- Build the remaining story chapters and bosses, including the old chief fight in STORY_AND_WORLD.md.
-- Build the branching ending: a choice screen to kill or banish the old chief, each with its own short epilogue text.
-- Add loot, equipment, and an inventory screen.
-- Add the enemy factions from STORY_AND_WORLD.md.
+**Where to make changes**
 
-Ask me before locking in anything expensive to reverse later, like the skill data schema or the save file format.
+| To change | Go to |
+|---|---|
+| Ability numbers | `src/data/sharedSkills.ts`, `companionSkills.ts`; signatures in `animals.ts` |
+| Animals: names, flavor, battle lines | `src/data/animals.ts` |
+| Passives; the companion's share of Mahery's stats | `src/data/passives.ts`, `companion.ts` |
+| Enemies and how hard a chapter hits | `src/data/enemies.ts` (`CHAPTER` at the top) |
+| Fights, their order and XP | `src/data/encounters.ts` |
+| Levels, points, gems, prices | `src/data/progression.ts`, `gems.ts` |
+| Combat rules and difficulty | `src/engine/combat.ts` |
+| Story lines and shots | `src/film/script/` |
+| Story lines that depend on the animal | `src/data/roadVoices.ts`, `fireVoices.ts`; the prologue and chapter 1 in `animals.ts` |
+| Words on the final choice, and the ending's note on the map | `src/screens/EndingScreen.tsx`, `HubScreen.tsx` |
+| Words on the title and bond screens | `src/screens/TitleScreen.tsx`, `BondScreen.tsx` |
+| Tutorial and battle tips | `src/data/guideSteps.ts`, `glossary.ts` |
+| List of film clips | `src/data/footage.json` |
+| The light and picture of each place in the film | `src/film/looks.ts` |
+| Screens | `src/screens/`, `src/battle/`, `src/styles/` |
+| Saves | `src/state/saveFormat.ts` |
+
+**Rules that keep the game whole**
+- Put new numbers and story text in the files above, not in a screen. The few screens listed above are the only story exceptions.
+- Shared abilities use one set of numbers for all 11 animals. Change the template, not one animal.
+- Never show the exact damage a move will do before it is used. Showing the usual range is fine.
+- An enemy must do what its badge says it will do.
+- An ordinary bond leaves a person half human. The gods forbid some bonds, whose hunger leaves a person more animal than human. In this story only the Broken Pack carry those.
+- "Decided by Tyler" in `docs/GDD.md` wins over the script where the two differ.
+- The bond is for life. Mahery is an ordinary boy before it and half animal in every picture after it.
+- A story line must be under 215 characters, and every clip needs its `.mp4` and its first frame as `.webp`.
+- A new folder in `public/` only ships if it is added to `SHIPPED` in `vite.config.ts`.
+- Old saves must keep working. If the save shape changes, raise `SAVE_VERSION` and extend `migrate()`.
+- After `npm run art`, run `python3 tools/art/old-chief.py`, or Yorrun loses his fighter art.
+- Do not weaken or skip a test to make it pass.
+
+**Check your work**
+1. Run `npm test` and `npm run build`.
+2. Play what you changed with `npm run dev`. In the browser console, `__fight('ch3-s5', 'wolf')` jumps to a fight, `await __auto('ch3-s5', 'wolf', 3)` plays it for you (it stops after 25 seconds, so raise the speed for a long fight), and `__scene('ch3.afterBoss', 'elk')` plays a scene.
+3. For story or art, look at more than one animal, and at both a wide and a tall phone screen.
+4. Update the README and `docs/` if they no longer match.
+
+**Ask me before you**
+- change the save format or the shape of the ability data
+- change what happens in the story, an ending, or who a character is
+- delete art, film or music
+- add a paid service, a server, accounts or purchases
+- publish anything, or touch signing keys
+
+Tell me what you changed, what you checked, and anything you could not settle from the code.
