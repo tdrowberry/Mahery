@@ -234,21 +234,21 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Decided by Tyler
 
-Tyler settled these on 30 December 2026. The script in pull request 4 follows them. If anything else in the game or these docs disagrees, these win.
+Tyler settled these on 30 December 2026. If anything in the game or the sections above disagrees, the game has not caught up yet, and these win.
 
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
 - **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
-- **Yorrun and his clan are a wolf tribe.**
+- **A forbidden bond shows in the face**, which looks more like the animal's. People with good bonds mostly keep a human face and form.
+- **The five leaders lead forbidden tribes.** They were never part of the normal bond tribes. They are evil bond leaders.
+- **Yorrun and his clan are a wolf tribe**, and Mahery's father Orren was bonded to a wolf.
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
+- **Mahery does not die in the dark ending.** It is left open for a second game.
 
 ## Questions for Tyler
 
-1. **Is this how a forbidden bond should look?** The Broken Pack have animal bodies or heads, while Mahery has only ears, horns, fur or feathers.
-2. **What was Orren's bond?** He belonged to Yorrun's wolf tribe, and the script does not say.
-3. **Are the people who carry forbidden bonds outcasts?** The story notes say the Broken Pack are, but in the scenes only Vethra says she was thrown out. How each leader came by the bond was also made up for the script.
-4. **Should one save be able to see both endings?** At present the choice comes once per save.
-5. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
-6. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
+1. **Should one save be able to see both endings?** At present the choice comes once per save.
+2. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
+3. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
 
 ## Known problems
 
