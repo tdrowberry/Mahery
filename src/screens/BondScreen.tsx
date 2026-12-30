@@ -6,20 +6,21 @@ import { DifficultyPick } from '../components/DifficultyPick';
 import { Glyph } from '../components/Icon';
 import { Portrait } from '../components/Portrait';
 import { Reel, useTall } from '../film/Reel';
+import { kit } from '../film/kit';
 import { BOND_ACTS, bondShot } from '../film/script/frames';
 import { playCue, setBeds } from '../lib/score';
 
 const STATS: [keyof Attributes, string][] = [['vitality', 'Vitality'], ['strength', 'Strength'], ['instinct', 'Instinct'], ['speed', 'Speed']];
 
-/** The bond choice: something has followed Mahery into the grass, and the player says what. The animal itself is first seen in the bonding scene. */
+/** The bond choice: something has followed Mahery into the grass, and the player says what. Until an animal is looked at there are only eyes; then its head, still in the dark. */
 export function BondScreen() {
   const chooseBond = useGame((s) => s.chooseBond);
   const setDifficulty = useGame((s) => s.setDifficulty);
-  const [picked, setPicked] = useState<AnimalId | null>(null);
+  const [picked, setPicked] = useState<AnimalId | null>(null), [seen, setSeen] = useState<AnimalId | null>(null);
   const [hard, setHard] = useState<Difficulty>('hunter');
   const tall = useTall();
-  const animal = picked && getAnimal(picked), some = !!picked;
-  const shots = useMemo(() => bondShot(some, tall), [some, tall]);
+  const animal = picked && getAnimal(picked), shown = seen ?? picked;
+  const shots = useMemo(() => bondShot(shown && kit(getAnimal(shown)), tall), [shown, tall]);
   useEffect(() => { setBeds({ night: 0.6, wood: 0.4, wind: 0.25 }); return () => setBeds({}); }, []);
 
   return (
@@ -50,7 +51,8 @@ export function BondScreen() {
         {ANIMAL_ORDER.map((id) => {
           const a = getAnimal(id);
           return (
-            <button key={id} role="radio" aria-checked={picked === id} className={picked === id ? 'on' : ''} onClick={() => { if (id !== picked) playCue(`call:${id}`, 0.6); setPicked(id); }} data-testid={`bond-${id}`}>
+            <button key={id} role="radio" aria-checked={picked === id} className={picked === id ? 'on' : ''} onClick={() => { if (id !== picked) playCue(`call:${id}`, 0.6); setPicked(id); }}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setSeen(id); }} onPointerLeave={() => setSeen(null)} data-testid={`bond-${id}`}>
               <Portrait art={a.art} side="player" size={56} />
               <b>{a.name}</b><span>{a.playstyle}</span>
             </button>

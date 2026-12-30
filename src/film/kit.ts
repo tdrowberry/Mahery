@@ -37,11 +37,11 @@ export const double = (who: CastId, x: number, h: number, moves: NonNullable<Act
 export const hand = (who: CastId, x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => ({ who: `hand-${who}`, view: kind === 'open' ? 'f' : 'q', x, y, h: HAND, face: true, look: 1, ...o });
 const HAND = 0.6;
 /** `from` holds out his hand, `to` takes it, and they hold on */
-export const gripped = (from: string, to: string, { come = 1300, meet = 2700, y = 0.52 } = {}): Actor[] => [
+export const gripped = (from: string, to: string, { come = 1300, meet = 2700, y = 0.52, light }: { come?: number; meet?: number; y?: number; light?: Actor['light'] } = {}): Actor[] => ([
   hand(from, 0.3, y + 0.05, 'open', { keys: [{ x: 0.5, y: y + 0.03, at: 0, ms: 1500 }, { alpha: 0, at: meet + 120, ms: 160 }] }),
   hand(to, 1.2, y - 0.14, 'reach', { keys: [{ x: 0.9, y: y - 0.12, at: come, ms: 500 }, { x: 0.52, y: y - 0.03, at: come + 500, ms: meet - come - 420 }, { alpha: 0, at: meet + 120, ms: 160 }] }),
   { who: `clasp-${from}-${to}`, view: 'f', x: 0.5, y, h: HAND, face: true, look: 1, alpha: 0, keys: [{ alpha: 1, at: meet, ms: 160 }, { y: y - 0.05, at: meet + 500, ms: 1100 }] },
-];
+] satisfies Actor[]).map((h) => (light ? { ...h, light } : h));
 export const thing = (id: 'food' | 'purse', x: number, y: number, h: number, o: Part = {}): Actor => ({ who: id, view: 'f', x, y, h, face: true, ...o });
 /** people close to us, with the country out of focus behind them */
 export const on = (place: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(`at-${place}`, { look: PLACES[place].look, lit: place, cast, depth: 0.45, ...o });

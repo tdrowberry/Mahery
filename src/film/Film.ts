@@ -28,7 +28,7 @@ const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) 
 /** the fight's light, dimmed to a colour */
 const lit = (n: number, k: RGB): SceneLook => { const L = SCENES[n], by = (c: readonly number[]) => c.map((v, i) => v * k[i]) as RGB; return { ...L, key: by(L.key), ambient: by(L.ambient), bounce: by(L.bounce), rim: by(L.rim), rimBack: by(L.rimBack) }; };
 /** the fights are lit brighter and whiter than the film: what is drawn from their sheets takes on some of the place's own colour */
-const inLight = ([r, g, b]: RGB): [number, number, number, number] => { const m = (r + g + b) / 3 || 1; return [r / m, g / m, b / m, 0.34]; };
+const inLight = ([r, g, b]: RGB): [number, number, number, number] => { const m = (r + g + b) / 3 || 1; return [r / m, g / m, b / m, b > r * 1.5 ? 0.62 : 0.34]; };
 /** those who are drawn grey have a colour of their own, close to and far away */
 const SKIN: Record<string, [number, number, number, number]> = Object.fromEntries((['sessik', 'enemy-snake'] as const).map((id) => [id, [0.84, 1.08, 0.82, 0.42]]).concat((['vethra', 'enemy-spider'] as const).map((id) => [id, [0.98, 0.92, 1.12, 0.36]]) as never, [['oldChief', [1.0, 0.95, 0.88, 0.2]]] as never));
 const SNOWNIGHT = lit(4, [0.36, 0.46, 0.74]), DUSK = lit(6, [0.78, 0.7, 0.86]);

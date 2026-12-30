@@ -2,7 +2,7 @@
 # on an open hand, so these are modelled: every finger is a chain of round bones, seen from one side,
 # and then inked and coloured like the sheets. One set of bones for everybody, so that the same hand is
 # held out in the same way in the first scene and in the last.
-#   python3 tools/art/film-hands.py
+#   python3 tools/art/film-hands.py [1 open and reaching | 2 clasped | 3 round a wrist | 4 with a knife]
 # Writes public/art/cast/hand-<who>-f (open, palm up), -q (coming to take it), clasp-<a>-<b>-f and hold-<a>-<b>-f.
 import os, sys, json
 import cv2, numpy as np
@@ -182,10 +182,10 @@ def main(part):
     # a hand closed round the wrist of somebody who is going down
     ax = unit(V(.22, 1, 0)); p = V(ax[1], -ax[0], 0); z = V(0, 0, 1); wv = V(.1, -.1, 0); wg = wv - ax * .16 - p * .36 + z * .2
     for w in BONDS * (part == 3):
-        box = (-1.6, -1.5, 1.0, 1.3)
+        box = (-2.5, -1.7, 1.0, 2.5)
         def make():
             vic = flat(1, curl=(16, 20, 16), claws=.4, arm=1.9).move(np.stack([ax, z, np.cross(ax, z)], 1).astype(np.float32) @ rot((1, 0, 0), 35), wv)
-            g = flat(0, curl=((38, 40, 42, 44), 52, 40), thumb=((.3, .08, .3), (.42, .2, .3), (.5, .32, .24)), claws=claw(w), side=34).move(np.stack([p, -z, np.cross(p, -z)], 1).astype(np.float32), wg)
+            g = flat(0, curl=((38, 40, 42, 44), 52, 40), thumb=((.3, .08, .3), (.42, .2, .3), (.5, .32, .24)), claws=claw(w), side=34, arm=3.2).move(np.stack([p, -z, np.cross(p, -z)], 1).astype(np.float32), wg)
             return reach_of(render([g, vic], box, 0), [(wg, unit(-p * .8 + ax * .55)), (wv, -ax)])
         save(cast, f'hold-{w}-drevik', 'f', ink(geo(('h', claw(w)), make), [w, 'drevik']), wv, box, 'lb')
     # and a fist with a knife in it
@@ -200,7 +200,7 @@ def main(part):
     return cast
 if __name__ == '__main__':
     from multiprocessing import Pool
-    cv2.setNumThreads(1); cast = main(0)
+    cv2.setNumThreads(1); only = [int(a) for a in sys.argv[1:]] or [1, 2, 3, 4]; cast = main(0) if len(only) == 4 else json.load(open(DATA))
     with Pool(4) as p:
-        for c in p.map(main, [1, 2, 3, 4]): cast.update(c)
+        for c in p.map(main, only): cast.update(c)
     json.dump(cast, open(DATA, 'w'), separators=(',', ':')); print(len(cast), 'in the cast')

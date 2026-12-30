@@ -1,0 +1,48 @@
+# Paints over the last flat cartoon pieces of the present (Yorrun's son, the kneeling clan, the old fire), so
+# that they sit beside the painted people: rounder forms, a softer pen, and strokes laid along the shapes.
+# Needs the originals: each run starts from tools/art/footage/flat-<clip>.mp4, which the first run saves.
+#   pip install numpy opencv-python-headless ; python3 tools/art/film-paint.py [clip ...] ; python3 tools/art/film-sets.py n-kneel n-sit n-tree
+import os, shutil, sys
+from concurrent.futures import ProcessPoolExecutor
+import cv2, numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+loops = __import__('film-loops'); ART = loops.R; KEEP = os.path.dirname(os.path.abspath(__file__)) + '/footage/flat-'
+# clip: which way the light falls (x, y towards it), and how strong the strokes are
+CLIPS = {'k02': ((0, .3), .2), 'n-son': ((-.9, .1), .22), 'f10': ((-.9, .1), .22), 'k04': ((-.9, .3), .22), 'k05': ((-.5, .5), .2), 'e07': ((-.9, .3), .22)}
+EVERY = 12
+
+def strokes(g):
+    """a pen drawing of the forms: noise pulled along them"""
+    b = cv2.GaussianBlur(g, (0, 0), 1.6); gx, gy = cv2.Sobel(b, cv2.CV_32F, 1, 0), cv2.Sobel(b, cv2.CV_32F, 0, 1); J = [cv2.GaussianBlur(q, (0, 0), 7) for q in (gx * gx, gy * gy, gx * gy)]
+    th = .5 * np.arctan2(2 * J[2], J[0] - J[1]) + np.pi / 2; dx, dy = np.cos(th), np.sin(th); H, W = g.shape
+    noise = np.random.default_rng(4).random((H, W)).astype(np.float32); y, x = np.mgrid[0:H, 0:W].astype(np.float32); out = np.zeros_like(g)
+    for s in (1, -1):
+        px, py = x.copy(), y.copy(); lx, ly = dx * s, dy * s
+        for _ in range(9):
+            out += cv2.remap(noise, px, py, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); vx, vy = cv2.remap(dx, px, py, cv2.INTER_NEAREST), cv2.remap(dy, px, py, cv2.INTER_NEAREST); f = np.sign(vx * lx + vy * ly) + 1e-6; lx, ly = vx * f, vy * f; px += lx; py += ly
+    out -= cv2.GaussianBlur(out, (0, 0), 5); return np.clip(out / (out.std() + 1e-3), -1.8, 1.4) * np.clip((J[0] + J[1]) / 60 - .04, 0, 1)
+def forms(im, g, light):
+    """how round everything is: full in the middle of a shape, turning away towards its lines"""
+    ink = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))); line = np.clip((ink - 14) / 22, 0, 1)
+    far = np.minimum(cv2.distanceTransform((line < .5).astype(np.uint8), cv2.DIST_L2, 5), 26); h = cv2.GaussianBlur(np.sqrt(np.clip(1 - (1 - far / 26) ** 2, 0, 1)) * 26, (0, 0), 3.2)
+    gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(h, cv2.CV_32F, 0, 1, scale=.125); n = np.sqrt(gx * gx + gy * gy + 1); return 1 + .3 * -(gx * light[0] + gy * -light[1]) / n - .16 * (1 - h / 26), line
+def paint(im, k, tex, shape, line):
+    f = im.astype(np.float32); g = f @ np.array([.114, .587, .299], np.float32); hot = np.clip((f[..., 2] - 205) / 40, 0, 1) * np.clip((f[..., 1] - 120) / 60, 0, 1); hot = cv2.GaussianBlur(hot, (0, 0), 3)
+    body = cv2.dilate(f, np.ones((5, 5), np.uint8)); f = f + (body - f) * (line * .3 * (1 - hot))[..., None]          # a softer pen
+    skin = cv2.GaussianBlur(np.clip((f[..., 2] - f[..., 0] * 1.25 - 18) / 30, 0, 1) * np.clip((g - 62) / 30, 0, 1) * np.clip((f[..., 1] - f[..., 2] * .5) / 14, 0, 1), (0, 0), 3); k = k * (1 - .6 * skin)   # faces keep a finer hand
+    m = 1 + (shape - 1 + k * np.clip((215 - g) / 150, .2, 1) * tex * .62) * (1 - hot); f = f * m[..., None]
+    l = (f @ np.array([.114, .587, .299], np.float32))[..., None]; return np.clip(l + (f - l) * (.86 + .14 * hot[..., None]), 0, 255).astype(np.uint8)
+def one(id):
+    keep = KEEP + id + '.mp4'
+    if not os.path.exists(keep): shutil.copy(ART + id + '.mp4', keep)
+    v = loops.read(keep); light, k = CLIPS[id]; keys = list(range(0, len(v), EVERY)); made = []
+    for i in keys:
+        im = np.median(v[max(0, i - 2):i + 3], 0).astype(np.uint8); g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); made.append((strokes(g), *forms(im, g, light)))
+    made.append(made[0]); out = []
+    for n, im in enumerate(v):
+        a, t = n // EVERY, (n % EVERY) / EVERY; p, q = made[min(a, len(made) - 1)], made[min(a + 1, len(made) - 1)]; out.append(paint(im, k, *(x * (1 - t) + y * t for x, y in zip(p, q))))
+    out = np.stack(out); loops.enc(out, ART + id + '.mp4', 20); cv2.imwrite(ART + id + '.webp', out[0], [cv2.IMWRITE_WEBP_QUALITY, 88]); return id
+
+if __name__ == '__main__':
+    with ProcessPoolExecutor(4) as e:
+        for r in e.map(one, sys.argv[1:] or CLIPS): print(r, flush=True)

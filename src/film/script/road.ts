@@ -4,6 +4,7 @@ import { BACK_VOICES, ROAD_VOICES } from '../../data/roadVoices';
 import { WHY_VOICES } from '../../data/whyVoices';
 import { at, cue, double, face, film, gripped, hand, hush, on, say, stand, tell, thing, TINT, type Beat, type Frame, type Kit } from '../kit';
 import type { Direction, Shot } from '../types';
+import { WET } from './opening';
 
 // The road back: five chapters, five leaders of the Broken Pack between Mahery and the man he means
 // to kill. Every chapter opens with one big scene that moves that forward. Between fights there are
@@ -228,7 +229,7 @@ export const ch5 = {
     who(CORVATH, 'The man asked him the same. Your father said that he was an honorable man, and so was he. The man did not believe that was all of it.', { shot: on('ridge', [face('corvath', 0.6, 'near', { head: -6, gaze: [-0.4, -0.5] })], { end: [0.56, 0.45, 0.84], ms: 8000 }) }),
     who(CORVATH, 'So he told him the rest.', { hold: 2800, shot: on('ridge', [face('corvath', 0.6, 'near', { head: -4, lids: 0.3 })], push([0.57, 0.44, 0.7], [0.57, 0.44, 0.6], 3400)) }),
     who(CORVATH, '“I have a boy asleep in that camp. I want this to stop before it gets to him.”', { hold: 6200, voice: 'over', bed: { fire: 0.5, heart: 0.5 }, acts: [cue('grief', 300, 0.8)], shot: film('p16', { look: 'filmFire', via: 'dissolve', viaMs: 900, memory: 0.42, from: [0.4, 0.52, 0.62], end: [0.38, 0.54, 0.44], ms: 7000 }) }),
-    hush(5200, { bed: { rain: 0.8, heart: 0.6 }, acts: [cue('hope', 1500, 0.7), cue('thunder', 3200, 0.3)], shot: on('storm', gripped('orren', 'stranger', { come: 200, meet: 1500 }), { memory: 0.3, via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.86] }) }),
+    hush(5200, { bed: { rain: 0.8, heart: 0.6 }, acts: [cue('hope', 1500, 0.7), cue('thunder', 3200, 0.3)], shot: on('storm', gripped('orren', 'stranger', { come: 200, meet: 1500, light: WET }), { memory: 0.3, via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.86] }) }),
     hush(5400, { bed: { wind: 0.7, heart: 0.8 }, shot: on('ridge', [k.me(0.48, 'close', { view: 'f', gaze: [0, 0.5], brow: 0.6, keys: [{ lids: 1, brow: 1, head: 5, at: 1500, ms: 1300 }] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.46, 0.8], ms: 7000 }) }),
     who(CORVATH, 'I wanted my war back. I burned nine of Yorrun’s camps, and I left that tribe’s spears in the ashes. Yorrun believed it. And the man’s people still would not fight.', { shot: on('ridge', [face('corvath', 0.6, 'near', { head: 6, gaze: [0, 0.4] })], { via: 'dissolve', viaMs: 700, end: [0.56, 0.45, 0.8], ms: 8000 }) }),
     who(CORVATH, 'The man came back once, alone, to thank your father. Nobody had told him. I watched him find the grave.', { hold: 6400, shot: film('g12', { look: 'filmNight', memory: 0.5, via: 'dissolve', viaMs: 900, from: [0.44, 0.52, 0.9], end: [0.42, 0.5, 0.7] }) }),

@@ -5,10 +5,12 @@ import { ENEMIES } from '../../data/enemies';
 import { ENCOUNTERS } from '../../data/encounters';
 import { REELS } from '../../data/sceneList';
 import { getScene, PROLOGUE_WAKE, SCENES } from '../../data/story';
+import type { ArtId } from '../../data/types';
 import ATLAS from '../../data/fighterAtlas.json';
 import { clipOf } from '../footage';
 import type { Beat } from '../kit';
 import { rigOf } from '../puppets';
+import { sheetId } from '../../stage/fighter';
 
 const everyScene = (): [string, Beat[]][] => [['prologue.wake', PROLOGUE_WAKE], ...ANIMAL_ORDER.flatMap((a) => Object.keys(SCENES).map((id): [string, Beat[]] => [`${id} (${a})`, getScene(id, getAnimal(a))]))];
 
@@ -27,7 +29,7 @@ describe('the film can be shown', () => {
     const lost = new Set<string>();
     for (const [id, beats] of everyScene()) for (const b of beats) for (const a of b.shot?.cast ?? []) {
       if (a.moves) {
-        const sheet = (ATLAS as unknown as Record<string, { anims: Record<string, { at: number }>; poses: unknown[] }>)[a.who];
+        const sheet = (ATLAS as unknown as Record<string, { anims: Record<string, { at: number }>; poses: unknown[] }>)[sheetId(a.who as ArtId)];
         if (!sheet) { lost.add(`${id}: nobody fights as ${a.who}`); continue; }
         for (const [clip, frame] of a.moves) if (!sheet.anims[clip] || frame > 5 || !sheet.poses[sheet.anims[clip].at + frame]) lost.add(`${id}: ${a.who} has no ${clip} ${frame}`);
       } else {

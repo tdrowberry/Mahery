@@ -43,10 +43,12 @@ def soft(h, w): y, x = np.mgrid[0:h, 0:w]; return np.clip(np.minimum(np.minimum(
 def steps(v):   # the snow, before anybody has walked on it
     f = np.median(v, 0); a = hole(f.shape, [(535,212),(600,212),(640,400),(650,512),(520,512),(520,330)], soft=7); g = f.copy(); g[205:] = cv2.GaussianBlur(np.roll(f, 190, 1), (0, 0), 1)[205:]; return f, g, a
 
-def dawn(f):   # the camp again, once the night is over
-    g = f.astype(np.float32) / 255; H, W = g.shape[:2]; y = np.linspace(0, 1, H)[:, None]; l = g @ np.array([.11, .59, .3], np.float32); cold = np.clip((g[..., 0] - g[..., 2] + .03) / .1, 0, 1) * np.clip((.72 - y) / .1, 0, 1); cold = cv2.GaussianBlur(cold, (0, 0), 1.5)[..., None]
-    sky = np.array([.62, .5, .62], np.float32) * (1 - y[..., None] / .55).clip(0, 1) + np.array([.5, .68, .96], np.float32) * (y[..., None] / .55).clip(0, 1); day = np.clip(g ** .74 * np.array([1.02, 1.0, .98], np.float32) + .035, 0, 1); day = day * .86 + (day @ np.array([.11, .59, .3], np.float32))[..., None] * np.array([.96, .92, 1.02], np.float32) * .14
-    return (day * (1 - cold) + (sky * (.72 + l[..., None] * 1.5)) * cold).clip(0, 1) * 255
+def asleep(v):   # the grass at night, with nothing in it
+    f = np.median(v, 0); return f, np.roll(f, 130, 0), hole(f.shape, [(430,190),(716,190),(716,306),(430,306)], soft=16)
+def dawn(f, dark=None):   # the camp again, once the night is over
+    g = f.astype(np.float32) / 255; H, W = g.shape[:2]; y = np.linspace(0, 1, H)[:, None]; l = g @ np.array([.11, .59, .3], np.float32); cold = np.clip((g[..., 0] - g[..., 2] + .03) / .1, 0, 1) * np.clip((.72 - y) / .1, 0, 1); cold = cv2.GaussianBlur(cold * (1 if dark is None else 1 - dark[..., 0]), (0, 0), 1.5)[..., None]
+    sky = np.array([.62, .5, .62], np.float32) * (1 - y[..., None] / .55).clip(0, 1) + np.array([.5, .68, .96], np.float32) * (y[..., None] / .55).clip(0, 1); day = np.clip(g ** (.74 + .5 * np.clip((.13 - cv2.GaussianBlur(l, (0, 0), 2)) / .11, 0, 1))[..., None] * np.array([1.02, 1.0, .98], np.float32) + .035, 0, 1); day = day * .86 + (day @ np.array([.11, .59, .3], np.float32))[..., None] * np.array([.96, .92, 1.02], np.float32) * .14
+    return (day * (1 - cold) + (sky * (.72 + cv2.GaussianBlur(l, (0, 0), 5)[..., None] * 1.5)) * cold).clip(0, 1) * 255
 def riverfire(v):   # the river after dark, with a fire on its bank: the ground and the flames are those of the gulch
     f = np.median(v, 0); return f, f, np.zeros(f.shape[:2] + (1,), np.float32)
 def bank(out):
@@ -56,9 +58,9 @@ def bank(out):
         q, r = fire[i], night(out[i]) * np.array([.8, .92, .9]); hot = np.clip((q[..., 2] - q[..., 0] - 62) / 60, 0, 1) * near; m = np.maximum(ground, hot)[..., None]; glow = np.exp(-(((x - 565) / 330) ** 2 + ((y - 400) / 150) ** 2))[..., None] * np.array([12, 40, 88]) * .55
         res.append(r * (1 - m) + glow * (1 - m) * (r / 255 * 2.2 + .25) + q * m)
     return np.stack(res)
-LAST = {'n-kneel': lambda o: np.stack([dawn(q) for q in o]), 'n-sit': lambda o: np.stack([dawn(q) for q in o]), 'n-bank': bank}
+LAST = {'n-kneel': lambda o: np.stack([dawn(q) for q in o]), 'n-sit': lambda o: (lambda hair: np.stack([dawn(q, hair) for q in o]))(hole(o[0].shape, [(812,210),(806,150),(830,112),(880,100),(925,114),(948,150),(950,205),(936,236),(900,236)], soft=2)), 'n-bank': bank}
 same = lambda v: (np.median(v, 0), np.median(v, 0), np.zeros(v.shape[1:3] + (1,), np.float32))
-SETS = {'n-kneel': ('k02', same), 'n-sit': ('n-son', same), 'n-bank': ('c3a', riverfire), 'n-fire': ('f07', fire), 'n-tree': ('k04', tree), 'n-path': ('e04', path), 'n-ridge': ('c5h', ridge), 'n-snownight': ('n-snow', steps), 'n-ice': ('n-snow', steps)}
+SETS = {'n-grass': ('p17', asleep), 'n-kneel': ('k02', same), 'n-sit': ('n-son', same), 'n-bank': ('c3a', riverfire), 'n-fire': ('f07', fire), 'n-tree': ('k04', tree), 'n-path': ('e04', path), 'n-ridge': ('c5h', ridge), 'n-snownight': ('n-snow', steps), 'n-ice': ('n-snow', steps)}
 def night(f):
     g = f.astype(np.float32) / 255; l = (g @ np.array([.11, .59, .3], np.float32))[..., None]; g = l * .75 + g * .25; H = f.shape[0]; y = np.linspace(0, 1, H)[:, None, None]
     # blue above, and the snow holding what light there is
