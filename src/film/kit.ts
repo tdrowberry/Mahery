@@ -60,11 +60,11 @@ const BESIDE: Record<string, [stand: number, head: number]> = {
 export function kit(a: AnimalDef) {
   const mind = (text: string, d: Direction = {}): Beat => ({ speaker: a.name, text, who: 'mate', voice: 'mind', ...d });
   const mah = (text: string, d: Direction = {}): Beat => ({ speaker: 'Mahery', text, who: ME, ...d });
-  const ME = `mahery-${a.id}`, [tall, big] = BESIDE[a.id], bird = a.id === 'eagle' || a.id === 'falcon';
+  const ME = `mahery-${a.id}`, [tall, big] = BESIDE[a.id], bird = a.id === 'eagle' || a.id === 'falcon', antlers = a.id === 'elk' || a.id === 'moose';
   /** Mahery, half man and half this animal, close */
   const me = (x: number, size: Size = 'near', o: Part = {}): Actor => face(ME, x, size, o);
   /** the animal, close */
-  const mate = (x: number, size: Size = 'near', o: Part = {}): Actor => ({ ...face(a.id, x, size), h: SIZE[size][0] * big, y: SIZE[size][1] + 0.05, ...o });
+  const mate = (x: number, size: Size = 'near', o: Part = {}): Actor => ({ ...face(a.id, x, size), h: SIZE[size][0] * big, y: SIZE[size][1] + (a.id === 'platypus' ? 0.2 : 0.05), ...o }); // the platypus is filmed low, so that its feet stay out of a close shot
   /** the animal beside a man who is `h` tall. */
   const beside = (x: number, h = 0.7, o: Part = {}): Actor => (bird ? double(a.id, x, h * tall, [['idle', 0, 1]], o) : stand(a.id, x, h * tall, o));
   const meAt = (x: number, h = 0.7, o: Part = {}): Actor => stand(ME, x, h, o);
@@ -80,18 +80,18 @@ export function kit(a: AnimalDef) {
     return at(clip, lit, [bird ? double(a.id, x + 0.15, h * tall * 1.2, fly, { look: 1, y: y - h * 0.8, shadow: 0, keys: [{ x: x + 0.17 + far, at: 0, ms }] }) : stand(a.id, x + 0.17, h * tall, { look: 1, y: y - 0.02, keys: to(x + 0.17) }), meAt(x, h, { look: 1, y, keys: to(x) })], { ms: ms + 600, ...rest });
   };
   /** the animal large and dark at our shoulder, and him beyond it */
-  const loom = (place: PlaceId, him: Part = {}, o: FilmExtra & { it?: Part } = {}): Shot => { const { it, ...rest } = o; return on(place, [me(0.64, 'mid', { look: 1, ...him }), mate(0.2, 'close', { look: 1, soft: 0.45, dark: 0.32, y: 0.62, ...it })], { end: [0.52, 0.48, 0.88], ...rest }); };
+  const loom = (place: PlaceId, him: Part = {}, o: FilmExtra & { it?: Part } = {}): Shot => { const { it, ...rest } = o; return on(place, antlers ? [me(0.52, 'mid', { look: 1, ...him })] : [me(0.64, 'mid', { look: 1, ...him }), mate(0.2, 'close', { look: 1, soft: 0.45, dark: 0.32, y: 0.62, ...it })], { end: [0.52, 0.48, 0.88], ...rest }); };
   /** past his shoulder, at the animal */
   const heard = (place: PlaceId, it: Part = {}, o: FilmExtra = {}): Shot => past(place, mate(0.62, 'near', it), o);
   /** lying down beside a fire, at rest */
   const lying = (x: number, h = 0.7, o: Part = {}): Actor => double(a.id, x, h * tall, [['death', bird ? 0 : 5, 1]], o);
   /** the two of them together, he on the left and it on the right, or the other way about */
   const two = (place: PlaceId, o: FilmExtra & { him?: Part; it?: Part; size?: Size; swap?: boolean } = {}): Shot => {
-    const { him, it, size = 'near', swap, ...rest } = o;
+    const { him, it, size = antlers ? 'mid' : 'near', swap, ...rest } = o;
     return on(place, [mate(swap ? 0.28 : 0.72, size, it), me(swap ? 0.68 : 0.32, size, him)], rest);
   };
-  /** past his shoulder, at somebody on the right */
-  const past = (place: PlaceId, who: Actor, o: FilmExtra = {}): Shot => on(place, [who, me(0.09, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4 })], o);
+  /** past his shoulder, at somebody on the right; antlers that near to us would hide whoever it is, so then he is left out */
+  const past = (place: PlaceId, who: Actor, o: FilmExtra = {}): Shot => on(place, antlers ? [who] : [who, me(0.09, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4 })], o);
   /** and the answer: past somebody's shoulder on the right, at him */
   const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], rest); };
   /** the animal's own voice */

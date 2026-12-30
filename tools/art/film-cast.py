@@ -262,6 +262,10 @@ def dry(im, eyes):
     m = np.zeros(im.shape[:2], np.uint8); b = im[..., :3].astype(np.float32); H, W = m.shape; y, x = np.mgrid[0:H, 0:W]
     for e in eyes: m |= ((np.abs(x - e[0]) < 34) & (y > e[1] + 13) & (y < e[1] + 122)).astype(np.uint8)
     pale = (b.min(2) > 96).astype(np.uint8) & m; pale = cv2.dilate(pale, np.ones((11, 9))) & m; im[..., :3] = cv2.inpaint(im[..., :3], pale, 5, cv2.INPAINT_TELEA); return im
+def holes(im):
+    """the paper that still shows between hair and feathers"""
+    b = im[..., :3].astype(int); m = ((b.min(2) > 205) & (b.max(2) - b.min(2) < 30) & (im[..., 3] > 0)).astype(np.uint8); n, l, s, c = cv2.connectedComponentsWithStats(m)
+    keep = np.isin(l, [i for i in range(1, n) if s[i][4] > 18 and c[i][1] < 330 and c[i][0] < 600]).astype(np.uint8); im[..., 3] = (im[..., 3] * (1 - cv2.GaussianBlur(cv2.dilate(keep, np.ones((5, 5))).astype(np.float32), (0, 0), .8))).astype(np.uint8); return im
 def engrave(im, k=.2):
     """the pen strokes of the model sheets, laid along the forms of a flat drawing"""
     g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); b = cv2.GaussianBlur(g, (0, 0), 2)
@@ -312,6 +316,7 @@ def paint(im, eyes, chin, red=True):
     im[..., :3] = b.clip(0, 255); return im
 
 def pack(id, view, parts, rig):
+    if (id, view) == ('mahery-eagle', 'f'): parts = [holes(parts[0]), *parts[1:]]
     boxes, x, H = [], 0, 0
     for p in parts:
         ys, xs = np.where(p[..., 3] > 3); x0, x1, y0, y1 = max(0, xs.min() - 2), xs.max() + 3, max(0, ys.min() - 2), ys.max() + 3

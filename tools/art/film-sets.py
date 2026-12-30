@@ -58,7 +58,10 @@ def bank(out):
         q, r = fire[i], night(out[i]) * np.array([.8, .92, .9]); hot = np.clip((q[..., 2] - q[..., 0] - 62) / 60, 0, 1) * near; m = np.maximum(ground, hot)[..., None]; glow = np.exp(-(((x - 565) / 330) ** 2 + ((y - 400) / 150) ** 2))[..., None] * np.array([12, 40, 88]) * .55
         res.append(r * (1 - m) + glow * (1 - m) * (r / 255 * 2.2 + .25) + q * m)
     return np.stack(res)
-LAST = {'n-kneel': lambda o: np.stack([dawn(q) for q in o]), 'n-sit': lambda o: (lambda hair: np.stack([dawn(q, hair) for q in o]))(hole(o[0].shape, [(812,210),(806,150),(830,112),(880,100),(925,114),(948,150),(950,205),(936,236),(900,236)], soft=2)), 'n-bank': bank}
+def sunrise(o):   # the two sides of the field are one hill turned over: the sun comes up where they meet, and hides it
+    H, W = o[0].shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = np.sqrt(((x - 575) / 300) ** 2 + ((y - 176) / 120) ** 2); a = np.clip(1.12 * np.exp(-(d * 1.15) ** 2), 0, 1) * np.clip((262 - y) / 60, 0, 1); a = a[..., None]; c = np.array([176, 222, 252], np.float32)
+    return np.stack([q * (1 - a) + c * a for q in o])
+LAST = {'n-path': sunrise, 'n-kneel': lambda o: np.stack([dawn(q) for q in o]), 'n-sit': lambda o: (lambda hair: np.stack([dawn(q, hair) for q in o]))(hole(o[0].shape, [(812,210),(806,150),(830,112),(880,100),(925,114),(948,150),(950,205),(936,236),(900,236)], soft=2)), 'n-bank': bank}
 same = lambda v: (np.median(v, 0), np.median(v, 0), np.zeros(v.shape[1:3] + (1,), np.float32))
 SETS = {'n-grass': ('p17', asleep), 'n-kneel': ('k02', same), 'n-sit': ('n-son', same), 'n-bank': ('c3a', riverfire), 'n-fire': ('f07', fire), 'n-tree': ('k04', tree), 'n-path': ('e04', path), 'n-ridge': ('c5h', ridge), 'n-snownight': ('n-snow', steps), 'n-ice': ('n-snow', steps)}
 def night(f):

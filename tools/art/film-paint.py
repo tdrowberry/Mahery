@@ -27,9 +27,10 @@ def forms(im, g, light):
     far = np.minimum(cv2.distanceTransform((line < .5).astype(np.uint8), cv2.DIST_L2, 5), 26); h = cv2.GaussianBlur(np.sqrt(np.clip(1 - (1 - far / 26) ** 2, 0, 1)) * 26, (0, 0), 3.2)
     gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(h, cv2.CV_32F, 0, 1, scale=.125); n = np.sqrt(gx * gx + gy * gy + 1); return 1 + .3 * -(gx * light[0] + gy * -light[1]) / n - .16 * (1 - h / 26), line
 def paint(im, k, tex, shape, line):
-    f = im.astype(np.float32); g = f @ np.array([.114, .587, .299], np.float32); hot = np.clip((f[..., 2] - 205) / 40, 0, 1) * np.clip((f[..., 1] - 120) / 60, 0, 1); hot = cv2.GaussianBlur(hot, (0, 0), 3)
+    f = im.astype(np.float32); g = f @ np.array([.114, .587, .299], np.float32); hot = np.clip((f[..., 2] - 205) / 40, 0, 1) * np.clip((f[..., 1] - 120) / 60, 0, 1) * np.clip((f[..., 2] - f[..., 0] - 40) / 40, 0, 1); white = np.clip((f.min(2) - 165) / 50, 0, 1); hot = cv2.GaussianBlur(hot, (0, 0), 3)
     body = cv2.dilate(f, np.ones((5, 5), np.uint8)); f = f + (body - f) * (line * .3 * (1 - hot))[..., None]          # a softer pen
     skin = cv2.GaussianBlur(np.clip((f[..., 2] - f[..., 0] * 1.25 - 18) / 30, 0, 1) * np.clip((g - 62) / 30, 0, 1) * np.clip((f[..., 1] - f[..., 2] * .5) / 14, 0, 1), (0, 0), 3); k = k * (1 - .6 * skin)   # faces keep a finer hand
+    f = f * (1 - .24 * white[..., None] * np.array([1.25, 1.05, 1], np.float32))   # the whites of eyes are not lamps
     m = 1 + (shape - 1 + k * np.clip((215 - g) / 150, .2, 1) * tex * .62) * (1 - hot); f = f * m[..., None]
     l = (f @ np.array([.114, .587, .299], np.float32))[..., None]; return np.clip(l + (f - l) * (.86 + .14 * hot[..., None]), 0, 255).astype(np.uint8)
 def one(id):
@@ -41,7 +42,7 @@ def one(id):
     made.append(made[0]); out = []
     for n, im in enumerate(v):
         a, t = n // EVERY, (n % EVERY) / EVERY; p, q = made[min(a, len(made) - 1)], made[min(a + 1, len(made) - 1)]; out.append(paint(im, k, *(x * (1 - t) + y * t for x, y in zip(p, q))))
-    out = np.stack(out); loops.enc(out, ART + id + '.mp4', 20); cv2.imwrite(ART + id + '.webp', out[0], [cv2.IMWRITE_WEBP_QUALITY, 88]); return id
+    out = np.stack(out); at = ART if os.path.exists(ART + id + '.mp4') else KEEP[:-5]; loops.enc(out, at + id + '.mp4', 20); cv2.imwrite(at + id + '.webp', out[0], [cv2.IMWRITE_WEBP_QUALITY, 88]); return id
 
 if __name__ == '__main__':
     with ProcessPoolExecutor(4) as e:
