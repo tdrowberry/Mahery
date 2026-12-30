@@ -174,8 +174,8 @@ Source: `src/film/script/`, with the animal's lines in `src/data/animals.ts`, `r
 - **The night.** Mahery is sixteen. His father Orren, bonded to a wolf like most of the clan, beats an enemy warrior from another good tribe, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out. Yorrun is bonded to a great wolf, and his clan follows it.
 - **The bond.** Three nights later an animal that has followed Mahery makes an ordinary bond with him. He is half that animal from then on. He swears to go back and kill Yorrun.
 - **The road.** Seven years later he starts home. The only road is held by the Broken Pack, five tribes with forbidden bonds. Each has an evil leader, and Corvath of the ravens leads them all. He beats all five, finds a person still in each one, and lets them live.
-- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that the hunger that had hold of him was his own and not his bond's, and shares his food with him. In chapter five he learns that Corvath is the man his father spared. He was from a good tribe then. He came back to thank Orren, found his grave, and took the forbidden raven bond there.
-- **The end.** Yorrun says the gods forbade the five leaders' bonds, and that nothing is left in them but hunger. Mahery answers that there was a person in every one of them, and that he is still looking for the one in Yorrun. Yorrun ends on his knees, with his own son watching as Mahery once did.
+- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that the hunger that had hold of him was his own and not his bond's, and shares his food with him. In chapter five Corvath, who watched from a tree that night, tells him why Orren let the man go: he had a boy asleep in the camp and wanted the war to stop before it reached him. It worked, and the man's tribe stopped fighting. Corvath's ravens feed on other people's wars, so he burned nine of Yorrun's camps and left that tribe's spears there. Yorrun blamed the man Orren had spared.
+- **The end.** Mahery tells Yorrun that Corvath burned the camps. Yorrun says that it changes nothing, that the gods forbade the five leaders' bonds, and that nothing is left in them but hunger. Mahery answers that there was a person in every one of them, and that he is still looking for the one in Yorrun. Yorrun ends on his knees, with his own son watching as Mahery once did.
 
 | Choice | What happens |
 |---|---|
@@ -234,20 +234,20 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Decided by Tyler
 
-Tyler settled these on 30 December 2026. The script in pull request 4 follows them, with one point still open: see the first question below. If anything else in the game or these docs disagrees, these win.
+Tyler settled these on 30 December 2026. The script in pull request 4 follows them. If anything else in the game or these docs disagrees, these win.
 
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
 - **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
 - **A forbidden bond shows in the face**, which looks more like the animal's. People with good bonds mostly keep a human face and form.
 - **The five leaders lead forbidden tribes.** They were never part of the normal bond tribes. They are evil bond leaders.
 - **Yorrun and his clan are a wolf tribe**, and Mahery's father Orren was bonded to a wolf.
-- **The man Orren spares is from another good tribe**, not an evil one.
+- **The man Orren spares is from another good tribe**, not an evil one. He and Corvath are two different men.
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
 - **Mahery does not die in the dark ending.** It is left open for a second game.
 
 ## Questions for Tyler
 
-1. **Is Corvath the man Orren spared, or are they two different men?** The script makes them one man, who took the raven bond at Orren's grave. That makes him the one leader who came from a normal tribe.
+1. **Did Orren's mercy end the war, and did Corvath try to restart it?** The spared man's tribe laying down its spears, and Corvath burning the camps and framing them, were made up for the script.
 2. **Should one save be able to see both endings?** At present the choice comes once per save.
 3. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
 4. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
