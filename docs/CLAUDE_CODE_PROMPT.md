@@ -31,21 +31,25 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 | Combat rules and difficulty | `src/engine/combat.ts` |
 | Story lines and shots | `src/film/script/` |
 | Story lines that depend on the animal | `src/data/roadVoices.ts`, `fireVoices.ts`; the prologue and chapter 1 in `animals.ts` |
-| Words on the final choice | `src/screens/EndingScreen.tsx` |
+| Words on the final choice, and the ending's note on the map | `src/screens/EndingScreen.tsx`, `HubScreen.tsx` |
+| Words on the title and bond screens | `src/screens/TitleScreen.tsx`, `BondScreen.tsx` |
 | Tutorial and battle tips | `src/data/guideSteps.ts`, `glossary.ts` |
 | List of film clips | `src/data/footage.json` |
+| The light and picture of each place in the film | `src/film/looks.ts` |
 | Screens | `src/screens/`, `src/battle/`, `src/styles/` |
 | Saves | `src/state/saveFormat.ts` |
 
 **Rules that keep the game whole**
-- Put new numbers and story text in the files above, not in a screen. The final choice is the one story exception.
+- Put new numbers and story text in the files above, not in a screen. The few screens listed above are the only story exceptions.
 - Shared abilities use one set of numbers for all 11 animals. Change the template, not one animal.
 - Never show the exact damage a move will do before it is used. Showing the usual range is fine.
 - An enemy must do what its badge says it will do.
+- An ordinary bond leaves a person half human. Forbidden bonds leave them more animal than human, and only the Broken Pack carry those.
 - The bond is for life. Mahery is an ordinary boy before it and half animal in every picture after it.
 - A story line must be under 215 characters, and every clip needs its `.mp4` and its first frame as `.webp`.
 - A new folder in `public/` only ships if it is added to `SHIPPED` in `vite.config.ts`.
 - Old saves must keep working. If the save shape changes, raise `SAVE_VERSION` and extend `migrate()`.
+- After `npm run art`, run `python3 tools/art/old-chief.py`, or Yorrun loses his fighter art.
 - Do not weaken or skip a test to make it pass.
 
 **Check your work**

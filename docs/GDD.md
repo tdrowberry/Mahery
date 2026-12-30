@@ -162,34 +162,33 @@ Source: `src/data/encounters.ts`, `enemies.ts`. Every boss follows a set order o
 | 5 The Black Canopy | Raven | Marks, dodges and flurries; they tear down what you put up | Corvath the Unbound |
 | 6 The Open Hand | Mahery's old clan | All of it, from people who know how he fights | Yorrun the Old Chief |
 
-Enemies have roles. Strikers, poisoners, menders, guardians, trappers and thieves each have their own color. Beasts and the Broken Pack's leaders keep their natural colors, and everyone in chapter 6 is tinted red. At most four enemies stand at once, counting those called in mid-fight.
+Enemies have roles. Strikers, poisoners, menders, guardians, trappers and thieves each have their own color. Beasts and the Broken Pack's leaders keep their natural colors, as does Yorrun. The rest of chapter 6 is tinted red. At most four enemies stand at once, counting those called in mid-fight.
 
-Yorrun is bonded to a direwolf. In a fight, he, his warriors and his elders are drawn as the player's own half-animal Mahery, tinted red, and Yorrun is a quarter larger. The spirits he calls in are red versions of the player's animal. The film draws them differently; see [Known problems](#known-problems).
+Yorrun is bonded to a direwolf. His fighter art is the half-wolf Mahery repainted with white hair and gray fur. He is fought at his fire, at night. His clan are drawn as wolf people whatever animal the player chose, and the spirits he calls in are wolves. The clan are tinted red; Yorrun is not.
 
 ## Story
 
-Source: `src/film/script/`, with the animal's lines in `src/data/animals.ts`, `roadVoices.ts` and `fireVoices.ts`. This is the script on `main` on 30 December 2026. It is being rewritten in separate work, so check for a newer script before relying on this section.
+Source: `src/film/script/`, with the animal's lines in `src/data/animals.ts`, `roadVoices.ts` and `fireVoices.ts`. This follows the rewritten script of 30 December 2026 ([pull request 4](https://github.com/tdrowberry/Mahery/pull/4)).
 
-- **The night.** Mahery is sixteen. His father Orren beats an enemy warrior, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out.
-- **The bond.** Three nights later an animal that has followed him makes the bond. From then on he is half that animal, for good. He swears to go back and kill Yorrun.
-- **The road.** Seven years later he starts home. The Broken Pack, who were all banished by their own clans, hold the only road. He beats their five leaders and lets each of them live.
-- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four, and he nearly beats Skarrow to death in his anger. In chapter five he learns that Corvath is the man his father spared.
-- **The end.** Yorrun is on his knees, with his own son watching as Mahery once did.
+- **The world.** Bonds between people and animals are common and for life, and whole tribes have grown up around one animal. A bond leaves half of a person human. **Forbidden bonds** do not: they leave a person more animal than human. The script names five: snake, spider, crocodile, vulture and raven.
+- **The night.** Mahery is sixteen. His father Orren beats an enemy warrior, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out. Yorrun is bonded to a great wolf, and his clan follows it.
+- **The bond.** Three nights later an animal that has followed Mahery makes an ordinary bond with him. He is half that animal from then on. He swears to go back and kill Yorrun.
+- **The road.** Seven years later he starts home. The only road is held by the Broken Pack, outcasts who carry the forbidden bonds. He beats their five leaders, finds a person still in each one, and lets them live.
+- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that he became more animal than human without a forbidden bond, and shares his food with him. In chapter five he learns that Corvath is the man his father spared.
+- **The end.** Yorrun calls the five forbidden things. Mahery answers that there was a person in every one of them, and that he is still looking for the one in Yorrun. Yorrun ends on his knees, with his own son watching as Mahery once did.
 
 | Choice | What happens |
 |---|---|
 | Kill him | The clan kneels to Mahery and the people he spared walk away. Twenty years later Yorrun's son comes to his fire. The card reads "It goes on". |
-| Banish him | Yorrun walks out as Mahery once did. His son grows up at Mahery's fire and has never had to kill anyone. The card reads "It stops here". |
+| Banish him | Yorrun walks out as Mahery once did. His son grows up at Mahery's fire and has never had to kill anyone. Mahery leads the clan, and nobody kneels. The card reads "It stops here". |
 
-Both endings close with nine cards saying what became of the main characters.
-
-**Tyler's direction for the world** (30 December 2026): bonds are common and tribes often form by animal. Some bonds are forbidden because they make a person more animal than human, and those are the ones Mahery ends up fighting. The script on `main` already says that bonds are common. It does not yet have tribes formed by animal, or forbidden bonds: the Broken Pack are the worst of the bonded people because of what they do, and were banished by their clans.
+Both endings close with a run of cards saying what became of the main characters. A player who leaves before choosing is asked again when they continue that save.
 
 ### How it is told
 
 - A scene is a list of beats: a line or a silence, the clip it plays over, and the sound and camera with it.
 - Each chapter opens and closes with a full scene. Between fights there is a moment at most.
-- Close shots of Mahery after the bond are drawn once for each animal. In wide shots the player's own Mahery is placed over the clip.
+- Close shots of Mahery after the bond are drawn once for each animal. From chapter one on, most close shots of him and the animal are cut-outs placed in the country the scene is in. In wide shots the player's own Mahery is placed over the clip.
 - Scenes play by themselves, or wait for the player on every line if that is switched off. They can be paused or skipped.
 - **Scenes** on the title screen replays anything already seen.
 
@@ -213,8 +212,8 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Art and sound
 
-- Fighters, portraits and backdrops are real drawings, built from the source art by `npm run art`. No placeholder shapes are left, though Yorrun and his clan still borrow other characters' drawings in fights and on the map.
-- The story is short animated clips in `public/art/movie`, each with its first frame as a still. A browser without WebGL2 plays the clips without the camera moves and effects.
+- Fighters, portraits and backdrops are real drawings, built from the source art by `npm run art`. Yorrun's fighter and the fire he is fought at have their own tools; run `python3 tools/art/old-chief.py` again after `npm run art`, or he turns into a half-bear Mahery. No placeholder shapes are left, though Yorrun and his clan are still made from the half-wolf Mahery.
+- The story is short animated clips in `public/art/movie`, each with its first frame as a still. A browser without WebGL2 gets a simpler version without the camera moves and effects.
 - Music is recorded tracks in `public/audio`. Sound effects, ambience and story cues are made in code.
 - The game goes silent when it is off screen, and full screen on phones. On an iPhone that needs opening from the Home Screen.
 
@@ -235,15 +234,15 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Questions for Tyler
 
-1. **Which bonds are forbidden?** Is it the five the Broken Pack have (snake, spider, crocodile, vulture, raven), or can any bond become forbidden if it goes too far?
-2. **How does a forbidden bond look different?** In the script every bond makes a person half animal, Mahery included, so "more animal than human" needs something the player can see.
-3. **Who forbids them?** The script has clans, but no law about bonds.
-4. **What should Yorrun look like in his fight?** The film shows an old man with wolf ears; the fight shows a red version of the player's Mahery. Should the fight match the film?
+1. **Which bonds are forbidden?** The script names snake, spider, crocodile, vulture and raven. Are those the right five, and are there others?
+2. **Is this how a forbidden bond should look?** The Broken Pack have animal bodies or heads, while Mahery has only ears, horns, fur or feathers.
+3. **Who forbids them?** The script does not say.
+4. **Is Yorrun's whole clan a wolf tribe?** The script and the drawings now say so. If it is, what was Orren's bond?
 5. **Should one save be able to see both endings?** At present the choice comes once per save.
 6. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
 7. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
 
 ## Known problems
 
-- **The ending can be lost.** If the player leaves during the scene after Yorrun's fight, or on the choice itself, that save never offers the choice again, even after beating him again. The scene is marked as seen when it starts, and only that scene leads to the choice (`closeResults` in `src/state/gameStore.ts`).
-- **Yorrun and his clan do not look the same everywhere.** The film shows an old man with wolf ears and his warriors. The fight shows red versions of the player's own Mahery. The chapter map shows a half-wolf Mahery for Yorrun and a half-bear one for the clan (`STAND_IN` in `src/stage/fighter.ts`).
+- **Some characters change between drawings.** Vethra, Skarrow, Corvath, Drevik, Yorrun's shirt and the half-platypus Mahery do not match from one picture to the next. They need new pictures.
+- **Yorrun, his warriors and his elders share the half-wolf Mahery's drawing** in fights, repainted or tinted. A player who chose the wolf fights copies of himself (`tools/art/old-chief.py`, and `STAND_IN` in `src/stage/fighter.ts`).
