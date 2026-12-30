@@ -1,6 +1,6 @@
 # Mahery: Game Design Document
 
-This describes the game as it is built. The numbers were read from the code on 30 December 2026; where this page and the code disagree, the code is right and this page needs fixing. Each section names the file that settles it. Anything the code does not settle is under [Questions for Tyler](#questions-for-tyler).
+This describes the game as it is built. The numbers were read from the code on 30 December 2026; where this page and the code disagree, the code is right and this page needs fixing. Each section names the file that settles it. Story facts Tyler has settled that the game may not show yet are under [Decided by Tyler](#decided-by-tyler), and anything still open is under [Questions for Tyler](#questions-for-tyler).
 
 Related: [STORY_AND_WORLD.md](STORY_AND_WORLD.md) (story; its last section is what was filmed), [SKILLS_AND_CLASSES.md](SKILLS_AND_CLASSES.md) (the eleven animals; its skill tables are the first plan, and [Abilities](#abilities) below replaces them), [CLAUDE_CODE_PROMPT.md](CLAUDE_CODE_PROMPT.md) (how to brief Claude Code for more work), [README](../README.md) (how to run it).
 
@@ -232,15 +232,22 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 - Cloud saves. Settings shows a Google Play sign-in button that is switched off and marked as coming soon.
 - Online play, accounts, adverts or purchases
 
+## Decided by Tyler
+
+Tyler settled these on 30 December 2026. Where the sections above still differ, the game has not caught up yet, and these win.
+
+- **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
+- **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
+- **Yorrun is of the boar tribe**, not the wolf.
+- **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
+
 ## Questions for Tyler
 
-1. **Which bonds are forbidden?** The script names snake, spider, crocodile, vulture and raven. Are those the right five, and are there others?
-2. **Is this how a forbidden bond should look?** The Broken Pack have animal bodies or heads, while Mahery has only ears, horns, fur or feathers.
-3. **Who forbids them?** The script does not say.
-4. **Is Yorrun's whole clan a wolf tribe?** The script and the drawings now say so. If it is, what was Orren's bond?
-5. **Should one save be able to see both endings?** At present the choice comes once per save.
-6. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
-7. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
+1. **Is this how a forbidden bond should look?** The Broken Pack have animal bodies or heads, while Mahery has only ears, horns, fur or feathers.
+2. **What was Orren's bond?** He belonged to Yorrun's tribe, and the script does not say.
+3. **Should one save be able to see both endings?** At present the choice comes once per save.
+4. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
+5. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
 
 ## Known problems
 

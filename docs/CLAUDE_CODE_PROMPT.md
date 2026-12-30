@@ -45,6 +45,7 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 - Never show the exact damage a move will do before it is used. Showing the usual range is fine.
 - An enemy must do what its badge says it will do.
 - An ordinary bond leaves a person half human. Forbidden bonds leave them more animal than human, and only the Broken Pack carry those.
+- "Decided by Tyler" in `docs/GDD.md` wins over the script where the two differ.
 - The bond is for life. Mahery is an ordinary boy before it and half animal in every picture after it.
 - A story line must be under 215 characters, and every clip needs its `.mp4` and its first frame as `.webp`.
 - A new folder in `public/` only ships if it is added to `SHIPPED` in `vite.config.ts`.
