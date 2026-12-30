@@ -11,7 +11,7 @@ const mercy = (k: Kit): Fate[] => [
   ['Vethra', 'Never put the webs back. He gave the coat away.', on('sunwood', [face('vethra', 0.3, 'near', { brow: 0.6, smile: 0.5 })], { ...slow })],
   ['Drevik', 'Carries people over the river on his back.', on('river', [face('drevik', 0.3, 'near', { brow: 0.6 })], { ...slow })],
   ['Skarrow', 'Eats with other people now. He goes last, so that he can see there was enough.', on('icefire', [face('skarrow', 0.28, 'near', { head: 8, gaze: [0.3, 0.8] }), thing('food', 0.47, 0.8, 0.24)], { ...slow })],
-  ['Rill', 'Came back with a sack of food. He said that he owed me half.', film('c4c', { ...slow, from: [0.5, 0.5, 1], end: [0.5, 0.5, 0.94] })],
+  ['Rill', 'Came back with a sack of food. He said that he owed me half.', on('ice', [face('rill', 0.29, 'close', { y: 0.35, h: 0.78, look: 1 }), thing('food', 0.52, 0.84, 0.26)], { ...slow })],
   [`The ${k.low}`, 'Has the warmest place at the fire.', on('campfire', [k.mate(0.3, 'near', { lids: 0.4 })], { ...slow })],
   ['Orren', 'Was right.', film('g12', { ...slow, from: [0.52, 0.5, 1], end: [0.52, 0.5, 0.94] })],
 ];

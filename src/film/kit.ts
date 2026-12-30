@@ -64,6 +64,8 @@ export function kit(a: AnimalDef) {
   const meDoes = (x: number, h: number, moves: NonNullable<Actor['moves']>, o: Part = {}): Actor => double(ME, x, h, moves, o);
   /** on his knees (the platypus's Mahery only ever drops into a crouch) */
   const kneels = (x: number, h = 0.7, o: Part = {}): Actor => meDoes(x, h, [['death', a.id === 'platypus' ? 2 : 3, 1]], o);
+  /** the animal, down and unable to stand */
+  const fallen = (x: number, h = 0.7, o: Part = {}): Actor => double(a.id, x, h * tall, [['death', 5, 1]], o);
   const myHand = (x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => hand(ME, x, y, kind, o);
   /** the two of them together, he on the left and it on the right, or the other way about */
   const two = (place: PlaceId, o: FilmExtra & { him?: Part; it?: Part; size?: Size; swap?: boolean } = {}): Shot => {
@@ -76,7 +78,7 @@ export function kit(a: AnimalDef) {
   const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], rest); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, myHand, two, past, facing, low: a.name.toLowerCase() };
+  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, myHand, two, past, facing, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;
 export type { ViewId };

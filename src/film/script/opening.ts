@@ -58,7 +58,7 @@ export const bonding = (k: Kit): Beat[] => {
     }),
     say('Mahery', '...I can hear you.', { who: 'man', hold: 3400, shot: on('grass', [him(0.46, { brow: 1, gaze: [0.5, 0], ...gold })], { end: [0.48, 0.46, 0.84] }) }),
     k.mind(FIRE_VOICES[a.id].bond, { shot: on('grass', [k.mate(0.56, 'near', { ...gold })], { end: [0.54, 0.46, 0.86] }) }),
-    tell('From then on, what it lent me, it went without. What hurt me, it felt. And it could always say no. That is what makes it a bond, and not a leash.', { hold: 7600, shot: on('grass', [k.mate(0.7, 'near', { ...gold }), him(0.33, { gaze: [0.6, 0] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.48, 0.9] }), acts: [{ do: 'light', x: 0.62, y: 0.6, n: 10, at: 600, color: [1, 0.78, 0.36] }, { do: 'light', x: 0.4, y: 0.6, n: 14, at: 1900, color: [1, 0.78, 0.36] }] }),
+    tell('What it lent me, it went without. What hurt me, it felt. It could say “enough”. Nothing could make me listen but me.', { hold: 7600, shot: on('grass', [k.mate(0.7, 'near', { ...gold }), him(0.33, { gaze: [0.6, 0] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.48, 0.9] }), acts: [{ do: 'light', x: 0.62, y: 0.6, n: 10, at: 600, color: [1, 0.78, 0.36] }, { do: 'light', x: 0.4, y: 0.6, n: 14, at: 1900, color: [1, 0.78, 0.36] }] }),
     tell('Then it changed me. Half of you stays human. The other half never will be again. Nobody has ever changed back.', {
       bed: { wind: 0.5 }, hold: 6800, shot: on('grass', [hand('man', 0.6, 0.55, 'open', { h: 1.8, ...gold, keys: [{ alpha: 0, at: 2600, ms: 1500 }] }), k.myHand(0.6, 0.55, 'open', { h: 1.8, ...gold, alpha: 0, keys: [{ alpha: 1, at: 1900, ms: 1700 }] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.86] }),
       acts: [{ do: 'light', x: 0.42, y: 0.6, n: 30, at: 1700, color: [1, 0.76, 0.4] }, cue('bond', 900, 1), cue('riser', 3600, 0.7), { do: 'fade', v: 1, ms: 900, at: 5900, color: [1, 1, 1] }],
@@ -66,7 +66,9 @@ export const bonding = (k: Kit): Beat[] => {
     tell(`In the morning the boy was gone. I was half man and half ${k.low}, and I have been that ever since.`, {
       hold: 6800, music: 'camp', acts: [cue('boom', 200, 0.6), cue('hope', 500, 1), { do: 'light', x: 0.5, y: 0.8, n: 22, at: 500, color: [1, 0.8, 0.42] }], shot: at('c1c', 'morning', [k.beside(0.64, 0.56, { look: -1 }), k.meAt(0.42, 0.56, { near: [22, 40, 0], head: 8, keys: [{ near: [0, 0, 0], head: -4, at: 2600, ms: 1400 }] })], { via: 'white', viaMs: 1900, from: [0.52, 0.66, 0.68], end: [0.52, 0.58, 0.84], ms: 8000 }),
     }),
-    ...v.slice(0, 2).map((t, i) => k.mind(t, i ? { shot: on('morning', [k.mate(0.6, 'near')], { end: [0.56, 0.46, 0.9] }) } : { shot: k.two('morning', { him: { brow: 0.6 } }) })),
+    k.mind(v[0], { shot: k.two('morning', { him: { brow: 0.6 } }) }),
+    k.mah('Why me?', { hold: 2600, shot: on('morning', [k.me(0.42, 'near', { brow: 0.9, gaze: [0.6, 0] })], { end: [0.44, 0.46, 0.88] }) }),
+    k.mind(v[1], { shot: on('morning', [k.mate(0.6, 'near', { keys: [{ head: 6, gaze: [0.6, 0.2], at: 900, ms: 700 }] })], { end: [0.56, 0.46, 0.9] }) }),
     k.mah('My father did an honorable thing, and they killed him for it. I have nothing left.', { shot: on('morning', [k.me(0.44, 'near', { brow: 0.9, head: 6, gaze: [0, 0.6], lids: 0.3 })], { end: [0.46, 0.46, 0.86] }) }),
     ...v.slice(2).map((t) => k.mind(t, { shot: k.two('morning', { swap: true, him: { head: 4, brow: 0.4 }, from: [0.48, 0.5, 0.96], end: [0.44, 0.48, 0.84] }) })),
     k.mah('Then make me strong. We are going back there, and I am going to kill Yorrun.', { hold: 6000, shot: on('morning', [k.me(0.48, 'close', { view: 'f', head: 4, brow: 0, keys: [{ brow: -1, head: 0, lids: 0.12, at: 1200, ms: 1600 }] })], { end: [0.5, 0.44, 0.7], ms: 7000 }), acts: [cue('drum', 2300, 0.9), cue('riser', 2500, 0.8)] }),

@@ -17,8 +17,14 @@ def fire(v):   # Yorrun's fire without Yorrun, and with the far tent the right w
     f = np.median(v, 0); m = hole(f.shape, [(228,110),(350,96),(440,120),(520,300),(545,440),(500,512),(180,512),(206,360)], soft=12); return f, mirror(f, 612), m
 def tree(v):
     f = np.median(v, 0); m = hole(f.shape, [(760,120),(900,110),(1010,250),(1040,430),(1010,512),(700,512),(690,400),(740,300)], soft=10); return f, mirror(f, 575), m
-def path(v):
-    f = np.median(v, 0); g = cv2.inpaint(f.astype(np.uint8), (hole(f.shape, [(490,70),(640,70),(690,300),(680,470),(480,470),(470,200)], soft=1)[..., 0] > .1).astype(np.uint8), 9, cv2.INPAINT_TELEA).astype(np.float32); return f, g, hole(f.shape, [(496,78),(634,78),(684,300),(674,462),(486,462),(476,200)], soft=4)
+def path(v):   # each side of the field runs on until they meet, with the path between them
+    f = np.median(v, 0); H, W = f.shape[:2]; x = np.arange(W); L = f[:, np.where(x > 452, 904 - x, x).clip(0, W - 1)]; R = f[:, np.where(x < 692, 1384 - x, x).clip(0, W - 1)]
+    k = np.clip((x - 548) / 56, 0, 1)[None, :, None]; k = k * k * (3 - 2 * k); g = L * (1 - k) + R * k
+    # the path: the same earth from his feet up to where it is lost in the grass
+    y = np.arange(H)[:, None]; mid = 590 + (np.clip((470 - y) / 230, 0, 1) ** 1.6) * 96; half = 6 + np.clip((y - 262) / 250, 0, 1) ** 1.5 * 118; wob = np.sin(y * .19) * 3 + np.sin(y * .071 + 1) * 5
+    a = np.clip((half - np.abs(x[None] - mid - wob)) / 7, 0, 1) * np.clip((y - 262) / 20, 0, 1); earth = np.array([[58, 74, 122]], np.float32) * (1.42 - .72 * np.clip((y - 262) / 250, 0, 1)); n = cv2.GaussianBlur(np.random.default_rng(1).random((H, W)).astype(np.float32), (0, 0), sigmaX=9, sigmaY=1.6); n = (n - n.mean()) / n.std()
+    rut = np.exp(-((np.abs(x[None] - mid - wob) - half * .5) / (half * .12 + 1)) ** 2); road = (earth[:, None] * (1 + n[..., None] * .07 - rut[..., None] * .13)); a = a[..., None]; rim = (a * (1 - a) * 4) ; g = (g * (1 - a) + road * a) * (1 - .45 * rim)
+    m = np.clip((x - 440) / 10, 0, 1) * np.clip((740 - x) / 10, 0, 1); return f, g, np.repeat(np.maximum(m[None], a[..., 0])[..., None], 1, 2).astype(np.float32)
 def ridge(v):
     f = np.median(v, 0); W = f.shape[1]; x = np.arange(W); s = np.abs((822 - x) % 640 - 320) + 825; g = f[:, np.where(x < 822, s, x).clip(0, W - 1)]; g = np.where((x < 330)[None, :, None], f[:, (825 + np.abs(330 - x)).clip(0, W - 1)] * 0 + g, g); m = np.maximum(hole(f.shape, [(-40,-40),(810,-40),(790,120),(700,230),(560,320),(520,350),(330,350),(210,430),(170,330),(-40,250)], soft=10), 0)
     low = hole(f.shape, [(770,280),(1010,280),(1010,512),(770,512)], soft=14); g2 = np.roll(f, -330, 1); m = np.maximum(m, low); return f, shelf(f * (1 - m) + (g * (1 - low) + g2 * low) * m), np.ones_like(m)

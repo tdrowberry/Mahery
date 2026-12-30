@@ -83,7 +83,7 @@ const bear: AnimalDef = {
   voice: voice({
     prologue: [
       "You're awake. Good. I was starting to think I'd bonded to a rock.",
-      "No, I don't know why it was you. The bond doesn't explain itself. It picks, and then it stays.",
+      "There's a reason. Ask me when you're not lying down.",
       "Your pack is gone. Your father is gone. I'm what's left. Stand up anyway.",
     ],
     beforeStage1: [
@@ -100,7 +100,6 @@ const bear: AnimalDef = {
     ],
     afterBoss: [
       "It's done. You didn't flinch. I noticed.",
-      "One more thing before we move on. Your father was right about mercy. Not everyone will be. Remember which ones are.",
     ],
     onSwapIn: ['Rest. I will hold the line.', 'My turn.', 'Behind me. Now.'],
     onLowHealth: ["Plant your feet. You're not falling today.", 'Breathe. Then hit back.'],
@@ -161,11 +160,11 @@ const moose: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ["Up. You've been down long enough.", "I don't explain the bond. I just keep it.", 'Whatever they took from you, they left your legs. Use them.'],
+    prologue: ["Up. You've been down long enough.", "There is a reason. It will keep. Walk first.", 'Whatever they took from you, they left your legs. Use them.'],
     beforeStage1: ['Snakes. Low things. Walk straight and they scatter.'],
     afterStage1: ['Good. Straight through. That is how we do it.'],
     beforeBoss: ['The big one waits in the hollow. Fine. We go in the front.'],
-    afterBoss: ['Done. You let him live. Hm. Your father would have too.'],
+    afterBoss: ["You let him live so that he would talk. Hm. Your father did it for less."],
     onSwapIn: ['Move. I have this.', 'Stand behind me.'],
     onLowHealth: ['Plant your feet.'],
     onVictory: ['Cleared. Keep walking.'],
@@ -225,7 +224,7 @@ const boar: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['Finally. You sleep like the dead.', "Don't ask me why you. Ask why not.", 'They threw you out. So? Throw something back.'],
+    prologue: ['Finally. You sleep like the dead.', "There's a reason. It's embarrassing. Not telling!", 'They threw you out. So? Throw something back.'],
     beforeStage1: ['Snakes. I hate snakes. Good.'],
     afterStage1: ['Ha! Run, then. Run!'],
     beforeBoss: ['The big one. Bigger they are, the more there is to bite.'],
@@ -289,7 +288,7 @@ const wolf: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['Awake. Good. I was getting restless.', 'The bond picked you. I trust it. Give me a reason to keep trusting.', 'No pack is not the same as no one. You have me.'],
+    prologue: ['Awake. Good. I was getting restless.', "I had a reason. I will tell you when you can hear it.", 'No pack is not the same as no one. You have me.'],
     beforeStage1: ['I smell them. Two. Scared, and hiding it badly.'],
     afterStage1: ['They ran toward something. Their leader. Follow the blood.'],
     beforeBoss: ['There is a man under all that snake. I can smell him. There is not much of him left.'],
@@ -353,11 +352,11 @@ const elk: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['You are awake. Take a moment. Then we go.', 'The bond chose. I do not question it, and neither should you.', 'A herd of two is still a herd. Walk with your head up.'],
+    prologue: ['You are awake. Take a moment. Then we go.', "You would not believe it yet. Ask me again.", 'A herd of two is still a herd. Walk with your head up.'],
     beforeStage1: ['Hostile ground. Keep your pace. Let them come to us.'],
     afterStage1: ['Well fought. They will carry word of you deeper in.'],
     beforeBoss: ['There was a man leading, once. Now the snake leads, by fear. Show him another way.'],
-    afterBoss: ['Mercy is not weakness. It is the harder road, and you took it.'],
+    afterBoss: ["That was pride, not mercy. But he is alive. That is a beginning."],
     onSwapIn: ['I will take this.', 'Step back. Breathe.'],
     onLowHealth: ['Steady. Heads up.'],
     onVictory: ['Onward.'],
@@ -417,7 +416,7 @@ const platypus: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['Morning. You were talking in your sleep. Nothing useful.', 'Why you? Could be worse. Could be me.', 'No pack. No father. One platypus. Statistically, an improvement on nothing.'],
+    prologue: ['Morning. You were talking in your sleep. Nothing useful.', "There's a reason, and it's faintly ridiculous. Ask me later.", 'No pack. No father. One platypus. Statistically, an improvement on nothing.'],
     beforeStage1: ['Snakes think they own venom. Adorable.'],
     afterStage1: ['They ran. Sensible. Rare in snakes.'],
     beforeBoss: ['Big snake. Small man, somewhere in the middle. Mind the ends.'],
@@ -481,11 +480,11 @@ const mountainLion: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['You are awake. I watched all night. Nothing came.', 'The bond chose you. I am still deciding.', 'Alone is not a wound. It is a position. Use it.'],
+    prologue: ['You are awake. I watched all night. Nothing came.', "I have a reason. I am still deciding what to do about it.", 'Alone is not a wound. It is a position. Use it.'],
     beforeStage1: ['Two of them. Wait for the opening. There is always an opening.'],
     afterStage1: ['Clean. The wounded one ran toward the den. It will lead us there.'],
     beforeBoss: ['A big one. Big things fall the same as small ones. Just louder.'],
-    afterBoss: ['Mercy. I would not have. But I was not the one deciding.'],
+    afterBoss: ["I would not have. Now they will all know we are coming."],
     onSwapIn: ['Step aside.', 'Now.'],
     onLowHealth: ['Be still. Then be sudden.'],
     onVictory: ['Done.'],
@@ -545,7 +544,7 @@ const bobcat: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['Oh, you are awake. Took you long enough.', 'Do not look at me like I chose this. The bond did. I am still annoyed about it.', 'Nobody is coming. So we go. Try to keep up.'],
+    prologue: ['Oh, you are awake. Took you long enough.', "I'm not telling you. It's stupid.", 'Nobody is coming. So we go. Try to keep up.'],
     beforeStage1: ['Snakes. Slow, smug, easy. Do not get bitten and make me look bad.'],
     afterStage1: ['See? Easy. Do not let it go to your head.'],
     beforeBoss: ['The big one. Fine. Watch for the coil, hit the neck.'],
@@ -609,11 +608,11 @@ const buffalo: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['You are up. Good.', 'The bond chose. That is all there is to it.', 'Walk. One foot. Then the other. It adds up.'],
+    prologue: ['You are up. Good.', "There was a reason. It was enough.", 'Walk. One foot. Then the other. It adds up.'],
     beforeStage1: ['Snakes ahead. They will move or they will not.'],
     afterStage1: ['They moved.'],
     beforeBoss: ['The big one. Same as the small ones. Takes longer.'],
-    afterBoss: ['Mercy. Heavy thing to carry. You can carry it.'],
+    afterBoss: ["He will talk. They will be ready. You will have to carry that."],
     onSwapIn: ['I have it.', 'Rest.'],
     onLowHealth: ['Still standing. Keep it that way.'],
     onVictory: ['Done. Walk.'],
@@ -673,7 +672,7 @@ const eagle: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['Awake. Finally. The sun has been up for an hour.', 'Why you? Wrong question. The question is where.', 'East. There is a road, and a river past it, and packs past that. I have seen them. Move.'],
+    prologue: ['Awake. Finally. The sun has been up for an hour.', "I saw something. I'll tell you when you've worked out what.", 'East. There is a road, and a river past it, and packs past that. I have seen them. Move.'],
     beforeStage1: ['Two in the rocks, left and right. I can see them from here.'],
     afterStage1: ['They went into the hollow. The hollow is where the big one is. Obviously.'],
     beforeBoss: ['Big. Slow. Ground-bound. This will not take long.'],
@@ -737,7 +736,7 @@ const falcon: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['Up up up. You are awake, good, great, we have ground to cover.', 'Why you? Who cares. It is done. Next question.', 'No pack, no problem, plenty of road. Go go go.'],
+    prologue: ['Up up up. You are awake, good, great, we have ground to cover.', "Good reason, great reason, long story, no time! Later!", 'No pack, no problem, plenty of road. Go go go.'],
     beforeStage1: ['Snakes, two, rocks, left, right, easy. Go.'],
     afterStage1: ['Ha! Did you see that? Did you see how fast? Keep moving.'],
     beforeBoss: ['Big snake, big cave, big slow. We are already past it, it just does not know yet.'],
