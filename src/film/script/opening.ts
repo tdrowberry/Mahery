@@ -1,6 +1,6 @@
 import { FIRE_VOICES } from '../../data/fireVoices';
 import type { Actor } from '../puppets';
-import { at, cue, face, film, hand, hush, on, say, tell, thing, type Beat, type Kit } from '../kit';
+import { at, cue, face, film, gripped, hand, hush, on, say, tell, thing, type Beat, type Kit } from '../kit';
 
 // One night, told plainly: the fight, the honorable man his father helped up off the ground, the chief
 // who had never spared anyone, and what that left of Mahery. Four things are put down here to be picked
@@ -12,13 +12,10 @@ import { at, cue, face, film, hand, hush, on, say, tell, thing, type Beat, type 
 const CHIEF = 'Chief Yorrun';
 /** the storm the battle is fought in */
 const storm = { look: 'filmNight', memory: 0.12 } as const;
+/** two hands, with the moon on them */
+const WET: [number, number, number] = [0.86, 0.9, 1.04];
 /** the clan's fire on the night of the sentence */
 const court = { look: 'filmFire', memory: 0.08 } as const;
-/** a hand held out, and taken: his father's, here; Mahery's, much later */
-export const gripped = (from: string, to: string) => [
-  hand(to, 1.05, 0.44, 'reach', { look: -1, keys: [{ x: 0.42, y: 0.5, at: 1300, ms: 1300 }] }),
-  hand(from, 0.3, 0.6, 'open', { keys: [{ x: 0.56, y: 0.57, at: 0, ms: 1200 }, { y: 0.52, at: 2700, ms: 900 }] }),
-];
 
 export const PROLOGUE_WAKE: Beat[] = [
   tell('My name is Mahery. I lost everything I had in one night.', {
@@ -28,7 +25,7 @@ export const PROLOGUE_WAKE: Beat[] = [
   tell('We were at war. My father, Orren, was bonded to the wolf, like most of our clan. He was the best fighter we had, and he hated every minute of it.', { shot: film('p02', { ...storm, from: [0.5, 0.48, 1], end: [0.5, 0.42, 0.8] }), acts: [cue('spears', 400, 0.7)] }),
   tell('He beat a man from another good tribe, no worse than ours. He had him on his knees, with a spear at his throat. One push would have done it.', { shot: film('p03', { ...storm, end: [0.52, 0.5, 0.82] }), acts: [cue('beat', 1200, 0.7), cue('beat', 2300, 0.8)] }),
   say('Orren', 'I watched you fight. You are an honorable man, and so am I. Get up. Enough people have died tonight.', { who: 'father', hold: 6400, shot: film('p04', { ...storm }), acts: [cue('breath', 300, 0.8)] }),
-  tell('And he held out his hand.', { hold: 4800, acts: [cue('hope', 1500, 0.8), cue('thunder', 3200, 0.4)], shot: on('storm', gripped('mahery-wolf', 'man'), { memory: 0.12, via: 'dissolve', viaMs: 700, end: [0.5, 0.5, 0.88] }) }),
+  tell('And he held out his hand.', { hold: 5400, acts: [cue('hope', 2500, 0.8), cue('thunder', 3600, 0.4)], shot: on('storm', gripped('orren', 'stranger').map((h) => ({ ...h, light: WET })), { memory: 0.12, via: 'dissolve', viaMs: 700, end: [0.5, 0.5, 0.88] }) }),
   tell('That night they stood my father in front of the whole clan. Our chief, Yorrun, had seen it all, and he had never spared anyone in his life.', { hold: 4600, bed: { fire: 0.8, drone: 0.7 }, acts: [cue('drum', 300, 0.9), cue('drum', 1500, 0.9)], shot: film('p06', { ...court, via: 'dissolve', viaMs: 1100, end: [0.5, 0.54, 0.78], ms: 8000 }) }),
   say(CHIEF, 'You gave him your hand, Orren. He will be back, and he will come for our children. Mercy is only a slower way to die.', { who: 'chief', shot: film('p07', { ...court, from: [0.5, 0.48, 0.94], end: [0.5, 0.45, 0.7], ms: 8000 }) }),
   say('Orren', 'He is an honorable man, Yorrun, and he was only afraid. Most of them are. I would do it again.', { who: 'father', hold: 5400, shot: film('p08', { ...court }), acts: [cue('riser', 2600, 0.6)] }),
@@ -40,7 +37,7 @@ export const PROLOGUE_WAKE: Beat[] = [
   say(CHIEF, 'Get out, boy. Let the cold have you. If I ever see your face again, I will finish this.', { who: 'chief', bed: { fire: 0.6, drone: 0.8 }, shot: film('p12', { ...court, via: 'black', viaMs: 700, end: [0.5, 0.48, 0.92], ms: 8000 }), acts: [cue('sting', 3600, 0.7)] }),
   tell('Yorrun killed two people that night. I was only the one who could still walk.', { bed: { wind: 0.7 }, acts: [cue('steps', 200, 0.7), cue('steps', 2400, 0.6)], shot: film('p13', { via: 'dissolve', viaMs: 1000, from: [0.5, 0.55, 0.86], end: [0.5, 0.5, 1] }) }),
   hush(5400, { music: 'theme', bed: { wind: 0.5 }, card: { title: 'Mahery', style: 'title' }, acts: [cue('title', 0, 0.9)], shot: film('p15', { via: 'black', viaMs: 900 }) }),
-  tell('On the second night, something was following me. I left half of my food behind me in the grass. I told myself that it was to walk lighter.', { hold: 6800, bed: { night: 1, wind: 0.25 }, music: 'none', acts: [cue('steps', 300, 0.5)], shot: on('grass', [thing('food', 0.5, 0.64, 0.4)], { look: 'filmNight', via: 'dissolve', viaMs: 1500, from: [0.5, 0.56, 0.62], end: [0.5, 0.5, 0.92], ms: 8000 }) }),
+  tell('On the second night, something was following me. I left half of my food behind me in the grass. I told myself that it was to walk lighter.', { hold: 6800, bed: { night: 1, wind: 0.25 }, music: 'none', acts: [cue('steps', 300, 0.5)], shot: at('p16', 'grass', [thing('food', 0.83, 0.78, 0.17)], { look: 'filmNight', via: 'dissolve', viaMs: 1500, from: [0.83, 0.79, 0.34], end: [0.82, 0.77, 0.42], ms: 8000 }) }),
   tell('On the third night I lay down, and I did not plan on getting up.', { hold: 5000, shot: film('p16', { look: 'filmNight', via: 'dissolve', viaMs: 1500, from: [0.5, 0.5, 0.84], end: [0.5, 0.5, 1] }) }),
   tell('In our country, an animal will sometimes choose a person. We call it a bond, and it is for life. Whole tribes have grown up around one animal.', { hold: 6800, bed: { night: 0.6, drone: 0.6 }, shot: film('p17', { look: 'filmNight', via: 'black', viaMs: 1200, end: [0.5, 0.5, 0.72], ms: 9000 }), acts: [cue('breath', 900, 1), cue('beat', 2400, 0.7), cue('beat', 3500, 0.8)] }),
   tell('But the gods have forbidden some of them. A good animal knows when it has had enough. Those never do. They eat the person, and the face goes first. I could not see which kind this was.', { hold: 8400, bed: { night: 0.4, drone: 0.9 }, shot: film('p17', { look: 'filmNight', via: 'glide', viaMs: 8000, from: [0.5, 0.5, 0.72], end: [0.5, 0.5, 0.46], ms: 9000 }), acts: [cue('beat', 700, 0.8), cue('beat', 1900, 0.9), cue('beat', 3000, 1), cue('breath', 4200, 1)] }),
@@ -49,24 +46,24 @@ export const PROLOGUE_WAKE: Beat[] = [
 /** They feel it join them, they can hear each other, and it makes him what he is from then on. */
 export const bonding = (k: Kit): Beat[] => {
   const { a } = k, v = a.voice.prologue, gold: Partial<Actor> = { light: [0.98, 0.84, 0.62], rim: [0.7, 0.46, 0.16] };
-  const him = (x: number, o = {}) => face('man', x, 'near', o);
+  const boy = (x: number, o: Partial<Actor> = {}) => face('boy', x, 'near', { h: 0.92, y: 0.45, ...o });
   return [
     tell(`It was ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${k.low}${a.id === 'wolf' ? ', like my father’s' : ''}. It could have left me there on any of those three nights.`, { hold: 5600, bed: { night: 0.6, drone: 0.4 }, music: 'none', acts: [cue('breath', 300), k.call(1500, 0.6)], shot: on('grass', [k.mate(0.54, 'near', { view: 'f', alpha: 0, keys: [{ alpha: 1, at: 200, ms: 2200 }] })], { via: 'black', viaMs: 700 }) }),
     tell('It put its head against mine, and something in us joined. I felt its heart beating next to my own.', {
-      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: on('grass', [k.mate(0.68, 'near', { x: 0.84, keys: [{ x: 0.6, at: 0, ms: 1700 }, { lids: 1, at: 1800, ms: 700 }] }), him(0.39, { head: 5, keys: [{ lids: 1, brow: 0.6, at: 1700, ms: 800 }] })], { via: 'dissolve', viaMs: 1300, end: [0.5, 0.48, 0.84], ms: 8000 }),
+      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: at('p16', 'grass', [k.mate(0.66, 'near', { x: 0.78, y: 0.12, h: 0.5, look: -1, head: 14, keys: [{ x: 0.585, y: 0.36, head: 24, at: 200, ms: 2100 }, { lids: 1, at: 2200, ms: 700 }] })], { look: 'filmNight', via: 'dissolve', viaMs: 1300, from: [0.48, 0.5, 0.86], end: [0.46, 0.5, 0.62], ms: 7000 }),
       acts: [cue('bond', 1800, 1), { do: 'light', x: 0.5, y: 0.6, n: 18, at: 2000, color: [1, 0.78, 0.36] }, cue('beat', 2600, 0.8), cue('beat', 2850, 0.6), cue('beat', 4000, 0.8), cue('beat', 4250, 0.6)],
     }),
-    say('Mahery', '...I can hear you.', { who: 'man', hold: 3400, shot: on('grass', [him(0.46, { brow: 1, gaze: [0.5, 0], ...gold })], { end: [0.48, 0.46, 0.84] }) }),
-    k.mind(FIRE_VOICES[a.id].bond, { shot: on('grass', [k.mate(0.56, 'near', { ...gold })], { end: [0.54, 0.46, 0.86] }) }),
-    tell('What it lent me, it went without. What hurt me, it felt. It could say “enough”. Nothing could make me listen but me.', { hold: 7600, shot: on('grass', [k.mate(0.7, 'near', { ...gold }), him(0.33, { gaze: [0.6, 0] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.48, 0.9] }), acts: [{ do: 'light', x: 0.62, y: 0.6, n: 10, at: 600, color: [1, 0.78, 0.36] }, { do: 'light', x: 0.4, y: 0.6, n: 14, at: 1900, color: [1, 0.78, 0.36] }] }),
+    say('Mahery', '...I can hear you.', { who: 'man', hold: 3400, shot: on('grass', [boy(0.5, { brow: 1, lids: 1, gaze: [0.4, -0.2], ...gold, keys: [{ lids: 0, at: 300, ms: 500 }] })], { end: [0.5, 0.46, 0.8] }) }),
+    k.mind(FIRE_VOICES[a.id].bond, { shot: on('grass', [k.mate(0.56, 'near', { ...gold, head: 9, gaze: [-0.4, 0.6] })], { end: [0.54, 0.46, 0.86] }) }),
+    tell('What it lent me, it went without. What hurt me, it felt. It could say “enough”. Nothing could make me listen but me.', { hold: 7600, shot: on('grass', [boy(0.4, { gaze: [0.6, 0], brow: 0.8, ...gold }), k.mate(0.84, 'close', { soft: 0.5, dark: 0.35 })], { via: 'dissolve', viaMs: 900, end: [0.47, 0.47, 0.84] }), acts: [{ do: 'light', x: 0.62, y: 0.6, n: 10, at: 600, color: [1, 0.78, 0.36] }, { do: 'light', x: 0.4, y: 0.6, n: 14, at: 1900, color: [1, 0.78, 0.36] }] }),
     tell('Then it changed me. Half of you stays human. The other half never will be again. Nobody has ever changed back.', {
-      bed: { wind: 0.5 }, hold: 6800, shot: on('grass', [hand('man', 0.6, 0.55, 'open', { h: 1.8, ...gold, keys: [{ alpha: 0, at: 2600, ms: 1500 }] }), k.myHand(0.6, 0.55, 'open', { h: 1.8, ...gold, alpha: 0, keys: [{ alpha: 1, at: 1900, ms: 1700 }] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.86] }),
+      bed: { wind: 0.5 }, hold: 6800, shot: on('grass', [hand('man', 0.52, 0.55, 'open', { h: 0.66, ...gold, keys: [{ alpha: 0, at: 3000, ms: 900 }] }), k.myHand(0.52, 0.55, 'open', { h: 0.66, ...gold, alpha: 0, keys: [{ alpha: 1, at: 1900, ms: 1700 }] })], { via: 'dissolve', viaMs: 900, end: [0.5, 0.5, 0.86] }),
       acts: [{ do: 'light', x: 0.42, y: 0.6, n: 30, at: 1700, color: [1, 0.76, 0.4] }, cue('bond', 900, 1), cue('riser', 3600, 0.7), { do: 'fade', v: 1, ms: 900, at: 5900, color: [1, 1, 1] }],
     }),
     tell(`In the morning the boy was gone. I was half man and half ${k.low}, and I have been that ever since.`, {
       hold: 6800, music: 'camp', acts: [cue('boom', 200, 0.6), cue('hope', 500, 1), { do: 'light', x: 0.5, y: 0.8, n: 22, at: 500, color: [1, 0.8, 0.42] }], shot: at('c1c', 'morning', [k.beside(0.64, 0.56, { look: -1 }), k.meAt(0.42, 0.56, { near: [22, 40, 0], head: 8, keys: [{ near: [0, 0, 0], head: -4, at: 2600, ms: 1400 }] })], { via: 'white', viaMs: 1900, from: [0.52, 0.66, 0.68], end: [0.52, 0.58, 0.84], ms: 8000 }),
     }),
-    k.mind(v[0], { shot: k.two('morning', { him: { brow: 0.6 } }) }),
+    k.mind(v[0], { shot: k.heard('morning') }),
     k.mah('Why me?', { hold: 2600, shot: on('morning', [k.me(0.42, 'near', { brow: 0.9, gaze: [0.6, 0] })], { end: [0.44, 0.46, 0.88] }) }),
     k.mind(v[1], { shot: on('morning', [k.mate(0.6, 'near', { keys: [{ head: 6, gaze: [0.6, 0.2], at: 900, ms: 700 }] })], { end: [0.56, 0.46, 0.9] }) }),
     k.mah('My father did an honorable thing, and they killed him for it. I have nothing left.', { shot: on('morning', [k.me(0.44, 'near', { brow: 0.9, head: 6, gaze: [0, 0.6], lids: 0.3 })], { end: [0.46, 0.46, 0.86] }) }),

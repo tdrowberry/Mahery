@@ -53,6 +53,9 @@ export const PLACES = {
   morning: place('morning', 'film', [0.95, 0.9, 0.8], [0.46, 0.44, 0.26], [0.56, 0.66, 0.6], 0.95),
   camp: place('camp', 'film', [0.84, 0.7, 0.78], [0.42, 0.28, 0.18], [0.42, 0.32, 0.42], 0.9),
   gulchfire: place('gulchfire', 'inFire', [0.86, 0.6, 0.46], [0.8, 0.42, 0.14], [0.05, 0.07, 0.16], 0.9, -1),
+  /** the river's bank at night; and the camp when that night is over */
+  riverfire: place('riverfire', 'inFire', [0.84, 0.62, 0.5], [0.78, 0.42, 0.15], [0.03, 0.08, 0.13], 0.88, -1),
+  dawn: place('dawn', 'film', [0.98, 0.84, 0.78], [0.5, 0.36, 0.24], [0.6, 0.46, 0.46], 0.92),
   icefire: place('icefire', 'inSnow', [0.84, 0.6, 0.5], [0.76, 0.42, 0.16], [0.04, 0.1, 0.26], 0.85, -1),
   campfire: place('campfire', 'inFire', [0.88, 0.6, 0.44], [0.85, 0.44, 0.14], [0.1, 0.07, 0.12], 0.92, -1),
   /** the grass he lay down in, before and after the sun came up; the river in the storm; a lone tree, years later; and the bottom of Drevik's river */

@@ -57,6 +57,7 @@ export interface Actor extends Pose {
   /** a shape against the light */ dark?: number;
   /** out of focus, 0 to 1 */ soft?: number;
   shadow?: number; alpha?: number;
+  /** 1 is twenty years on: grey in his hair, and lines in his face */ age?: number;
   /** painted over in this colour, this strongly, as the lesser ones of a tribe are in the fights */ tint?: [number, number, number, number];
 }
 
@@ -135,10 +136,12 @@ export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: numbe
   });
   while (M.length < LEG) M.push(chest);
   rig.legs.forEach((l, i) => { const s = (i ? -stride : stride) * 13, up = mul(hip, turn(l[0], -s * dir)); M.push(up, mul(up, turn(l[1], Math.max(0, s) * 1.3 * dir))); });
-  const n = part.src.length / 2, out = new Float32Array(n * 2);
+  const n = part.src.length / 2, out = new Float32Array(n * 2), legs = !people && p.walk ? p.walk : 0;
   for (let v = 0; v < n; v++) {
     const x = part.src[v * 2], y = part.src[v * 2 + 1]; let X = 0, Y = 0;
     for (let k = 0; k < 3; k++) { const w = part.w[v * 3 + k]; if (!w) continue; const m = M[part.bones[v * 3 + k]]; X += w * (m[0] * x + m[2] * y + m[4]); Y += w * (m[1] * x + m[3] * y + m[5]); }
+    // an animal has no joints in its legs: each of them swings from the belly down, a little after the one before it
+    if (legs && y > rig.h * 0.56) { const k = (y - rig.h * 0.56) / (rig.h * 0.44), at = t * 5.2 + (x / rig.w) * 9.5; X += Math.sin(at) * k * rig.h * 0.075 * legs; Y -= Math.max(0, Math.cos(at)) * k * k * rig.h * 0.045 * legs; }
     out[v * 2] = X; out[v * 2 + 1] = Y;
   }
   return out;
@@ -160,7 +163,8 @@ precision highp float;
 in vec2 vSrc; in vec2 vAt; out vec4 o; uniform sampler2D uTex;
 uniform vec4 uBox; uniform vec2 uOff, uSheet, uFig, uStage;
 uniform vec4 uEye[2]; uniform int uEyes; uniform vec4 uMouth; uniform int uMouthKind; uniform float uChin;
-uniform float uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn; uniform vec4 uTint;
+uniform float uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn; uniform vec4 uTint; uniform float uAge;
+float hn(float x){ return fract(sin(x*91.7)*4375.5); } float ln(float x){ float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(hn(i),hn(i+1.),f); }
 vec4 at(vec2 s){ vec2 q=s-uOff; if(q.x<.5||q.y<.5||q.x>uBox.z-.5||q.y>uBox.w-.5) return vec4(0.); vec2 uv=(uBox.xy+q)/uSheet;
   if(uSoft<.01) return texture(uTex,uv); vec4 c=vec4(0.); float r=uSoft*9.; for(int i=0;i<8;i++){ float a=float(i)*.785; c+=texture(uTex,uv+vec2(cos(a),sin(a))*r/uSheet,uSoft*2.); } return c*.125; }
 float gau(vec2 d, vec2 r){ d/=r; return exp(-dot(d,d)); }
@@ -189,7 +193,7 @@ void main(){
       vec2 r=q/e.zw; float R=dot(r,r);
       if(R<1.7){ s.xy-=uGaze*e.zw*vec2(.34,.3)*(1.-smoothstep(.2,1.3,R)); }
       if(abs(r.x)<1.25){ float bow=sqrt(max(0.,1.-r.x*r.x*.64)), top=-e.w*bow*1.12, low=e.w*bow*.85, edge=mix(top,low,uLids);
-        if(q.y>top-1.&&q.y<edge&&uLids>.03){ float k=(q.y-top)/max(edge-top,1.); s=vec2(vSrc.x,e.y+top-3.-(1.-k)*e.w*.55); lid=.12+.75*smoothstep(edge-2.6*u,edge-.4,q.y); }
+        if(q.y>top-1.&&q.y<edge&&uLids>.03){ float k=(q.y-top)/max(edge-top,1.); s=vec2(mix(e.x,vSrc.x,.75),e.y+e.w*(2.15+k*.35)); lid=.1+.1*k+.75*smoothstep(edge-2.6*u,edge-.4,q.y); }
         else inEye=vec2(1.-smoothstep(.55,1.1,R),0.); } }
   }
   vec4 t=at(s); if(gap>.5) t=vec4(inside,1.)*max(t.a,at(vSrc).a); float a=t.a; if(a<.004) discard;

@@ -29,8 +29,10 @@ const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) 
 const lit = (n: number, k: RGB): SceneLook => { const L = SCENES[n], by = (c: readonly number[]) => c.map((v, i) => v * k[i]) as RGB; return { ...L, key: by(L.key), ambient: by(L.ambient), bounce: by(L.bounce), rim: by(L.rim), rimBack: by(L.rimBack) }; };
 /** the fights are lit brighter and whiter than the film: what is drawn from their sheets takes on some of the place's own colour */
 const inLight = ([r, g, b]: RGB): [number, number, number, number] => { const m = (r + g + b) / 3 || 1; return [r / m, g / m, b / m, 0.34]; };
+/** those who are drawn grey have a colour of their own, close to and far away */
+const SKIN: Record<string, [number, number, number, number]> = Object.fromEntries((['sessik', 'enemy-snake'] as const).map((id) => [id, [0.84, 1.08, 0.82, 0.42]]).concat((['vethra', 'enemy-spider'] as const).map((id) => [id, [0.98, 0.92, 1.12, 0.36]]) as never, [['oldChief', [1.0, 0.95, 0.88, 0.2]]] as never));
 const SNOWNIGHT = lit(4, [0.36, 0.46, 0.74]), DUSK = lit(6, [0.78, 0.7, 0.86]);
-const FIGHT_LIGHT: Record<PlaceId, SceneLook> = { gulch: SCENES[1], cave: SCENES[2], wood: SCENES[2], sunwood: SCENES[1], river: SCENES[3], ice: SCENES[4], icenight: SNOWNIGHT, black: SCENES[5], ridge: lit(6, [0.5, 0.48, 0.82]), valley: SCENES[1], morning: SCENES[1], camp: DUSK, gulchfire: CHIEFS_FIRE, icefire: CHIEFS_FIRE, campfire: CHIEFS_FIRE, grass: SNOWNIGHT, storm: SNOWNIGHT, tree: CHIEFS_FIRE, deep: lit(3, [0.3, 0.55, 0.4]), blackfire: CHIEFS_FIRE };
+const FIGHT_LIGHT: Record<PlaceId, SceneLook> = { gulch: SCENES[1], cave: lit(2, [0.62, 0.68, 0.7]), wood: lit(2, [0.66, 0.74, 0.74]), sunwood: SCENES[1], river: SCENES[3], ice: SCENES[4], icenight: SNOWNIGHT, black: SCENES[5], ridge: lit(6, [0.5, 0.48, 0.82]), valley: SCENES[1], morning: SCENES[1], camp: DUSK, gulchfire: CHIEFS_FIRE, icefire: CHIEFS_FIRE, campfire: CHIEFS_FIRE, riverfire: CHIEFS_FIRE, dawn: SCENES[1], grass: SNOWNIGHT, storm: SNOWNIGHT, tree: CHIEFS_FIRE, deep: lit(3, [0.3, 0.55, 0.4]), blackfire: CHIEFS_FIRE };
 
 export class Film extends Stage {
   private shot: Shot | null = null;
@@ -267,7 +269,7 @@ export class Film extends Stage {
   private drawDouble(a: Actor, now: Now, shot: Shot) {
     const f = this.doubles.get(a.who); if (!f?.body) return;
     const [mx, my, mw, mh] = this.frameMap, look = this.look, n = FIGHT_LIGHT[shot.lit ?? 'gulch'];
-    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = 0.84 * (1 - (a.dark ?? 0) * 0.9); f.tint = a.tint ?? inLight(PLACES[shot.lit ?? 'gulch'].light);
+    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = 0.84 * (1 - (a.dark ?? 0) * 0.9); f.tint = a.tint ?? SKIN[a.who] ?? inLight(PLACES[shot.lit ?? 'gulch'].light);
     this.look = n; this.drawFighter(f); this.look = look;
     this.toScene(); this.over();
   }
@@ -284,7 +286,7 @@ export class Film extends Stage {
     const light = a.light ?? P.light, rim = a.rim ?? P.rim, talk = !still && !!this.voice && this.voice === (a.as ?? a.who);
     gl.uniform4f(u.uPlace, X, Y, size * flip, size); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform2f(u.uSheet, rig.sheet[0], rig.sheet[1]); gl.uniform2f(u.uFig, rig.w, rig.h);
     gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); gl.uniform1f(u.uSide, (a.side ?? P.side) * flip); gl.uniform1f(u.uLow, this.low);
-    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? [1, 1, 1, 0]));
+    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? SKIN[a.who] ?? [1, 1, 1, 0])); gl.uniform1f(u.uAge, a.age ?? 0);
     const eyes = new Float32Array(8); rig.eyes.slice(0, 2).forEach((e, i) => eyes.set(e, i * 4)); gl.uniform4fv(u.uEye, eyes); gl.uniform1i(u.uEyes, Math.min(2, rig.eyes.length));
     const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] !== 'h' ? 1 : a.who === 'drevik' ? 3 : 2); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
     gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow); gl.uniform1f(u.uSmile, now.smile);

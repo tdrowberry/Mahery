@@ -33,8 +33,15 @@ export const face = (who: CastId, x: number, size: Size = 'near', o: Part = {}):
 export const stand = (who: CastId, x: number, h = 0.7, o: Part = {}): Actor => ({ who, view: 'q', x, y: 0.95, h, look: x < 0.5 ? 1 : -1, ...o });
 /** somebody in the middle of a fight, or at the end of one: [clip, frame, ms] from the fight's own sheets */
 export const double = (who: CastId, x: number, h: number, moves: NonNullable<Actor['moves']>, o: Part = {}): Actor => ({ who, x, y: 0.95, h, look: x < 0.5 ? 1 : -1, moves, ...o });
-/** an arm held out: x and y are its fingertips. 'open' is the offered hand, 'reach' is the one that takes it */
-export const hand = (who: CastId, x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => ({ who: `hand-${who}`, view: kind === 'open' ? 'f' : 'q', x, y, h: 1.7, face: true, look: 1, ...o });
+/** a hand, very close: x and y are the middle of its palm, and h is its length. 'open' is held out from the left, palm up; 'reach' comes from the right to take it */
+export const hand = (who: CastId, x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => ({ who: `hand-${who}`, view: kind === 'open' ? 'f' : 'q', x, y, h: HAND, face: true, look: 1, ...o });
+const HAND = 0.6;
+/** `from` holds out his hand, `to` takes it, and they hold on */
+export const gripped = (from: string, to: string, { come = 1300, meet = 2700, y = 0.52 } = {}): Actor[] => [
+  hand(from, 0.3, y + 0.05, 'open', { keys: [{ x: 0.5, y: y + 0.03, at: 0, ms: 1500 }, { alpha: 0, at: meet + 120, ms: 160 }] }),
+  hand(to, 1.2, y - 0.14, 'reach', { keys: [{ x: 0.9, y: y - 0.12, at: come, ms: 500 }, { x: 0.52, y: y - 0.03, at: come + 500, ms: meet - come - 420 }, { alpha: 0, at: meet + 120, ms: 160 }] }),
+  { who: `clasp-${from}-${to}`, view: 'f', x: 0.5, y, h: HAND, face: true, look: 1, alpha: 0, keys: [{ alpha: 1, at: meet, ms: 160 }, { y: y - 0.05, at: meet + 500, ms: 1100 }] },
+];
 export const thing = (id: 'food' | 'purse', x: number, y: number, h: number, o: Part = {}): Actor => ({ who: id, view: 'f', x, y, h, face: true, ...o });
 /** people close to us, with the country out of focus behind them */
 export const on = (place: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(`at-${place}`, { look: PLACES[place].look, lit: place, cast, depth: 0.45, ...o });
@@ -67,6 +74,17 @@ export function kit(a: AnimalDef) {
   /** the animal, down and unable to stand */
   const fallen = (x: number, h = 0.7, o: Part = {}): Actor => double(a.id, x, h * tall, [['death', 5, 1]], o);
   const myHand = (x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => hand(ME, x, y, kind, o);
+  /** he goes on foot, and it goes beside him: small in the country, both of them the same way */
+  const travel = (clip: string, lit: PlaceId, o: FilmExtra & { h?: number; y?: number; x?: number; far?: number; ms?: number } = {}): Shot => {
+    const { h = 0.4, y = 0.95, x = 0.26, far = 0.26, ...rest } = o, ms = 7600, fly = [0, 1, 2, 3, 4, 5].flatMap((n): [string, number, number][] => [['special', 0, n * 1240 + 1], ['special', 1, n * 1240 + 420], ['special', 3, n * 1240 + 800]]), to = (from: number) => [{ x: from + far, walk: 1, at: 0, ms }];
+    return at(clip, lit, [bird ? double(a.id, x + 0.15, h * tall * 1.2, fly, { look: 1, y: y - h * 0.8, shadow: 0, keys: [{ x: x + 0.17 + far, at: 0, ms }] }) : stand(a.id, x + 0.17, h * tall, { look: 1, y: y - 0.02, keys: to(x + 0.17) }), meAt(x, h, { look: 1, y, keys: to(x) })], { ms: ms + 600, ...rest });
+  };
+  /** the animal large and dark at our shoulder, and him beyond it */
+  const loom = (place: PlaceId, him: Part = {}, o: FilmExtra & { it?: Part } = {}): Shot => { const { it, ...rest } = o; return on(place, [me(0.64, 'mid', { look: 1, ...him }), mate(0.2, 'close', { look: 1, soft: 0.45, dark: 0.32, y: 0.62, ...it })], { end: [0.52, 0.48, 0.88], ...rest }); };
+  /** past his shoulder, at the animal */
+  const heard = (place: PlaceId, it: Part = {}, o: FilmExtra = {}): Shot => past(place, mate(0.62, 'near', it), o);
+  /** lying down beside a fire, at rest */
+  const lying = (x: number, h = 0.7, o: Part = {}): Actor => double(a.id, x, h * tall, [['death', bird ? 0 : 5, 1]], o);
   /** the two of them together, he on the left and it on the right, or the other way about */
   const two = (place: PlaceId, o: FilmExtra & { him?: Part; it?: Part; size?: Size; swap?: boolean } = {}): Shot => {
     const { him, it, size = 'near', swap, ...rest } = o;
@@ -78,7 +96,7 @@ export function kit(a: AnimalDef) {
   const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], rest); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, myHand, two, past, facing, low: a.name.toLowerCase() };
+  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, loom, heard, myHand, two, past, facing, tall, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;
 export type { ViewId };

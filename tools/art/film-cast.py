@@ -151,17 +151,6 @@ def beads(im, x, chin, face, over=True):
     v = cv2.GaussianBlur(before, (0, 0), 5).max(2).astype(np.float32); hair = np.clip((74 - v) / 14, 0, 1); hair = cv2.GaussianBlur(cv2.morphologyEx(cv2.morphologyEx(hair, cv2.MORPH_OPEN, np.ones((25, 25))), cv2.MORPH_CLOSE, np.ones((21, 21))), (0, 0), 2)[..., None] * over
     big = big * (1 - hair) + before * hair; im[y0:y0 + h, x0:x0 + w, :3] = cv2.resize(big.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA).clip(0, 255); return im
 
-HANDS = {}
-def hand(id):
-    """one arm held straight out: with the palm up (f), and reaching down to take something (q)"""
-    out = {}
-    for v, i in (('f', 0), ('q', 1)):
-        im, arm = HANDS[id][i]; s, e = np.array(arm[0], float), np.array(arm[-1], float); L = np.hypot(*(e - s)); a = np.degrees(np.arctan2(e[1] - s[1], e[0] - s[0]))
-        M = cv2.getRotationMatrix2D(tuple(s), a, 1); M[:, 2] += [120 - s[0], 200 - s[1]]; o = cv2.warpAffine(im, M, (int(L * 1.25) + 140, 400), flags=cv2.INTER_CUBIC, borderValue=(0, 0, 0, 0))
-        ramp = np.clip((np.mgrid[0:400, 0:o.shape[1]][1] - 60) / 60, 0, 1); o[..., 3] = (o[..., 3] * ramp).astype(np.uint8); tip = [120 + L, 200]
-        out[v] = pack('hand-' + id, v, [o], dict(h=400, w=o.shape[1], face=1, neck=tip, waist=200, hip=9e3, eyes=[], mouth=None, chin=200 + L / 2, arms=[], legs=[], head=L))
-    return out
-
 def person(src, id, view, file, post=None):
     im = cv2.imread(f'{ART}{src}/{file}.png', cv2.IMREAD_UNCHANGED); im = dress(clean(im), src, view)
     if src == 'mahery/platypus': im = young(im, view)
@@ -170,6 +159,7 @@ def person(src, id, view, file, post=None):
         im = quieter_mouth(im, 'mahery/moose/front.png', (322, 186), (362, 270)) if view == 'f' else quieter_mouth(im, 'mahery/moose/left.png', (356, 186), (390, 274))
     if post:
         im = post(im)
+        if view == 'b' and id == 'yorrun': g = im[..., :3] @ np.array([.11, .59, .3]); im[..., :3] = (im[..., :3] * .45 + (g * 1.22 + 14)[..., None] * np.array([1.0, .98, .95]) * .55).clip(0, 255)
         if view != 'b': im = paint(im, FACES[src][view][0], FACES[src][view][2], id == 'yorrun')
     if src.startswith('mahery/') and src != 'mahery/default' and view != 'b' and not post: im = beads(im, POSE_NECK(src, view), FACES[src][view][2], 0 if view == 'f' else POSE[src][1]['face'], src != 'mahery/platypus')
     H, W = im.shape[:2]; rig = {'h': H, 'w': W}
@@ -209,7 +199,6 @@ def person(src, id, view, file, post=None):
             if behind.any(): body[..., :3] = np.where(behind[..., None] > 0, cv2.inpaint(body[..., :3], (cv2.dilate(behind, np.ones((25, 25))) & (cv2.dilate((own != 1).astype(np.uint8), np.ones((3, 3))))).astype(np.uint8), 4, cv2.INPAINT_TELEA), body[..., :3])
             edge = np.clip(trunk / .06, 0, 1); body[..., 3] = (body[..., 3] * (1 - gone * (1 - edge * (behind > 0)))).astype(np.uint8)
             if f'{view}{i}' in SCRAPS.get(src, {}): arm_im = trim(arm_im, arm, SCRAPS[src][f'{view}{i}'])
-            if view == 'f': HANDS.setdefault(id, []).append((arm_im.copy(), arm))
             parts.append(arm_im)
         m, l, st, _ = cv2.connectedComponentsWithStats((body[..., 3] > 30).astype(np.uint8)); body[..., 3][np.isin(l, [i for i in range(1, m) if st[i, 4] < 6000])] = 0
         parts[0] = body
@@ -244,6 +233,8 @@ def animal(id, view, file):
 EXTRAS = {
  'rill': ('c4d', 0, (395, 0, 1085, 512), [(520,30),(720,20),(750,190),(860,230),(985,400),(1040,505),(450,505),(480,330),(540,280)], E((568,168,20,12),(650,166,20,12)), None, 350, (650,330), 330, -1),
  'rillsad': ('c4j', 0, (555, 0, 1110, 512), [(650,60),(800,50),(830,180),(960,240),(1050,440),(1090,505),(580,505),(600,330),(690,250)], E((702,163,17,9),(767,163,17,9)), (706,236,770,240), 285, (770,270), 260, -1),
+ 'boy': ('p14', 0, (205, 0, 930, 512), [(480,10),(680,10),(770,180),(790,330),(890,460),(900,505),(290,505),(330,440),(380,330),(420,130)], E((523,200,24,12),(637,199,24,12)), (538,320,614,320), 382, (578,410), 380, 0),
+ 'rillback': ('c4l', 0, (440, 0, 720, 512), [(548,25),(600,25),(640,120),(660,300),(630,480),(530,480),(505,300),(515,120)], [], None, 120, (574,130), 110, 0),
  'sonman': ('k05', 0, (290, 0, 1010, 512), [(480,20),(740,20),(820,260),(960,360),(990,420),(330,430),(420,340),(530,260)], E((562,130,22,12),(660,130,22,12)), (582,240,668,240), 300, (620,330), 300, 0),
 }
 def extra(id):
@@ -257,10 +248,20 @@ def extra(id):
     inv = 1 - a; n, l, st, _ = cv2.connectedComponentsWithStats(inv)
     for i in range(1, n):
         if st[i, 4] < 900: a[l == i] = 1
-    im = engrave(im); im = clean(np.dstack([im, a * 255]), False)
+    if id == 'rillback': a[cv2.morphologyEx((im.min(2) > 222).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5))) > 0] = 0
+    if id == 'boy': # the red sky is off his hair and off the side of his face
+        g = im.astype(np.float32); red = np.clip((g[..., 2] / (g[..., 1] + 6) - 1.75) / .8, 0, 1)[..., None]; l = (g @ np.array([.11, .59, .3], np.float32))[..., None]; im = (g * (1 - red) + l * np.array([.62, .7, 1.0], np.float32) * .95 * red).clip(0, 255).astype(np.uint8)
+    im = engrave(im, .09 if id == 'boy' else .2); im = clean(np.dstack([im, a * 255]), False)
+    if id == 'rillback': yy, xx = np.where(a > 0); im, H, neck = im[:yy.max() + 1], int(yy.max()) + 1, neck
+    if id == 'boy': im = dry(im, eyes)
     rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head)
     return pack(id, 'f', [im], rig)
 
+def dry(im, eyes):
+    """the same boy three nights later: the tears are gone from under his eyes"""
+    m = np.zeros(im.shape[:2], np.uint8); b = im[..., :3].astype(np.float32); H, W = m.shape; y, x = np.mgrid[0:H, 0:W]
+    for e in eyes: m |= ((np.abs(x - e[0]) < 34) & (y > e[1] + 13) & (y < e[1] + 122)).astype(np.uint8)
+    pale = (b.min(2) > 96).astype(np.uint8) & m; pale = cv2.dilate(pale, np.ones((11, 9))) & m; im[..., :3] = cv2.inpaint(im[..., :3], pale, 5, cv2.INPAINT_TELEA); return im
 def engrave(im, k=.2):
     """the pen strokes of the model sheets, laid along the forms of a flat drawing"""
     g = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY).astype(np.float32); b = cv2.GaussianBlur(g, (0, 0), 2)
@@ -356,7 +357,6 @@ def main():
         data[id] = {v: person(src, id, v, f) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}; print(id)
     if not only or 'yorrun' in only: data['yorrun'] = {v: person('mahery/wolf', 'yorrun', v, f, chief) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}
     if not only or 'warrior' in only: data['warrior'] = {v: person('mahery/wolf', 'warrior', v, f, warrior) for v, f in (('f', 'front'), ('q', 'left'), ('b', 'right'))}
-    for id in HANDS: data['hand-' + id] = hand(id)
     for id in EXTRAS:
         if not only or id in only: data[id] = {'f': extra(id)}
     for id in ANIMALS:

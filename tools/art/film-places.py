@@ -23,6 +23,8 @@ P={
  'valley':full(crop('c5q',.0,1,.0,.9)),
  'morning':full(crop('c1c',.0,1,.0,.9)),
  'camp':full(crop('f01',.05,.95,.0,.88)),
+ 'riverfire':full(crop('n-bank',.0,1,.0,.96)),
+ 'dawn':full(crop('n-kneel',.0,1,.0,.5)),
  'gulchfire':full(crop('c2a',.0,1,.0,.94)),
  'icefire':full(crop('n-snownight',.0,1,.0,.78)),
 
