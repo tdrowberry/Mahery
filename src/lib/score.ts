@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AnimalId } from '../data/types';
+import { watchScreen } from './onScreen';
 import { audio, env, hiss, mixBus, noiseLoop, out, tone } from './sfx';
 
 // The sound of the story: what is heard under a scene (beds), what lands on a cut (cues), and
@@ -78,6 +79,8 @@ export function setBeds(next: Partial<Record<AmbientBed, number>>) {
 }
 /** Browsers hold sound back until the first press; ask for the same scene again once it comes. */
 export const wakeBeds = () => { if (Object.keys(want).length && !live.size) setBeds(want); };
+// the scene may have changed while nobody was here
+watchScreen((on) => { if (on && (live.size || Object.keys(want).length)) setBeds(want); });
 
 // ---------- cues ----------
 

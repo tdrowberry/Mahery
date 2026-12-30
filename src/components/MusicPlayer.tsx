@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react';
 import { useGame } from '../state/gameStore';
 import { useAudioSettings } from '../state/audioStore';
 import { useScore } from '../lib/score';
+import { onScreen, watchScreen } from '../lib/onScreen';
 import { asset } from '../lib/asset';
 
 // Music follows zones rather than screens: the title has the main theme, fights have their own
 // pool, and everything between fights shares the "camp" pool. Moving between screens of one zone
 // never restarts a track. A story scene can ask for something else, or for silence (useScore), and
-// every change is a crossfade.
+// every change is a crossfade. It is only ever heard while the game is on screen.
 type Zone = 'title' | 'battle' | 'camp' | 'none';
 
 const ZONE_TRACKS: Record<Zone, string[]> = {
@@ -19,6 +20,8 @@ const ZONE_TRACKS: Record<Zone, string[]> = {
 const zoneFor = (screen: string): Zone => (screen === 'title' ? 'title' : screen === 'battle' ? 'battle' : 'camp');
 
 interface Deck { el: HTMLAudioElement; level: number; to: number; rate: number }
+/** Browsers refuse sound until the page has been touched; every press tries again. */
+const play = (d: Deck) => { if (onScreen() && d.to > 0 && d.el.paused) d.el.play().catch(() => { /* waiting for a gesture */ }); };
 
 /** Pure audio, no UI of its own (see SettingsPanel for the controls). Rendered once at the root. */
 export function MusicPlayer() {
@@ -33,6 +36,8 @@ export function MusicPlayer() {
     const t = setInterval(() => {
       const now = performance.now(), dt = Math.min(0.3, (now - last) / 1000), { volume, muted } = useAudioSettings.getState(), duck = useScore.getState().duck;
       last = now;
+      // a phone's own media buttons can start a track again behind our back
+      if (!onScreen()) { for (const d of mine) d.el.pause(); return; }
       for (const d of [...mine]) {
         d.level += Math.sign(d.to - d.level) * Math.min(Math.abs(d.to - d.level), dt * d.rate);
         const v = volume * d.level * (d.to > 0 ? duck : 1);
@@ -41,7 +46,10 @@ export function MusicPlayer() {
         if (d.to === 0 && d.level <= 0.001) { d.el.pause(); d.el.removeAttribute('src'); mine.splice(mine.indexOf(d), 1); }
       }
     }, 50);
-    return () => { clearInterval(t); for (const d of mine) d.el.pause(); mine.length = 0; };
+    const wake = () => mine.forEach(play), stop = watchScreen((on) => { if (on) wake(); else for (const d of mine) d.el.pause(); });
+    const presses = ['pointerdown', 'click', 'keydown'] as const;
+    for (const e of presses) document.addEventListener(e, wake);
+    return () => { clearInterval(t); stop(); for (const e of presses) document.removeEventListener(e, wake); for (const d of mine) d.el.pause(); mine.length = 0; };
   }, []);
 
   useEffect(() => {
@@ -51,13 +59,9 @@ export function MusicPlayer() {
     if (!pool.length) return;
     const el = new Audio(pool[Math.floor(Math.random() * pool.length)]);
     el.loop = true; el.volume = 0;
-    mine.push({ el, level: 0, to: 1, rate: zone === 'battle' ? 2 : 0.5 });
-    // Browsers refuse sound until the page has been touched; try again on the first press.
-    const play = () => { el.play().catch(() => { /* waiting for a gesture */ }); };
-    play();
-    document.addEventListener('pointerdown', play, { once: true });
-    document.addEventListener('keydown', play, { once: true });
-    return () => { document.removeEventListener('pointerdown', play); document.removeEventListener('keydown', play); };
+    const deck: Deck = { el, level: 0, to: 1, rate: zone === 'battle' ? 2 : 0.5 };
+    mine.push(deck);
+    play(deck);
   }, [zone]);
 
   return null;

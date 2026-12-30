@@ -5,5 +5,8 @@
   "backgroundColor": "#0f0e0c",
   "android": {
     "backgroundColor": "#0f0e0c"
+  },
+  "plugins": {
+    "SystemBars": { "hidden": true }
   }
 }

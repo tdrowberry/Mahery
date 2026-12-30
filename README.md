@@ -61,6 +61,8 @@ The story is a hand-drawn cartoon film: every shot is a short animated clip in `
 | Menus | `src/screens/*.tsx`, `src/styles/global.css` |
 | Title, story, bond and ending screens | `src/screens/*.tsx`, `src/styles/film.css` |
 | Sound effects, made in code | `src/lib/sfx.ts` |
+| Silence when the game is not on screen | `src/lib/onScreen.ts` |
+| Full screen on phones (iPhone: only from the Home Screen) | `src/lib/fullScreen.ts`, `public/manifest.webmanifest`, `MainActivity.java` |
 | Save format + migration | `src/state/saveFormat.ts` |
 | Game store (Zustand) | `src/state/gameStore.ts` |
 | Art tools: poses, backdrops, portraits, film actors and props | `tools/art/` |

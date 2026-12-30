@@ -1,4 +1,5 @@
 import { useAudioSettings } from '../state/audioStore';
+import { onScreen, watchScreen } from './onScreen';
 
 // Every sound effect in the game, made from oscillators and filtered noise as it plays. There are
 // no sound files to download, and no two blows sound quite the same.
@@ -8,10 +9,10 @@ let master: GainNode | null = null;
 let room: ConvolverNode | null = null;
 let noise: AudioBuffer | null = null;
 
-/** The shared audio context, or null while sound is off. */
+/** The shared audio context, or null while sound is off or nobody is here to listen. */
 export function audio(): AudioContext | null {
   const { sfxVolume, muted } = useAudioSettings.getState();
-  if (muted || sfxVolume <= 0 || typeof AudioContext === 'undefined') return null;
+  if (muted || sfxVolume <= 0 || !onScreen() || typeof AudioContext === 'undefined') return null;
   if (!ctx) {
     ctx = new AudioContext();
     const squeeze = ctx.createDynamicsCompressor();
@@ -28,10 +29,13 @@ export function audio(): AudioContext | null {
     const wet = ctx.createGain(); wet.gain.value = 0.16;
     room.connect(wet).connect(master);
   }
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state !== 'running') void ctx.resume().catch(() => { /* waiting for a gesture */ });
   master!.gain.value = sfxVolume * 0.9;
   return ctx;
 }
+
+// whatever is still sounding stops where it is when the player leaves, and goes on when they are back
+watchScreen((on) => { if (!on) void ctx?.suspend().catch(() => { /* already stopped */ }); else if (ctx) audio(); });
 
 /** two seconds of white noise to filter into wind, water and fire */
 export const noiseLoop = () => noise;

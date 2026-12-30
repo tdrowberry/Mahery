@@ -1,0 +1,11 @@
+{
+  "name": "Mahery",
+  "short_name": "Mahery",
+  "description": "An exile bonded with an animal spirit fights his way home. A turn-based role-playing game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#0f0e0c",
+  "theme_color": "#14100c",
+  "icons": [{ "src": "./icon.png", "sizes": "192x192", "type": "image/png" }]
+}
