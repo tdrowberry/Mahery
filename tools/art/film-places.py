@@ -22,9 +22,12 @@ P={
  'ridge':full(crop('c5h',.6,1,.02,.60)),
  'valley':full(crop('c5q',.0,1,.0,.9)),
  'camp':full(crop('f01',.05,.95,.0,.88)),
+ 'gulchfire':full(crop('c2a',.0,1,.0,.94)),
+ 'icefire':full(crop('c4f',.0,.52,.0,1)),
+ 'campfire':full(crop('f07',.42,1,.0,.92)),
 }
 if __name__=='__main__':
     out=sys.argv[1]
     for n,a in P.items():
         a=cv2.GaussianBlur(a,(0,0),5.5);cv2.imwrite(f'{out}/at-{n}.webp',a,[cv2.IMWRITE_WEBP_QUALITY,86])
-    k=list(P);cv2.imwrite('/tmp/mahery-places.jpg',np.vstack([np.hstack([cv2.putText(cv2.resize(cv2.imread(f'{out}/at-{n}.webp'),(576,256)),n,(8,24),0,.8,(0,255,255),2) for n in k[i:i+3]]) for i in range(0,9,3)]))
+    k=list(P);cv2.imwrite('/tmp/mahery-places.jpg',np.vstack([np.hstack([cv2.putText(cv2.resize(cv2.imread(f'{out}/at-{n}.webp'),(576,256)),n,(8,24),0,.8,(0,255,255),2) for n in k[i:i+3]]) for i in range(0,len(k)//3*3,3)]))

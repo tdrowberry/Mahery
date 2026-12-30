@@ -95,7 +95,7 @@ const bear: AnimalDef = {
       "Their leader is close. Snakes don't scatter like that unless something bigger is holding the den.",
     ],
     beforeBoss: [
-      "That's a forbidden bond. It didn't stop at half. There's a man in there somewhere, and he's losing.",
+      "That's a forbidden bond. There's a man in there somewhere, and he's losing.",
       "Don't rush it. A bear doesn't chase. A bear waits, and then the fight is over.",
     ],
     afterBoss: [

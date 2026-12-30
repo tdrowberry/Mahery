@@ -55,7 +55,7 @@ export const bonding = (k: Kit): Beat[] => {
     }),
     k.mah('...I can hear you.', { hold: 3400, shot: k.hero('bond', { look: 'filmNight', from: [0.42, 0.47, 0.8], end: [0.4, 0.46, 0.68], ms: 5000 }) }),
     k.mind(FIRE_VOICES[a.id].bond, { shot: k.hero('bond', { look: 'filmNight', from: [0.6, 0.47, 0.8], end: [0.62, 0.46, 0.68], ms: 6000 }) }),
-    tell('Then the bond changed me. A true bond meets you halfway, and it stops there. Half of you stays human. But nobody has ever changed back.', {
+    tell('Then the bond changed me. Half of you stays human. The other half is for good. Nobody has ever changed back.', {
       bed: { wind: 0.5 }, hold: 6800, shot: film('b01', { via: 'white', viaMs: 1300 }),
       acts: [{ do: 'light', x: 0.5, y: 0.75, n: 26, at: 1300, color: [1, 0.76, 0.4] }, cue('bond', 900, 1), cue('riser', 3600, 0.7), { do: 'fade', v: 1, ms: 900, at: 5900, color: [1, 1, 1] }],
     }),

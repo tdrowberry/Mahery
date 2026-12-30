@@ -1,0 +1,195 @@
+# Corrections to who is in the picture, painted onto clips that were already drawn. Run once, on the
+# clips as they were before the commit that added this file (`git log -- tools/art/film-people.py`).
+#
+#   platypus   Mahery keeps his own dark hair when his animal is the platypus (he was drawn grey and fifty)
+#   clan       the two warriors at the edge of the camp have the ears of the wolf their tribe grew up around
+#   yorrun     past the white rocks Yorrun is still half wolf: nobody changes back
+#   skarrow    lying in the snow he has the same pink head and brown feathers as when he is standing
+#   edges      a branch and some grass that came and went at the edge of two cut-out animals
+#   stranger   the plain man who stood where the half animal Mahery now stands on Corvath's ridge
+#
+#   pip install numpy opencv-python-headless ; python3 tools/art/film-people.py outdir [what ...]
+import os
+import sys
+
+import cv2
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+loops = __import__('film-loops')
+ART = loops.ROOT + '/public/art/'
+OUT = sys.argv[1]
+WHAT = sys.argv[2:] or ['platypus', 'clan', 'yorrun', 'skarrow', 'edges', 'stranger']
+
+
+def ramp(v, a, b):
+    return np.clip((v - a) / (b - a), 0, 1)
+
+
+def save(name, frames, crf=17):
+    loops.enc(np.stack(frames), f'{OUT}/{name}.mp4', crf)
+    f = frames[0]
+    if name.endswith('-cut'):
+        f = np.dstack([f[:512], f[512:, :, 0]])
+    cv2.imwrite(f'{OUT}/{name}.webp', f, [cv2.IMWRITE_WEBP_QUALITY, 90])
+
+
+def darken(im, box, eyes, sat, to=(0.33, 0.3, 0.3), bright=225):
+    """grey hair inside `box` (x0, x1, y0, y1), but not in `eyes`, becomes dark hair"""
+    hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV).astype(np.float32)
+    m = np.zeros(im.shape[:2], np.float32)
+    m[box[2]:box[3], box[0]:box[1]] = 1
+    if eyes:
+        m[eyes[2]:eyes[3], eyes[0]:eyes[1]] = 0
+    m = cv2.GaussianBlur(m, (0, 0), 3) * ramp(-hsv[..., 1], -sat - 25, -sat + 10) * ramp(-hsv[..., 2], -bright - 15, -bright)
+    m = cv2.GaussianBlur(m, (0, 0), 0.8)[..., None]
+    f = im.astype(np.float32)
+    return (f * (1 - m) + f * np.float32(to) * m).clip(0, 255).astype(np.uint8)
+
+
+def brown(im):
+    """grey fur in the battle pictures becomes the platypus's own dark brown"""
+    hsv = cv2.cvtColor(im[..., :3], cv2.COLOR_BGR2HSV).astype(np.float32)
+    m = cv2.GaussianBlur(ramp(-hsv[..., 1], -75, -45), (0, 0), 0.7)[..., None]
+    f = im[..., :3].astype(np.float32)
+    o = im.copy()
+    o[..., :3] = (f * (1 - m) + f * np.float32((0.36, 0.45, 0.58)) * m).clip(0, 255)
+    return o
+
+
+def platypus():
+    for name, box, eyes, sat in [('h-platypus-cut', (462, 690, 0, 318), (536, 668, 112, 182), 70), ('h-platypus-dawn', (505, 652, 39, 222), (538, 622, 104, 142), 85), ('h-platypus-fire', (450, 705, 0, 350), (525, 665, 150, 208), 140)]:
+        save(name, [np.vstack([darken(f[:512], box, eyes, sat), f[512:]]) for f in loops.read(loops.R + name + '.mp4')], 18)
+    for name, cut in [('h-platypus-back', 0.142), ('h-platypus-sit', 0.19)]:
+        im = cv2.imread(loops.R + name + '.webp', -1)
+        h, w = im.shape[:2]
+        im[..., :3] = darken(im[..., :3], (0, w, 0, int(h * cut)), None, 70)
+        cv2.imwrite(f'{OUT}/{name}.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 92])
+    for d in ('portraits', 'stills', 'fighters'):
+        im = cv2.imread(f'{ART}{d}/mahery-platypus.webp', -1)
+        cv2.imwrite(f'{OUT}/{d}-mahery-platypus.webp', brown(im), [cv2.IMWRITE_WEBP_QUALITY, 90])
+
+
+def ears(tint=(0.5, 0.47, 0.5)):
+    """the two ears off Mahery's wolf clip, with their outline"""
+    f = loops.read(loops.R + 'h-wolf-cut.mp4')[0]
+    pic, a = f[:512].astype(np.float32), f[512:, :, 0].astype(np.float32) / 255
+    out = []
+    for x0, x1, edge in ((420, 530, [(434, 4), (522, 60), (486, 104), (464, 146), (444, 120), (430, 40)]), (612, 722, [(710, 4), (618, 66), (656, 104), (678, 146), (698, 120), (714, 40)])):
+        m = np.zeros(a.shape, np.uint8)
+        cv2.fillPoly(m, [np.int32(edge)], 255)
+        m = cv2.GaussianBlur(m, (0, 0), 1.6).astype(np.float32) / 255 * cv2.erode(a, np.ones((3, 3)))
+        m[pic.min(2) > 185] = 0
+        out.append((pic[0:150, x0:x1] * np.float32(tint), m[0:150, x0:x1]))
+    return out
+
+
+def put(im, ear, x, y, size, turn=0, flip=False):
+    """`x`, `y`: where the foot of the ear goes; `size`: its height"""
+    p, a = ear
+    if flip:
+        p, a = p[:, ::-1], a[:, ::-1]
+    h, w = a.shape
+    s = size / h
+    M = cv2.getRotationMatrix2D((w / 2, h * 0.86), turn, s)
+    M[0, 2] += x - w / 2
+    M[1, 2] += y - h * 0.86
+    P = cv2.warpAffine(p, M, (im.shape[1], im.shape[0]), flags=cv2.INTER_AREA)
+    A = cv2.warpAffine(a, M, (im.shape[1], im.shape[0]), flags=cv2.INTER_AREA)[..., None]
+    return im * (1 - A) + P * A
+
+
+def follow(frames, box):
+    """how far a head has moved since the first frame, smoothed"""
+    x0, x1, y0, y1 = box
+    g = [cv2.cvtColor(f, cv2.COLOR_BGR2GRAY) for f in frames]
+    t, r, o = g[0][y0:y1, x0:x1], 26, []
+    for f in g:
+        s = cv2.matchTemplate(f[max(0, y0 - r):y1 + r, x0 - r:x1 + r], t, cv2.TM_CCOEFF_NORMED)
+        _, _, _, (mx, my) = cv2.minMaxLoc(s)
+        dx = dy = 0.0
+        if 0 < mx < s.shape[1] - 1 and 0 < my < s.shape[0] - 1:
+            q = s[my, mx - 1:mx + 2]
+            dx = (q[0] - q[2]) / (2 * (q[0] - 2 * q[1] + q[2]) - 1e-9)
+            q = s[my - 1:my + 2, mx]
+            dy = (q[0] - q[2]) / (2 * (q[0] - 2 * q[1] + q[2]) - 1e-9)
+        o.append((mx - r + dx, my - min(r, y0) + dy))
+    o = np.float32(o)
+    n = len(o)
+    k = cv2.getGaussianKernel(9, 2)[:, 0]
+    return np.stack([np.convolve(np.r_[o[-4:, i], o[:, i], o[:4, i]], k, 'valid')[:n] for i in (0, 1)], 1)
+
+
+def clan():
+    L, R = ears()
+    f = loops.read(loops.R + 'f04.mp4')
+    a, b = follow(f, (325, 420, 125, 245)), follow(f, (785, 880, 125, 245))
+    out = []
+    for i, im in enumerate(f):
+        im = im.astype(np.float32)
+        (ax, ay), (bx, by) = a[i], b[i]
+        im = put(im, L, 341 + ax, 146 + ay, 62, -4)
+        im = put(im, R, 396 + ax, 139 + ay, 58, 8)
+        im = put(im, L, 800 + bx, 139 + by, 58, -8)
+        im = put(im, R, 860 + bx, 146 + by, 62, 4)
+        out.append(im.clip(0, 255).astype(np.uint8))
+    save('f04', out)
+
+
+def yorrun():
+    L, R = ears((1.75, 1.65, 1.6))
+    f = loops.read(loops.R + 'g13.mp4')
+    a = follow(f, (470, 555, 222, 300))
+    out = []
+    for i, im in enumerate(f):
+        im = im.astype(np.float32)
+        x, y = a[i]
+        im = put(im, L, 484 + x, 252 + y, 46, 6)
+        im = put(im, R, 535 + x, 250 + y, 46, -6)
+        out.append(im.clip(0, 255).astype(np.uint8))
+    save('g13', out)
+
+
+def skarrow():
+    out = []
+    for f in loops.read(loops.R + 'c4n.mp4'):
+        hsv = cv2.cvtColor(f, cv2.COLOR_BGR2HSV).astype(np.float32)
+        h, sat, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+        zone = np.zeros(f.shape[:2], np.float32)
+        zone[175:, 640:] = 1
+        im = f.astype(np.float32)
+        red = zone * ((h < 13) | (h > 150)) * ramp(sat, 55, 95) * ramp(v, 45, 80)
+        red = cv2.GaussianBlur(red.astype(np.float32), (0, 0), 0.8)[..., None]
+        pink = im.mean(2, keepdims=True) * np.float32([1.5, 1.15, 1.9]) + np.float32([52, 34, 74])
+        im = im * (1 - red) + pink * red
+        out.append(im.clip(0, 255).astype(np.uint8))
+    save('c4n', out)
+
+
+def edges():
+    """two cut-out animals: the branch the falcon stood on, and the grass behind the mountain lion"""
+    for name, away in (('m-falcon-cut', [[(644, 512), (644, 484), (704, 412), (762, 330), (762, 0), (1152, 0), (1152, 512)], [(0, 300), (262, 440), (247, 512), (0, 512)]]), ('m-mountainLion-cut', [[(0, 0), (97, 0), (97, 512), (0, 512)]])):
+        keep = np.full((512, 1152), 255, np.uint8)
+        for e in away:
+            cv2.fillPoly(keep, [np.int32(e)], 0)
+        keep = cv2.GaussianBlur(keep, (0, 0), 1).astype(np.float32)[..., None] / 255
+        f = loops.read(loops.R + name + '.mp4').copy()
+        f[:, 512:] = (f[:, 512:] * keep).astype(np.uint8)
+        save(name, f, 18)
+
+
+def stranger():
+    """a plain man with feathers in his hair was drawn where the half animal Mahery now stands; he goes, all but what is hidden"""
+    for name, shape in (('c5k', [(150, 330), (215, 190), (300, 110), (285, 40), (330, 20), (440, 40), (500, 130), (500, 460), (150, 460)]), ('c5l', [(70, 380), (150, 190), (225, 110), (225, 40), (290, 10), (400, 30), (440, 130), (440, 470), (70, 470)])):
+        f = loops.read(loops.R + name + '.mp4')
+        base = np.median(f[::8], 0).astype(np.uint8)
+        hole = np.zeros(base.shape[:2], np.uint8)
+        cv2.fillPoly(hole, [np.int32(shape)], 255)
+        small = cv2.inpaint(cv2.resize(base, None, fx=0.25, fy=0.25, interpolation=cv2.INTER_AREA), cv2.resize(cv2.dilate(hole, np.ones((9, 9))), None, fx=0.25, fy=0.25), 4, cv2.INPAINT_NS)
+        patch = cv2.GaussianBlur(cv2.resize(small, (1152, 512), interpolation=cv2.INTER_CUBIC), (0, 0), 3).astype(np.float32)
+        m = cv2.GaussianBlur(hole, (0, 0), 4).astype(np.float32)[..., None] / 255
+        save(name, [(im * (1 - m) + patch * m).astype(np.uint8) for im in f])
+
+
+for w in WHAT:
+    globals()[w]()

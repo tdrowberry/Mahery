@@ -8,6 +8,8 @@ export interface Look { sat: number; tone: RGB; vignette: number; air: 'none' | 
 export const LOOKS = {
   film: { sat: 1.04, tone: [1, 1, 1], vignette: 0.24, air: 'none' },
   filmNight: { sat: 1, tone: [1, 1, 1.02], vignette: 0.34, air: 'none' },
+  /** a picture drawn at sunset, once the sun is gone */
+  afterDark: { sat: 0.6, tone: [0.36, 0.42, 0.66], vignette: 0.42, air: 'none' },
   filmFire: { sat: 1.04, tone: [1.02, 1, 0.98], vignette: 0.34, air: 'embers' },
   filmWood: { sat: 0.86, tone: [0.82, 0.94, 0.88], vignette: 0.36, air: 'drift' },
   filmRiver: { sat: 0.9, tone: [0.86, 0.96, 1.04], vignette: 0.3, air: 'none' },
@@ -15,6 +17,7 @@ export const LOOKS = {
   // what is in the air of a country, for the shots that are put together there (PLACES)
   inWood: { sat: 1, tone: [1, 1, 1], vignette: 0.34, air: 'drift' },
   inSnow: { sat: 1, tone: [1, 1, 1], vignette: 0.28, air: 'snow' },
+  inFire: { sat: 1, tone: [1, 1, 1], vignette: 0.42, air: 'embers' },
   inBlack: { sat: 1, tone: [1, 1, 1], vignette: 0.36, air: 'feathers' },
 } satisfies Record<string, Look>;
 export type LookId = keyof typeof LOOKS;
@@ -48,5 +51,8 @@ export const PLACES = {
   ridge: place('ridge', 'film', [0.74, 0.58, 0.8], [0.48, 0.24, 0.4], [0.34, 0.16, 0.42], 0.84),
   valley: place('valley', 'film', [0.98, 0.82, 0.7], [0.5, 0.36, 0.16], [0.74, 0.54, 0.4], 0.98),
   camp: place('camp', 'film', [0.84, 0.7, 0.78], [0.42, 0.28, 0.18], [0.42, 0.32, 0.42], 0.9),
+  gulchfire: place('gulchfire', 'inFire', [0.86, 0.6, 0.46], [0.8, 0.42, 0.14], [0.05, 0.07, 0.16], 0.9, -1),
+  icefire: place('icefire', 'inSnow', [0.84, 0.6, 0.5], [0.76, 0.42, 0.16], [0.04, 0.1, 0.26], 0.85, -1),
+  campfire: place('campfire', 'inFire', [0.88, 0.6, 0.44], [0.85, 0.44, 0.14], [0.1, 0.07, 0.12], 0.92, -1),
 } satisfies Record<string, Place>;
 export type PlaceId = keyof typeof PLACES;
