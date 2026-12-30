@@ -175,10 +175,11 @@ void main(){
       else if(y>=d){ float down=(1.-smoothstep(uChin-4.,uChin+34.,s.y)); s.y-=mix(d,wide,smoothstep(0.,26.,y))*down; }
       // its corners
       float c=max(gau(vSrc-a,vec2(15.,12.)),gau(vSrc-b,vec2(15.,12.))); s.y+=uSmile*6.*c; }
-    if(uMouthKind==2){ // a snout or a beak: the under half swings from its hinge
+    if(uMouthKind>=2){ // a snout or a beak: the under half swings from its hinge
       vec2 a=uMouth.xy, b=uMouth.zw, d=b-a; float L=length(d); vec2 t=d/L, n=vec2(-t.y,t.x); if(n.y<0.) n=-n; vec2 q=vSrc-a; float k=dot(q,t)/L, y=dot(q,n);
       float open=uJaw*L*.17*clamp(k,0.,1.15);
-      if(k>0.&&k<1.02&&y>0.&&y<open) { gap=1.; inside=vec3(.16,.03,.04); }
+      if(uMouthKind==3) { if(k>-.35) s-=n*open*.75*smoothstep(-3.,L*.14,y)*(1.-smoothstep(L*.42,L*.8,y)); } // teeth that close past each other: the skin gives instead
+      else if(k>0.&&k<1.02&&y>0.&&y<open) { gap=1.; inside=vec3(.16,.03,.04); }
       else if(y>=open&&k>-.35) s-=n*uJaw*L*.17*clamp(k+.05,0.,1.15)*(1.-smoothstep(L*.42,L*.8,y)); }
     // the brows, and then the eyes under them
     vec2 mid=uEyes>1?(uEye[0].xy+uEye[1].xy)*.5:uEye[0].xy+vec2(uDir*30.,0.);
@@ -202,7 +203,7 @@ void main(){
   float bright=.45+.55*smoothstep(.1,.5,dot(raw,vec3(.33)));
   c+=uRim*bright*smoothstep(0.,1.,edge)*(1.-.6*smoothstep(.4,1.,vSrc.y/uFig.y))*.85;
   c=mix(c,uHaze,.05);
-  if(uGlowOn>.01){ float hot=smoothstep(.28,.6,raw.r-max(raw.g,raw.b)*1.15)*step(.5,uFace)*inEye.x; c+=uGlow*uGlowOn*(hot*2.4+smoothstep(.1,1.,edge)*.55); }
+  if(uGlowOn>.01){ float hot=smoothstep(.28,.6,raw.r-max(raw.g,raw.b)*1.15)*step(.5,uFace)*inEye.x; c+=uGlow*uGlowOn*(hot*2.4+smoothstep(.1,1.,edge)*.2); }
   c=mix(c,uHaze*.16,uDark);
   c=pow(max(c,0.),vec3(1.12)); if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vAt.y/uStage.y);
   o=vec4(c*a,a)*uAlpha;

@@ -1,6 +1,6 @@
 import { FIRE_VOICES } from '../../data/fireVoices';
 import type { Actor } from '../puppets';
-import { at, cue, face, film, hand, hush, on, say, tell, type Beat, type Kit } from '../kit';
+import { at, cue, face, film, hand, hush, on, say, tell, thing, type Beat, type Kit } from '../kit';
 
 // One night, told plainly: the fight, the honorable man his father helped up off the ground, the chief
 // who had never spared anyone, and what that left of Mahery. Four things are put down here to be picked
@@ -40,7 +40,7 @@ export const PROLOGUE_WAKE: Beat[] = [
   say(CHIEF, 'Get out, boy. Let the cold have you. If I ever see your face again, I will finish this.', { who: 'chief', bed: { fire: 0.6, drone: 0.8 }, shot: film('p12', { ...court, via: 'black', viaMs: 700, end: [0.5, 0.48, 0.92], ms: 8000 }), acts: [cue('sting', 3600, 0.7)] }),
   tell('Yorrun killed two people that night. I was only the one who could still walk.', { bed: { wind: 0.7 }, acts: [cue('steps', 200, 0.7), cue('steps', 2400, 0.6)], shot: film('p13', { via: 'dissolve', viaMs: 1000, from: [0.5, 0.55, 0.86], end: [0.5, 0.5, 1] }) }),
   hush(5400, { music: 'theme', bed: { wind: 0.5 }, card: { title: 'Mahery', style: 'title' }, acts: [cue('title', 0, 0.9)], shot: film('p15', { via: 'black', viaMs: 900 }) }),
-  tell('On the second night, something was following me. I left half of my food behind me in the grass. I told myself that it was to walk lighter.', { hold: 6800, bed: { night: 1, wind: 0.25 }, music: 'none', acts: [cue('steps', 300, 0.5)], shot: film('p13', { look: 'filmNight', via: 'dissolve', viaMs: 1500, from: [0.5, 0.44, 0.62], end: [0.5, 0.5, 0.84] }) }),
+  tell('On the second night, something was following me. I left half of my food behind me in the grass. I told myself that it was to walk lighter.', { hold: 6800, bed: { night: 1, wind: 0.25 }, music: 'none', acts: [cue('steps', 300, 0.5)], shot: on('grass', [thing('food', 0.5, 0.64, 0.4)], { look: 'filmNight', via: 'dissolve', viaMs: 1500, from: [0.5, 0.56, 0.62], end: [0.5, 0.5, 0.92], ms: 8000 }) }),
   tell('On the third night I lay down, and I did not plan on getting up.', { hold: 5000, shot: film('p16', { look: 'filmNight', via: 'dissolve', viaMs: 1500, from: [0.5, 0.5, 0.84], end: [0.5, 0.5, 1] }) }),
   tell('In our country, an animal will sometimes choose a person. We call it a bond, and it is for life. Whole tribes have grown up around one animal.', { hold: 6800, bed: { night: 0.6, drone: 0.6 }, shot: film('p17', { look: 'filmNight', via: 'black', viaMs: 1200, end: [0.5, 0.5, 0.72], ms: 9000 }), acts: [cue('breath', 900, 1), cue('beat', 2400, 0.7), cue('beat', 3500, 0.8)] }),
   tell('But the gods have forbidden some of them. A good animal knows when it has had enough. Those never do. They eat the person, and the face goes first. I could not see which kind this was.', { hold: 8400, bed: { night: 0.4, drone: 0.9 }, shot: film('p17', { look: 'filmNight', via: 'glide', viaMs: 8000, from: [0.5, 0.5, 0.72], end: [0.5, 0.5, 0.46], ms: 9000 }), acts: [cue('beat', 700, 0.8), cue('beat', 1900, 0.9), cue('beat', 3000, 1), cue('breath', 4200, 1)] }),
@@ -53,7 +53,7 @@ export const bonding = (k: Kit): Beat[] => {
   return [
     tell(`It was ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${k.low}${a.id === 'wolf' ? ', like my father’s' : ''}. It could have left me there on any of those three nights.`, { hold: 5600, bed: { night: 0.6, drone: 0.4 }, music: 'none', acts: [cue('breath', 300), k.call(1500, 0.6)], shot: on('grass', [k.mate(0.54, 'near', { view: 'f', alpha: 0, keys: [{ alpha: 1, at: 200, ms: 2200 }] })], { via: 'black', viaMs: 700 }) }),
     tell('It put its head against mine, and something in us joined. I felt its heart beating next to my own.', {
-      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: on('grass', [k.mate(0.68, 'near', { x: 0.84, keys: [{ x: 0.63, at: 0, ms: 1700 }, { lids: 1, at: 1800, ms: 700 }] }), him(0.36, { head: 5, keys: [{ lids: 1, brow: 0.6, at: 1700, ms: 800 }] })], { via: 'dissolve', viaMs: 1300, end: [0.5, 0.48, 0.84], ms: 8000 }),
+      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: on('grass', [k.mate(0.68, 'near', { x: 0.84, keys: [{ x: 0.6, at: 0, ms: 1700 }, { lids: 1, at: 1800, ms: 700 }] }), him(0.39, { head: 5, keys: [{ lids: 1, brow: 0.6, at: 1700, ms: 800 }] })], { via: 'dissolve', viaMs: 1300, end: [0.5, 0.48, 0.84], ms: 8000 }),
       acts: [cue('bond', 1800, 1), { do: 'light', x: 0.5, y: 0.6, n: 18, at: 2000, color: [1, 0.78, 0.36] }, cue('beat', 2600, 0.8), cue('beat', 2850, 0.6), cue('beat', 4000, 0.8), cue('beat', 4250, 0.6)],
     }),
     say('Mahery', '...I can hear you.', { who: 'man', hold: 3400, shot: on('grass', [him(0.46, { brow: 1, gaze: [0.5, 0], ...gold })], { end: [0.48, 0.46, 0.84] }) }),
@@ -64,11 +64,11 @@ export const bonding = (k: Kit): Beat[] => {
       acts: [{ do: 'light', x: 0.42, y: 0.6, n: 30, at: 1700, color: [1, 0.76, 0.4] }, cue('bond', 900, 1), cue('riser', 3600, 0.7), { do: 'fade', v: 1, ms: 900, at: 5900, color: [1, 1, 1] }],
     }),
     tell(`In the morning the boy was gone. I was half man and half ${k.low}, and I have been that ever since.`, {
-      hold: 6800, music: 'camp', acts: [cue('boom', 200, 0.6), cue('hope', 500, 1), { do: 'light', x: 0.5, y: 0.8, n: 22, at: 500, color: [1, 0.8, 0.42] }], shot: at('c1c', 'valley', [k.beside(0.64, 0.56, { look: -1 }), k.meAt(0.42, 0.56, { near: [22, 40, 0], head: 8, keys: [{ near: [0, 0, 0], head: -4, at: 2600, ms: 1400 }] })], { via: 'white', viaMs: 1900, from: [0.52, 0.66, 0.68], end: [0.52, 0.58, 0.84], ms: 8000 }),
+      hold: 6800, music: 'camp', acts: [cue('boom', 200, 0.6), cue('hope', 500, 1), { do: 'light', x: 0.5, y: 0.8, n: 22, at: 500, color: [1, 0.8, 0.42] }], shot: at('c1c', 'morning', [k.beside(0.64, 0.56, { look: -1 }), k.meAt(0.42, 0.56, { near: [22, 40, 0], head: 8, keys: [{ near: [0, 0, 0], head: -4, at: 2600, ms: 1400 }] })], { via: 'white', viaMs: 1900, from: [0.52, 0.66, 0.68], end: [0.52, 0.58, 0.84], ms: 8000 }),
     }),
-    ...v.slice(0, 2).map((t, i) => k.mind(t, i ? { shot: on('valley', [k.mate(0.6, 'near')], { end: [0.56, 0.46, 0.9] }) } : { shot: k.two('valley', { him: { brow: 0.6 } }) })),
-    k.mah('My father did an honorable thing, and they killed him for it. I have nothing left.', { shot: on('valley', [k.me(0.44, 'near', { brow: 0.9, head: 6, gaze: [0, 0.6], lids: 0.3 })], { end: [0.46, 0.46, 0.86] }) }),
-    ...v.slice(2).map((t) => k.mind(t, { shot: k.two('valley', { swap: true, him: { head: 4, brow: 0.4 }, from: [0.48, 0.5, 0.96], end: [0.44, 0.48, 0.84] }) })),
-    k.mah('Then make me strong. We are going back there, and I am going to kill Yorrun.', { hold: 6000, shot: on('valley', [k.me(0.48, 'close', { view: 'f', head: 4, brow: 0, keys: [{ brow: -1, head: 0, lids: 0.12, at: 1200, ms: 1600 }] })], { end: [0.5, 0.44, 0.7], ms: 7000 }), acts: [cue('drum', 2300, 0.9), cue('riser', 2500, 0.8)] }),
+    ...v.slice(0, 2).map((t, i) => k.mind(t, i ? { shot: on('morning', [k.mate(0.6, 'near')], { end: [0.56, 0.46, 0.9] }) } : { shot: k.two('morning', { him: { brow: 0.6 } }) })),
+    k.mah('My father did an honorable thing, and they killed him for it. I have nothing left.', { shot: on('morning', [k.me(0.44, 'near', { brow: 0.9, head: 6, gaze: [0, 0.6], lids: 0.3 })], { end: [0.46, 0.46, 0.86] }) }),
+    ...v.slice(2).map((t) => k.mind(t, { shot: k.two('morning', { swap: true, him: { head: 4, brow: 0.4 }, from: [0.48, 0.5, 0.96], end: [0.44, 0.48, 0.84] }) })),
+    k.mah('Then make me strong. We are going back there, and I am going to kill Yorrun.', { hold: 6000, shot: on('morning', [k.me(0.48, 'close', { view: 'f', head: 4, brow: 0, keys: [{ brow: -1, head: 0, lids: 0.12, at: 1200, ms: 1600 }] })], { end: [0.5, 0.44, 0.7], ms: 7000 }), acts: [cue('drum', 2300, 0.9), cue('riser', 2500, 0.8)] }),
   ];
 };

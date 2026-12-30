@@ -1,6 +1,6 @@
 import type { AnimalDef, DialogueLine } from '../data/types';
 import { PLACES, type PlaceId } from './looks';
-import type { Actor, CastId, ViewId } from './puppets';
+import { rigOf, type Actor, type CastId, type ViewId } from './puppets';
 import type { Act, Cam, Direction, Shot } from './types';
 
 // The words scenes are written in: who says what, and over which piece of film.
@@ -66,14 +66,14 @@ export function kit(a: AnimalDef) {
   const kneels = (x: number, h = 0.7, o: Part = {}): Actor => meDoes(x, h, [['death', a.id === 'platypus' ? 2 : 3, 1]], o);
   const myHand = (x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => hand(ME, x, y, kind, o);
   /** the two of them together, he on the left and it on the right, or the other way about */
-  const two = (place: PlaceId, o: Omit<FilmExtra, 'him'> & { him?: Part; it?: Part; size?: Size; swap?: boolean } = {}): Shot => {
+  const two = (place: PlaceId, o: FilmExtra & { him?: Part; it?: Part; size?: Size; swap?: boolean } = {}): Shot => {
     const { him, it, size = 'near', swap, ...rest } = o;
     return on(place, [mate(swap ? 0.28 : 0.72, size, it), me(swap ? 0.68 : 0.32, size, him)], rest);
   };
   /** past his shoulder, at somebody on the right */
   const past = (place: PlaceId, who: Actor, o: FilmExtra = {}): Shot => on(place, [who, me(0.09, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4 })], o);
   /** and the answer: past somebody's shoulder on the right, at him */
-  const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(0.36, size, him), face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })], rest); };
+  const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], rest); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
   return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, myHand, two, past, facing, low: a.name.toLowerCase() };

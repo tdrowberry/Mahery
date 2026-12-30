@@ -5,7 +5,7 @@ const HASH = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p,
 /** The film itself, scaled up without going soft, and leaning into the mood of the scene. */
 export const FOOTAGE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uInk;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uInk, uPen;
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
 vec3 soft(vec2 uv){ vec3 c=vec3(0.); float n=0.; for(int i=0;i<21;i++){ float a=float(i)*2.4, r=sqrt(float(i)/21.); c+=texture(uTex,uv+vec2(cos(a),sin(a)*uSize.x/uSize.y)*r*uBlur*.016,uBlur*2.4).rgb; n+=1.; } return c/n; }
@@ -24,52 +24,14 @@ void main(){
   c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03); if(uBlur>.01) c=soft(uv);
   float l=dot(c,vec3(.3,.59,.11));
   if(uInk>.01){ // the pen and the quieter colours of the painted figures who stand in it
-    vec2 q=uv*uSize; float g=vn(vec2(q.x*.30+q.y*.10,q.y*.055-q.x*.012))*.6+vn(vec2(q.x*.62-q.y*.16,q.y*.10+q.x*.03))*.4-.5, mid=smoothstep(.03,.2,l)*(1.-smoothstep(.55,.95,l));
-    c*=1.+g*.34*mid*uInk; c=mix(vec3(l),c,1.-.2*uInk); }
+    vec2 q=uv*uSize; float g=0., mid=smoothstep(.03,.2,l)*(1.-smoothstep(.55,.95,l));
+    if(uBlur<.01&&uPen>.5){ // short strokes that follow no one direction, so that they never read as rain
+      float turn=smoothstep(.42,.58,vn(q*.017)), a=vn(vec2(q.x*.42+q.y*.20,q.y*.16-q.x*.07)), b=vn(vec2(q.x*.15+q.y*.10,q.y*.44-q.x*.16)); g=mix(a,b,turn)-.5; }
+    c*=1.+g*.19*mid*uInk; c=mix(vec3(l),c,1.-.2*uInk); }
   c=mix(vec3(l),c,uSat)*uTone;
   c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.42*smoothstep(.72,1.,p);
   if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
   o=vec4(c,1.);
-}`;
-
-/** A figure filmed on its own, put into a country: lit by it, with its light along the edges and its air in front. */
-export const FIGURE_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uLight, uRim, uHaze; uniform float uSat, uFlip, uPacked, uSide, uLow;
-vec2 cl(vec2 uv){ return clamp(uv,1./uSize,1.-1./uSize); }
-float al(vec2 uv){ uv=cl(uv); return uPacked>.5 ? smoothstep(.06,.94,texture(uTex,vec2(uv.x,.5+uv.y*.5)).r) : texture(uTex,uv).a; }
-vec3 co(vec2 uv){ uv=cl(uv); if(uPacked>.5) return texture(uTex,vec2(uv.x,uv.y*.5)).rgb; vec4 t=texture(uTex,uv); return t.rgb/max(t.a,.004); }
-void main(){
-  vec2 uv=(vUv-uMap.xy)/uMap.zw; if(uFlip<0.) uv.x=1.-uv.x; float a=al(uv); if(a<.004) discard;
-  vec2 e=.9/uSize, r=vec2(uSide*uFlip*6., -8.+abs(uSide)*3.)/uSize;
-  vec3 c=co(uv), m=(co(uv-vec2(e.x,0.))+co(uv+vec2(e.x,0.))+co(uv-vec2(0.,e.y))+co(uv+vec2(0.,e.y)))*.25;
-  c=clamp(c+(c-m)*.6,0.,1.);
-  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat)*uLight;
-  c*=mix(1.05,.74,smoothstep(.45,1.05,uv.y)); if(abs(uSide)>.1) c*=mix(1.12,.72,smoothstep(.25,.75,uSide*uFlip>0.?1.-uv.x:uv.x));
-  float edge=a-min(al(uv+r),min(al(uv+r*.5+vec2(4.,0.)/uSize),al(uv+r*.5-vec2(4.,0.)/uSize)));
-  c+=uRim*smoothstep(.1,.9,edge)*(1.-.6*smoothstep(.5,1.,uv.y));
-  c=mix(c,uHaze,.07);
-  c=pow(max(c,0.),vec3(1.12));
-  if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
-  o=vec4(c*a,a);
-}`;
-
-/** Somebody cut out and stood in front of the film: lit like it, breathing, with the wind in his clothes. */
-export const HIM_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec3 uTone, uRim; uniform float uSat, uTime, uCrown;
-void main(){
-  float d=clamp((vUv.y-uCrown)/(1.-uCrown),0.,1.); vec2 uv=vUv;
-  uv.x+=(sin(uTime*1.15+d*4.2)*.0055+sin(uTime*2.3+d*9.)*.0018)*smoothstep(.3,1.,d)+sin(uTime*.62)*.0016*(1.-d);
-  uv.y+=sin(uTime*1.45)*.0022*(1.-d);
-  if(uv.x<=0.||uv.x>=1.||uv.y<=0.||uv.y>=1.) discard;
-  vec4 t=texture(uTex,uv); if(t.a<.004) discard;
-  vec3 c=t.rgb/t.a; float l=dot(c,vec3(.3,.59,.11));
-  c=mix(vec3(l),c,uSat)*uTone*mix(1.,.8,smoothstep(.45,1.,d));
-  float edge=t.a-min(texture(uTex,uv+vec2(0.,-7.)/uSize).a, min(texture(uTex,uv+vec2(-5.,-3.)/uSize).a, texture(uTex,uv+vec2(5.,-3.)/uSize).a));
-  c+=uRim*smoothstep(.15,.9,edge);
-  c=pow(max(c,0.),vec3(1.12));
-  o=vec4(c*t.a,t.a);
 }`;
 
 /** The last pass: light, memory, fades, and the join between two shots. */

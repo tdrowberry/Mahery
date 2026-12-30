@@ -5,8 +5,10 @@ import { ENEMIES } from '../../data/enemies';
 import { ENCOUNTERS } from '../../data/encounters';
 import { REELS } from '../../data/sceneList';
 import { getScene, PROLOGUE_WAKE, SCENES } from '../../data/story';
-import { clipOf, cutOf } from '../footage';
+import ATLAS from '../../data/fighterAtlas.json';
+import { clipOf } from '../footage';
 import type { Beat } from '../kit';
+import { rigOf } from '../puppets';
 
 const everyScene = (): [string, Beat[]][] => [['prologue.wake', PROLOGUE_WAKE], ...ANIMAL_ORDER.flatMap((a) => Object.keys(SCENES).map((id): [string, Beat[]] => [`${id} (${a})`, getScene(id, getAnimal(a))]))];
 
@@ -14,25 +16,34 @@ describe('the film can be shown', () => {
   it('every piece of footage is there, with its first frame and somewhere for a phone to look', () => {
     const lost = new Set<string>();
     for (const [, beats] of everyScene()) for (const { shot } of beats) if (shot?.clip) {
-      if (shot.place && !existsSync(`public/art/movie/at-${shot.place}.webp`)) lost.add(`at-${shot.place}`);
-      if (/-cut$/.test(shot.clip) !== !!shot.place) lost.add(`${shot.clip}: a cut-out figure and the country behind it go together`);
       const c = clipOf(shot.clip), at = `public/art/movie/${shot.clip}`;
-      if (!c || !existsSync(`${at}.mp4`) || !existsSync(`${at}.webp`)) { lost.add(shot.clip); continue; }
-      if (!(c.w > 0 && c.h > 0 && c.ms > 800 && c.at.every((n) => n >= 0 && n <= 1))) lost.add(`${shot.clip}: odd measurements`);
+      if (!c || !existsSync(`${at}.webp`) || (!c.still && !existsSync(`${at}.mp4`))) { lost.add(shot.clip); continue; }
+      if (!(c.w > 0 && c.h > 0 && (c.still || c.ms > 800) && c.at.every((n) => n >= 0 && n <= 1))) lost.add(`${shot.clip}: odd measurements`);
       for (const f of [shot.cam, shot.to]) if (f && !(f.h > 0.2 && f.h <= 1 && f.x >= 0 && f.x <= 1 && f.y >= 0 && f.y <= 1)) lost.add(`${shot.clip}: framed outside the picture`);
     }
     expect([...lost]).toEqual([]);
   });
-  it('after the bond he is half animal for good', () => {
-    // clips drawn with a plain man in them, from before the bond was for life: only behind a cut-out of him, or cropped past him
-    const MAN = /^(c1[abfi]|c2[abehjl]|c3[abgiln]|c4[abeghkno]|c5[abefghjklnpq]|f(01|02|07|09|11|13|15)|k0[1247]|e0[126789]|b0[23]|m-.*-walk)$/;
-    const wrong = new Set<string>(), lost = new Set<string>();
-    for (const [id, beats] of everyScene()) for (const { shot } of beats) {
-      if (id !== 'prologue.wake' && shot && MAN.test(shot.clip) && !shot.him && !(shot.at && shot.at[0] > 0.62)) wrong.add(`${id}: ${shot.clip}`);
-      if (shot?.him && !(cutOf(shot.him.art) && existsSync(`public/art/movie/${shot.him.art}.webp`))) lost.add(shot.him.art);
+  it('everyone in a shot has been drawn, and can do what is asked of them', () => {
+    const lost = new Set<string>();
+    for (const [id, beats] of everyScene()) for (const b of beats) for (const a of b.shot?.cast ?? []) {
+      if (a.moves) {
+        const sheet = (ATLAS as unknown as Record<string, { anims: Record<string, { at: number }>; poses: unknown[] }>)[a.who];
+        if (!sheet) { lost.add(`${id}: nobody fights as ${a.who}`); continue; }
+        for (const [clip, frame] of a.moves) if (!sheet.anims[clip] || frame > 5 || !sheet.poses[sheet.anims[clip].at + frame]) lost.add(`${id}: ${a.who} has no ${clip} ${frame}`);
+      } else {
+        const v = a.view ?? 'f', view = rigOf(a.who, v) !== rigOf(a.who, 'f') ? v : 'f';
+        if (!rigOf(a.who, view) || !existsSync(`public/art/cast/${a.who}-${view}.webp`)) lost.add(`${id}: ${a.who}-${view}`);
+      }
+    }
+    expect([...lost]).toEqual([]);
+  });
+  it('only one Mahery is ever seen: the one who carries this player’s animal', () => {
+    const wrong = new Set<string>();
+    for (const [id, beats] of everyScene()) for (const b of beats) for (const a of b.shot?.cast ?? []) {
+      const m = /mahery-(\w+)/.exec(a.who)?.[1];
+      if (m && id !== 'prologue.wake' && !id.endsWith(`(${m})`)) wrong.add(`${id}: ${a.who}`);
     }
     expect([...wrong]).toEqual([]);
-    expect([...lost]).toEqual([]);
   });
   it('every scene opens on a picture', () => {
     for (const [id, beats] of everyScene()) expect(beats[0].shot, id).toBeDefined();

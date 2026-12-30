@@ -153,18 +153,18 @@ export const ch4 = {
   beforeStage1: (k: Kit): Beat[] => [
     hush(5400, { music: 'camp', bed: { storm: 0.7 }, card: { over: 'Chapter Four', title: 'Half the Food' }, shot: at('n-ice', 'ice', [k.beside(0.4, 0.34, { y: 0.9, keys: [{ x: 0.48, walk: 1, at: 0, ms: 5400 }] }), k.meAt(0.54, 0.36, { look: 1, y: 0.92, keys: [{ x: 0.62, walk: 1, at: 0, ms: 5400 }] })], { via: 'black', viaMs: 1400, from: [0.5, 0.56, 0.84], end: [0.52, 0.52, 0.96], ms: 7000 }), acts: [cue('steps', 300, 0.6), cue('steps', 2500, 0.6)] }),
     tell('After the river there was only ice. Three weeks of it, and we had food for half.', { shot: on('ice', [k.me(0.56, 'near', { look: 1, lids: 0.45, head: 8 }), k.mate(0.2, 'near', { look: 1, lids: 0.4, head: 8 })], { end: [0.5, 0.47, 0.9] }) }),
-    rill('You want Yorrun’s valley? I know a quick way. Ten days. I’ll take you, if you’ll share your food.', { shot: k.past('ice', face('rill', 0.66, 'near', { gaze: [-0.5, 0] }), { via: 'dissolve' }) }),
-    ...lines(k, 'ch4', 'in', { shot: on('ice', [face('rill', 0.86, 'mid', { soft: 0.5 }), k.mate(0.42, 'near', { look: 1, lids: 0.2 })], { end: [0.46, 0.47, 0.88] }) }),
+    rill('You want Yorrun’s valley? I know a quick way. Ten days. I’ll take you, if you’ll share your food.', { shot: k.past('ice', face('rill', 0.66, 'close', { y: 0.35, h: 0.78, gaze: [-0.5, 0] }), { via: 'dissolve' }) }),
+    ...lines(k, 'ch4', 'in', { shot: on('ice', [face('rill', 0.9, 'close', { y: 0.35, h: 0.78, soft: 0.5 }), k.mate(0.42, 'near', { look: 1, lids: 0.2 })], { end: [0.46, 0.47, 0.88] }) }),
     tell(k.a.id === 'boar' ? 'The boar liked him. So did I. All I heard was “ten days.”' : `The ${k.low} did not trust him. I did not listen. All I heard was “ten days.”`, { shot: k.facing('ice', 'rill', { smile: 0.5, brow: 0.4 }) }),
     sorry('What did he do to you, this Yorrun?', { music: 'none', bed: { fire: 0.6, wind: 0.35 }, shot: on('icefire', [face('rillsad', 0.62, 'near', { brow: 0.4 })], { via: 'black', viaMs: 1200, end: [0.57, 0.46, 0.88] }) }),
     k.mah('My father let a man live, and Yorrun killed him for it. He made me watch. I have not been right since.', { shot: on('icefire', [k.me(0.4, 'near', { head: 8, gaze: [0, 0.7], lids: 0.3, brow: 0.6 })], { end: [0.43, 0.46, 0.84] }) }),
     sorry('...I’m sorry. I mean that.', { hold: 4600, shot: on('icefire', [face('rillsad', 0.62, 'near', { brow: 1, head: 6, keys: [{ gaze: [0.2, 0.8], lids: 0.4, at: 2200, ms: 700 }] })], { from: [0.57, 0.46, 0.88], end: [0.58, 0.45, 0.72] }) }),
-    tell('I gave him half of my food. My father would have. I thought that I had made a friend.', { hold: 6000, shot: on('icefire', [thing('food', 0.24, 0.42, 0.27, { keys: [{ x: 0.6, y: 0.5, at: 200, ms: 2200 }] }), k.myHand(0.26, 0.62, 'open', { keys: [{ x: 0.63, y: 0.66, at: 200, ms: 2200 }] }), face('rill', 0.86, 'near', { gaze: [-0.4, 0.6], h: 0.9 })], { end: [0.55, 0.5, 0.9] }) }),
+    tell('I gave him half of my food. My father would have. I thought that I had made a friend.', { hold: 6000, shot: on('icefire', [thing('food', 0.24, 0.42, 0.27, { keys: [{ x: 0.6, y: 0.5, at: 200, ms: 2200 }] }), k.myHand(0.26, 0.62, 'open', { keys: [{ x: 0.63, y: 0.66, at: 200, ms: 2200 }] }), face('rill', 0.86, 'close', { y: 0.35, h: 0.78, gaze: [-0.4, 0.6] })], { end: [0.55, 0.5, 0.9] }) }),
     hush(3800, { bed: { storm: 0.6, crows: 1, drone: 0.7 }, shot: film('c4i', { via: 'dissolve', viaMs: 800, ms: 4000 }), acts: [cue('sting', 700, 0.8), cue('wings', 1400, 0.8)] }),
   ],
   afterStage1: (k: Kit): Beat[] => [
     k.mah('They never touched you, Rill. They flew right past you.', { music: 'camp', bed: { storm: 0.5, wind: 0.4 }, shot: k.facing('ice', 'rill', { brow: 0.4 }, { via: 'black' }) }),
-    rill('...Lucky me.', { hold: 4200, shot: k.past('ice', face('rill', 0.64, 'near', { gaze: [0.7, 0.1], keys: [{ gaze: [-0.5, 0], at: 1800, ms: 300 }] }), push([0.55, 0.48, 0.94], [0.58, 0.46, 0.76], 4200)) }),
+    rill('...Lucky me.', { hold: 4200, shot: k.past('ice', face('rill', 0.64, 'close', { y: 0.35, h: 0.78, gaze: [0.7, 0.1], keys: [{ gaze: [-0.5, 0], at: 1800, ms: 300 }] }), push([0.55, 0.48, 0.94], [0.58, 0.46, 0.76], 4200)) }),
     ...lines(k, 'ch4', 'won', { shot: k.two('ice', { him: { look: 1 } }) }),
   ],
   beforeBoss: (k: Kit): Beat[] => [
@@ -216,7 +216,7 @@ export const ch5 = {
   ],
   // Mercy has a bill, and he is shown it.
   beforeBoss: (k: Kit): Beat[] => [
-    who(CORVATH, 'You have his face.', { hold: 5600, music: 'none', bed: { wind: 0.8, crows: 0.3 }, acts: [cue('beat', 1900, 0.6), cue('wings', 200, 0.6)], shot: at('n-ridge', 'ridge', [stand('corvath', 0.68, 0.66, { y: 0.8 }), k.meAt(0.16, 0.8, { view: 'b', y: 1.12 })], { via: 'black', viaMs: 1400, from: [0.5, 0.5, 1], end: [0.56, 0.46, 0.8], ms: 6000 }) }),
+    who(CORVATH, 'You have his face.', { hold: 5600, music: 'none', bed: { wind: 0.8, crows: 0.3 }, acts: [cue('beat', 1900, 0.6), cue('wings', 200, 0.6)], shot: at('n-ridge', 'ridge', [stand('corvath', 0.68, 0.62, { y: 0.93 }), k.meAt(0.16, 0.8, { view: 'b', y: 1.12 })], { via: 'black', viaMs: 1400, from: [0.5, 0.5, 1], end: [0.56, 0.46, 0.8], ms: 6000 }) }),
     k.mah('You were there. You saw my father let him go.', { hold: 4000, shot: k.facing('ridge', 'corvath', { brow: -0.3 }) }),
     who(CORVATH, 'I had waited two years for that war. Ravens eat well after a battle. Then your father gave one man his hand, and the man went home, and he talked. Two tribes put down their spears.', { hold: 8000, shot: on('ridge', [face('corvath', 0.6, 'near', { glow: RED, head: 2, keys: [{ head: 10, at: 3000, ms: 1400 }] })], { end: [0.56, 0.45, 0.82], ms: 9000 }) }),
     who(CORVATH, 'You are just like him. You let Sessik walk. He brought me your name, and I bought Rill with it. I do like mercy.', { hold: 6600, shot: k.past('ridge', face('corvath', 0.66, 'near', { glow: RED, lids: 0.25 })) }),

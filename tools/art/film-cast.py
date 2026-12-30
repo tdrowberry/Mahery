@@ -242,13 +242,13 @@ def animal(id, view, file):
 # ---- those who are in no fight: taken out of the film they were drawn in ----
 # clip, moment, box around them, what is surely them (polygon), eyes, mouth, chin, neck, head, look
 EXTRAS = {
- 'rill': ('c4d', 0, (395, 0, 1085, 512), [(520,30),(720,20),(750,190),(860,230),(985,400),(1040,505),(450,505),(480,330),(540,280)], E((568,168,20,12),(650,166,20,12)), (588,268,690,272), 350, (650,330), 330, -1),
+ 'rill': ('c4d', 0, (395, 0, 1085, 512), [(520,30),(720,20),(750,190),(860,230),(985,400),(1040,505),(450,505),(480,330),(540,280)], E((568,168,20,12),(650,166,20,12)), None, 350, (650,330), 330, -1),
  'rillsad': ('c4j', 0, (555, 0, 1110, 512), [(650,60),(800,50),(830,180),(960,240),(1050,440),(1090,505),(580,505),(600,330),(690,250)], E((702,163,17,9),(767,163,17,9)), (706,236,770,240), 285, (770,270), 260, -1),
  'sonman': ('k05', 0, (290, 0, 1010, 512), [(480,20),(740,20),(820,260),(960,360),(990,420),(330,430),(420,340),(530,260)], E((562,130,22,12),(660,130,22,12)), (582,240,668,240), 300, (620,330), 300, 0),
 }
 def extra(id):
     clip, t, (x0, y0, x1, y1), poly, eyes, mouth, chin, neck, head, look = EXTRAS[id]
-    v = cv2.VideoCapture(f'{ART}movie/{clip}.mp4'); v.set(cv2.CAP_PROP_POS_MSEC, t * 1000); ok, im = v.read(); H, W = im.shape[:2]
+    v = cv2.VideoCapture(next(p for p in (f'{ART}movie/{clip}.mp4', f'{ROOT}/tools/art/footage/{clip}.mp4') if os.path.exists(p))); v.set(cv2.CAP_PROP_POS_MSEC, t * 1000); ok, im = v.read(); H, W = im.shape[:2]
     m = np.full((H, W), cv2.GC_BGD, np.uint8); m[y0:y1, x0:x1] = cv2.GC_PR_BGD
     p = np.array(poly, np.int32); cv2.fillPoly(m, [p], cv2.GC_PR_FGD); sure = np.zeros((H, W), np.uint8); cv2.fillPoly(sure, [p], 1); m[cv2.erode(sure, np.ones((45, 45))) > 0] = cv2.GC_FGD
     cv2.grabCut(im, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
@@ -291,13 +291,23 @@ def paint(im, eyes, chin, red=True):
     for e in eyes: band *= np.clip((((x - e[0]) / (e[2] + 1)) ** 2 + ((y - e[1]) / (e[3] + 1)) ** 2 - .8) / .5, 0, 1)
     m = (band * warm * .85)[..., None]; L = (b @ np.array([.11, .59, .3], np.float32))[..., None]; red = L * (np.array([.30, .24, 1.12], np.float32) if red else np.array([.3, .3, .32], np.float32))
     b = b * (1 - m) + red * m
-    # and the lines of his age: from the nose to the mouth, and under the eyes
-    ink = np.zeros(im.shape[:2], np.uint8); q = (chin - ey) / 100
+    # and the years: brows gone white, bags under the eyes, crow's feet, hollow cheeks, deep lines from the nose to the mouth and on down
+    q = (chin - ey) / 100; line = np.zeros(im.shape[:2], np.uint8); lit = line.copy(); hollow = np.zeros(im.shape[:2], np.float32)
+    def stroke(pts, a, w=1):
+        pts = np.array(pts, np.float32); t = np.linspace(0, 1, 14)[:, None]; c = (1 - t) ** 2 * pts[0] + 2 * t * (1 - t) * pts[1] + t ** 2 * pts[2]
+        cv2.polylines(line, [np.int32(c * 8)], False, a, w, cv2.LINE_AA, 3); cv2.polylines(lit, [np.int32((c + [1.6, 1.8]) * 8)], False, a // 2, w, cv2.LINE_AA, 3)
     for e in eyes:
-        side = 1 if e[0] > (l + r) / 2 else -1
-        for k in (0, 1): cv2.ellipse(ink, (int(e[0]), int(ey + 13 + k * 6)), (15, 6), 0, 15, 165, 150 - k * 50, 1, cv2.LINE_AA)
-        for k in (0, 1): cv2.line(ink, (int(e[0] - side * 8 + side * k * 10), int(ey + (56 + k * 6) * q)), (int(e[0] + side * (4 + k * 10)), int(ey + (84 + k * 4) * q)), 170, 1, cv2.LINE_AA)
-    m = (cv2.GaussianBlur(ink, (0, 0), .6) / 255. * .75)[..., None] * warm[..., None]; b = b * (1 - m) + b * .35 * m
+        o = 1 if e[0] > (l + r) / 2 else -1; x0 = e[0]
+        for k in (0, 1, 2): stroke([(x0 - o * 15, ey + 9 + k * 6), (x0, ey + (17 + k * 7)), (x0 + o * (18 - k * 2), ey + 9 + k * 5)], 235 - k * 60, 2 if k == 0 else 1)
+        for k in (-1, 0, 1, 2): stroke([(x0 + o * 20, ey + 2 + k * 3), (x0 + o * 27, ey + 1 + k * 6), (x0 + o * 34, ey + k * 9)], 190)
+        stroke([(x0 - o * 19, ey + 32 * q), (x0 - o * 5, ey + 42 * q), (x0 - o * 5, ey + 57 * q)], 215, 2)
+        stroke([(x0 + o * 1, ey + 40 * q), (x0 + o * 9, ey + 54 * q), (x0 + o * 5, ey + 72 * q)], 130)
+        stroke([(x0 - o * 9, ey + 63 * q), (x0 - o * 5, ey + 69 * q), (x0 - o * 8, ey + 78 * q)], 120)
+        hollow += np.exp(-(((x - x0 - o * 8) / 9) ** 2 + ((y - ey - 52 * q) / (17 * q)) ** 2))
+        brow = np.exp(-(((x - x0) / 22) ** 4 + ((y - ey + 15) / 7) ** 4)) * np.clip((95 - L[..., 0]) / 40, 0, 1); b = b * (1 - brow[..., None] * .8) + np.array([205, 212, 220], np.float32) * brow[..., None] * .8
+    warm = warm[..., None]; hollow = hollow.clip(0, 1)[..., None] * warm * .3; b = b * (1 - hollow)
+    up = (cv2.GaussianBlur(lit, (0, 0), .8) / 255. * .5)[..., None] * warm; b = b * (1 - up) + (b * 1.25 + 12) * up
+    m = (cv2.GaussianBlur(line, (0, 0), .55) / 255. * .9)[..., None] * warm; b = b * (1 - m) + b * np.array([.22, .25, .32], np.float32) * m
     im[..., :3] = b.clip(0, 255); return im
 
 def pack(id, view, parts, rig):

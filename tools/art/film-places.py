@@ -3,10 +3,10 @@
 import os
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 # Quiet pictures of each country, thrown out of focus, to stand behind the close shots
-import cv2,numpy as np,sys
+import os,cv2,numpy as np,sys
 R=ROOT+'/public/art/movie/'
 def crop(n,x0=0,x1=1,y0=0,y1=1):
-    a=cv2.imread(R+n+'.webp');h,w=a.shape[:2];return a[int(y0*h):int(y1*h),int(x0*w):int(x1*w)]
+    p=R+n+'.webp';a=cv2.imread(p if os.path.exists(p) else ROOT+'/tools/art/footage/'+n+'.webp');h,w=a.shape[:2];return a[int(y0*h):int(y1*h),int(x0*w):int(x1*w)]
 def full(a):  # fill 1152x512
     h,w=a.shape[:2];k=max(1152/w,512/h);a=cv2.resize(a,(int(np.ceil(w*k)),int(np.ceil(h*k))),interpolation=cv2.INTER_CUBIC);h,w=a.shape[:2];y,x=(h-512)//2,(w-1152)//2;return a[y:y+512,x:x+1152]
 def mirror(a):return np.hstack([a[:,::-1],a])
@@ -21,6 +21,7 @@ P={
  'black':full(crop('c5a',.08,.92,.05,.9)),
  'ridge':full(crop('n-ridge',.0,1,.0,.8)),
  'valley':full(crop('c5q',.0,1,.0,.9)),
+ 'morning':full(crop('c1c',.0,1,.0,.9)),
  'camp':full(crop('f01',.05,.95,.0,.88)),
  'gulchfire':full(crop('c2a',.0,1,.0,.94)),
  'icefire':full(crop('n-snownight',.0,1,.0,.78)),
