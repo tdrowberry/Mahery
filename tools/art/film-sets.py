@@ -20,6 +20,8 @@ def tree(v):
 def path(v):   # each side of the field runs on until they meet, with the path between them
     f = np.median(v, 0); H, W = f.shape[:2]; x = np.arange(W); L = f[:, np.where(x > 452, 904 - x, x).clip(0, W - 1)]; R = f[:, np.where(x < 692, 1384 - x, x).clip(0, W - 1)]
     k = np.clip((x - 548) / 56, 0, 1)[None, :, None]; k = k * k * (3 - 2 * k); g = L * (1 - k) + R * k
+    for lo, hi, frm in ((650, 800, 116), (386, 512, -112)):   # where a half meets its own reflection, a clump of the grass beside it grows over the join
+        w = (np.clip((x - lo) / 26, 0, 1) * np.clip((hi - x) / 26, 0, 1))[None, :, None] * np.clip((np.arange(H) - 250) / 14, 0, 1)[:, None, None]; g = g * (1 - w) + np.roll(g, -frm, 1) * w
     # the path: the same earth from his feet up to where it is lost in the grass
     y = np.arange(H)[:, None]; mid = 590 + (np.clip((470 - y) / 230, 0, 1) ** 1.6) * 96; half = 6 + np.clip((y - 262) / 250, 0, 1) ** 1.5 * 118; wob = np.sin(y * .19) * 3 + np.sin(y * .071 + 1) * 5
     a = np.clip((half - np.abs(x[None] - mid - wob)) / 7, 0, 1) * np.clip((y - 262) / 20, 0, 1); earth = np.array([[58, 74, 122]], np.float32) * (1.42 - .72 * np.clip((y - 262) / 250, 0, 1)); n = cv2.GaussianBlur(np.random.default_rng(1).random((H, W)).astype(np.float32), (0, 0), sigmaX=9, sigmaY=1.6); n = (n - n.mean()) / n.std()
@@ -61,7 +63,21 @@ def bank(out):
 def sunrise(o):   # the two sides of the field are one hill turned over: the sun comes up where they meet, and hides it
     H, W = o[0].shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); d = np.sqrt(((x - 575) / 300) ** 2 + ((y - 176) / 120) ** 2); a = np.clip(1.12 * np.exp(-(d * 1.15) ** 2), 0, 1) * np.clip((262 - y) / 60, 0, 1); a = a[..., None]; c = np.array([176, 222, 252], np.float32)
     return np.stack([q * (1 - a) + c * a for q in o])
-LAST = {'n-path': sunrise, 'n-kneel': lambda o: np.stack([dawn(q) for q in o]), 'n-sit': lambda o: (lambda hair: np.stack([dawn(q, hair) for q in o]))(hole(o[0].shape, [(812,210),(806,150),(830,112),(880,100),(925,114),(948,150),(950,205),(936,236),(900,236)], soft=2)), 'n-bank': bank}
+BOY = [(822,170),(817,150),(824,133),(842,116),(868,108),(900,108),(925,119),(940,140),(946,165),(944,200),(936,214),(962,222),(966,245),(976,262),(984,300),(992,340),(1002,375),(1010,400),(1018,438),(1078,448),(1060,470),(990,480),(960,472),(880,466),(850,480),(818,498),(795,478),(750,477),(722,465),(718,445),(735,435),(735,395),(750,370),(790,360),(795,335),(812,310),(820,270),(830,255),(832,235),(826,215),(824,190)]
+def smaller(o, k=.74, at=(890, 494)):
+    """Yorrun's son was drawn as large as a man: he is a boy of eight, and he comes up to Mahery's shoulder. The tent behind him is put back first"""
+    H, W = o[0].shape[:2]; f = np.median(o[::9], 0).astype(np.float32); y, x = np.mgrid[0:H, 0:W].astype(np.float32); line = lambda *p: np.interp(y, [q[1] for q in p], [q[0] for q in p]).astype(np.float32)
+    edge, door, far = line((868, 80), (766, 300), (738, 372)), line((952, 80), (936, 125), (823, 240), (786, 372)), line((966, 90), (1042, 230), (1060, 372))
+    sky = cv2.GaussianBlur(np.repeat(np.median(f[:, 762:796], 1)[:, None], W, 1), (0, 0), 4); row = np.stack([np.median(f[j, 962:max(970, int(far[j, 0]) - 8)], 0) for j in range(H)]); dark = cv2.GaussianBlur(np.repeat(row[:, None], W, 1), (0, 0), 9) * .9
+    canvas = cv2.remap(f, far + 12 + (door - x) * .8, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT); earth = cv2.remap(f, 1088 + np.abs((x - 1088) % 116 - 58), y, cv2.INTER_LINEAR)
+    side = lambda a: np.clip((x - a) / 2 + .5, 0, 1)[..., None]; back = sky * (1 - side(edge)) + canvas * side(edge); back = back * (1 - side(door)) + dark * side(door)
+    for a in (edge, door): back *= 1 - .8 * np.exp(-((x - a) / 1.8) ** 2)[..., None] * (y < 372)[..., None]
+    g = np.clip((y - 366) / 6, 0, 1)[..., None]; back = back * (1 - g) + earth * g
+    old = hole(f.shape, BOY, [(800,100),(860,92),(935,98),(964,150),(964,222),(800,222)], soft=.1); old = cv2.GaussianBlur(cv2.dilate(old, np.ones((13, 13), np.float32)), (0, 0), 3)[..., None]; me = hole(f.shape, BOY, soft=1)
+    M = np.array([[k, 0, at[0] * (1 - k)], [0, k, at[1] * (1 - k)]], np.float32); m = cv2.warpAffine(me, M, (W, H), flags=cv2.INTER_AREA)[..., None]; sh = cv2.GaussianBlur(np.roll(m, (6, 14), (0, 1)), (0, 0), 9)[..., None] * .5; res = []
+    for q in o: q = q.astype(np.float32); b = q * (1 - old) + back * old; b = b * (1 - sh); res.append(b * (1 - m) + cv2.warpAffine(q, M, (W, H), flags=cv2.INTER_AREA) * m)
+    return np.stack(res)
+LAST = {'n-path': sunrise, 'n-kneel': lambda o: np.stack([dawn(q) for q in o]), 'n-sit': lambda o: (lambda hair: smaller(np.stack([dawn(q, hair) for q in o])))(hole(o[0].shape, [(812,210),(806,150),(830,112),(880,100),(925,114),(948,150),(950,205),(936,236),(900,236)], soft=2)), 'n-bank': bank}
 same = lambda v: (np.median(v, 0), np.median(v, 0), np.zeros(v.shape[1:3] + (1,), np.float32))
 SETS = {'n-grass': ('p17', asleep), 'n-kneel': ('k02', same), 'n-sit': ('n-son', same), 'n-bank': ('c3a', riverfire), 'n-fire': ('f07', fire), 'n-tree': ('k04', tree), 'n-path': ('e04', path), 'n-ridge': ('c5h', ridge), 'n-snownight': ('n-snow', steps), 'n-ice': ('n-snow', steps)}
 def night(f):

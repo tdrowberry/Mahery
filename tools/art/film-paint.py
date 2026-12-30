@@ -46,6 +46,15 @@ def eyes(v, box, r=4.3):
             d = np.hypot(x - ex, y - ey); a = (np.clip(r - d + .5, 0, 1) * open_)[..., None]; q = q * (1 - a) + np.array([22, 44, 78], np.float32) * a; a = (np.clip(r * .55 - d + .5, 0, 1) * open_)[..., None]; q = q * (1 - a) + np.array([8, 10, 14], np.float32) * a; a = (np.clip(1.3 - np.hypot(x - ex + 1.5, y - ey + 1.6), 0, 1) * open_)[..., None]; q = q * (1 - a) + 235 * a
         f[y0:y1, x0:x1] = q.clip(0, 255).astype(np.uint8)
     return v
+TAN = {'k04': [(790, 160, 870, 262), (735, 330, 862, 418)], 'e07': [(835, 190, 935, 296), (790, 345, 860, 412)]}
+def tan(im, boxes):
+    """the son has his father's skin: from far away he was drawn as pale as paper"""
+    im = im.astype(np.float32)
+    for x0, y0, x1, y1 in boxes:
+        q = im[y0:y1, x0:x1]; b, g, r = q[..., 0], q[..., 1], q[..., 2]; l = q @ np.array([.114, .587, .299], np.float32); y, x = np.mgrid[0:y1 - y0, 0:x1 - x0].astype(np.float32); edge = np.clip(np.minimum(np.minimum(x, x1 - x0 - 1 - x), np.minimum(y, y1 - y0 - 1 - y)) / 8, 0, 1)
+        m = np.clip((l - 70) / 40, 0, 1) * np.clip((r - b - 6) / 14, 0, 1) * np.clip((g - r * .58) / (r * .12 + 1), 0, 1); m = cv2.GaussianBlur(m, (0, 0), 1) * edge; to = l[..., None] * np.array([.50, .70, 1.06], np.float32) * .86
+        im[y0:y1, x0:x1] = q * (1 - m[..., None]) + to * m[..., None]
+    return im.clip(0, 255).astype(np.uint8)
 def one(id):
     keep = KEEP + id + '.mp4'
     if not os.path.exists(keep): shutil.copy(ART + id + '.mp4', keep)
@@ -55,7 +64,7 @@ def one(id):
     made.append(made[0]); out = []
     for n, im in enumerate(v):
         a, t = n // EVERY, (n % EVERY) / EVERY; p, q = made[min(a, len(made) - 1)], made[min(a + 1, len(made) - 1)]; out.append(paint(im, k, *(x * (1 - t) + y * t for x, y in zip(p, q))))
-    out = np.stack(out); at = ART if os.path.exists(ART + id + '.mp4') else KEEP[:-5]; loops.enc(out, at + id + '.mp4', 20); cv2.imwrite(at + id + '.webp', out[0], [cv2.IMWRITE_WEBP_QUALITY, 88]); return id
+    out = np.stack([tan(q, TAN[id]) for q in out] if id in TAN else out); at = ART if os.path.exists(ART + id + '.mp4') else KEEP[:-5]; loops.enc(out, at + id + '.mp4', 20); cv2.imwrite(at + id + '.webp', out[0], [cv2.IMWRITE_WEBP_QUALITY, 88]); return id
 
 if __name__ == '__main__':
     with ProcessPoolExecutor(4) as e:

@@ -46,12 +46,14 @@ export const PROLOGUE_WAKE: Beat[] = [
 /** They feel it join them, they can hear each other, and it makes him what he is from then on. */
 export const bonding = (k: Kit): Beat[] => {
   const { a } = k, v = a.voice.prologue, gold: Partial<Actor> = { light: [0.98, 0.84, 0.62], rim: [0.7, 0.46, 0.16] };
-  const boy = (x: number, o: Partial<Actor> = {}) => face('boy', x, 'near', { h: 0.92, y: 0.45, ...o });
+  // brow to brow: where its eyes come to rest, and how far its head turns; antlers stay above him, and those two put their noses to him
+  const [bx, by, turn] = ({ bear: [0.285, 0.44, 72], wolf: [0.27, 0.46, 74], moose: [0.17, 0.17, 26], elk: [0.17, 0.17, 26], eagle: [0.25, 0.44, 72], platypus: [0.25, 0.42, 72] } as Record<string, [number, number, number]>)[a.id] ?? [0.255, 0.43, 72];
+  const boy = (x: number, o: Partial<Actor> = {}) => face('boy', x, 'near', { h: 1.12, y: 0.46, ...o });
   return [
     tell(`It was ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${k.low}${a.id === 'wolf' ? ', like my father’s' : ''}. It could have left me there on any of those three nights.`, { hold: 5600, bed: { night: 0.6, drone: 0.4 }, music: 'none', acts: [cue('breath', 300), k.call(1500, 0.6)], shot: on('grass', [k.mate(0.54, 'near', { view: 'f', alpha: 0, keys: [{ alpha: 1, at: 200, ms: 2200 }] })], { via: 'black', viaMs: 700 }) }),
     tell('It put its head against mine, and something in us joined. I felt its heart beating next to my own.', {
-      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: at('p16', 'grass', [k.mate(0.66, 'near', { x: 0.78, y: 0.12, h: 0.5, look: -1, head: 14, keys: [{ x: k.a.id === 'platypus' ? 0.66 : 0.585, y: k.a.id === 'platypus' ? 0.3 : 0.36, head: 24, at: 200, ms: 2100 }, { lids: 1, at: 2200, ms: 700 }] })], { look: 'filmNight', via: 'dissolve', viaMs: 1300, from: [0.48, 0.5, 0.86], end: [0.46, 0.5, 0.62], ms: 7000 }),
-      acts: [cue('bond', 1800, 1), { do: 'light', x: 0.5, y: 0.6, n: 18, at: 2000, color: [1, 0.78, 0.36] }, cue('beat', 2600, 0.8), cue('beat', 2850, 0.6), cue('beat', 4000, 0.8), cue('beat', 4250, 0.6)],
+      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: at('p16', 'grass', [k.mate(0.1, 'near', { x: 0.02, y: 0.1, h: 0.5, look: 1, roll: 20, keys: [{ x: bx, y: by, roll: turn, at: 200, ms: 2100 }, { lids: 1, at: 2200, ms: 700 }] })], { look: 'filmNight', via: 'dissolve', viaMs: 1300, from: [0.44, 0.5, 0.92], end: [0.36, 0.52, 0.66], ms: 7000 }),
+      acts: [cue('bond', 1800, 1), { do: 'light', x: 0.38, y: 0.72, n: 18, at: 2000, color: [1, 0.78, 0.36] }, cue('beat', 2600, 0.8), cue('beat', 2850, 0.6), cue('beat', 4000, 0.8), cue('beat', 4250, 0.6)],
     }),
     say('Mahery', '...I can hear you.', { who: 'man', hold: 3400, shot: on('grass', [boy(0.5, { brow: 1, lids: 1, gaze: [0.4, -0.2], ...gold, keys: [{ lids: 0, at: 300, ms: 500 }] })], { end: [0.5, 0.46, 0.8] }) }),
     k.mind(FIRE_VOICES[a.id].bond, { shot: on('grass', [k.mate(0.56, 'near', { ...gold, head: 9, gaze: [-0.4, 0.6] })], { end: [0.54, 0.46, 0.86] }) }),

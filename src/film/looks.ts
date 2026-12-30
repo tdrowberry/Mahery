@@ -8,6 +8,8 @@ export interface Look { sat: number; tone: RGB; vignette: number; air: 'none' | 
 export const LOOKS = {
   film: { sat: 1.04, tone: [1, 1, 1], vignette: 0.24, air: 'none' },
   filmNight: { sat: 1, tone: [1, 1, 1.02], vignette: 0.34, air: 'none' },
+  /** eyes in the grass, and enough of the grass to know that it is there */
+  dark: { sat: 1, tone: [1.75, 1.6, 1.4], vignette: 0.2, air: 'none' },
   /** a picture drawn at sunset, once the sun is gone */
   afterDark: { sat: 0.6, tone: [0.36, 0.42, 0.66], vignette: 0.42, air: 'none' },
   filmFire: { sat: 1.04, tone: [1.02, 1, 0.98], vignette: 0.34, air: 'embers' },

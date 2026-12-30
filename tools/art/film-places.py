@@ -10,6 +10,9 @@ def crop(n,x0=0,x1=1,y0=0,y1=1):
 def full(a):  # fill 1152x512
     h,w=a.shape[:2];k=max(1152/w,512/h);a=cv2.resize(a,(int(np.ceil(w*k)),int(np.ceil(h*k))),interpolation=cv2.INTER_CUBIC);h,w=a.shape[:2];y,x=(h-512)//2,(w-1152)//2;return a[y:y+512,x:x+1152]
 def mirror(a):return np.hstack([a[:,::-1],a])
+def lit(a):  # the fire they sit at in the snow: the flames are the river bank's
+    f=crop('n-bank')[280:470,480:660].astype(np.float32);y,x=np.mgrid[0:190,0:180];m=np.clip((f[...,2]-f[...,0]-50)/60,0,1)*np.exp(-(((x-90)/70)**2+((y-105)/82)**2)**2);a=a.astype(np.float32);Y,X=np.mgrid[0:512,0:1152]
+    a=a*np.array([.5,.5,.52])+(np.exp(-(((X-566)/420)**2+((Y-440)/120)**2))[...,None]*np.array([-18,64,170]))*(a/255*1.1+.15);m=cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),1.5)[...,None];q=a[300:490,476:656];a[300:490,476:656]=q*(1-m)+f*1.05*m;return a.clip(0,255).astype(np.uint8)
 P={
  'gulch':full(crop('c1a',.0,1,.0,.86)),
  'cave':full(crop('c1j',.30,.86,.0,.40)),
@@ -26,7 +29,7 @@ P={
  'riverfire':full(crop('n-bank',.0,1,.0,.96)),
  'dawn':full(crop('n-kneel',.0,1,.0,.5)),
  'gulchfire':full(crop('c2a',.0,1,.0,.94)),
- 'icefire':full(crop('n-snownight',.0,1,.0,.78)),
+ 'icefire':lit(full(crop('n-snownight',.0,1,.0,.78))),
 
  'grass':full(crop('p13',.60,1,.0,.62)),
  'storm':full(crop('p04',.0,.29,.0,.6)),

@@ -51,6 +51,9 @@ export const at = (clip: string, lit: PlaceId, cast: Actor[], o: FilmExtra = {})
 /** the lesser ones of each tribe are painted over their chief's drawing, the same as in the fights */
 export const TINT = { skulker: [0.82, 1.32, 0.66, 0.42], weaver: [1.08, 0.86, 1.5, 0.42], snapper: [1.28, 1.1, 0.74, 0.4], talon: [1.5, 0.86, 0.64, 0.25], clan: [1.36, 0.78, 0.7, 0.3] } satisfies Record<string, [number, number, number, number]>;
 
+/** one of the many, not their chief: a shape further off in the dark, painted another colour, with only the eyes lit */
+export const lesser = (who: CastId, x: number, o: Part = {}): Actor => face(who, x, 'mid', { h: 0.4, dark: 0.7, glow: [0.9, 0.12, 0.05], ...o });
+
 /** how tall each animal stands beside a man, and how large its head is filmed beside his */
 const BESIDE: Record<string, [stand: number, head: number]> = {
   bear: [0.8, 0.8], moose: [1.3, 0.7], boar: [0.6, 0.78], elk: [1.2, 0.68], platypus: [0.24, 0.66], mountainLion: [0.62, 0.74], bobcat: [0.46, 0.74], buffalo: [0.98, 0.84], wolf: [0.62, 0.76], eagle: [0.44, 0.78], falcon: [0.36, 0.76],
@@ -88,7 +91,7 @@ export function kit(a: AnimalDef) {
   /** the two of them together, he on the left and it on the right, or the other way about */
   const two = (place: PlaceId, o: FilmExtra & { him?: Part; it?: Part; size?: Size; swap?: boolean } = {}): Shot => {
     const { him, it, size = antlers ? 'mid' : 'near', swap, ...rest } = o;
-    return on(place, [mate(swap ? 0.28 : 0.72, size, it), me(swap ? 0.68 : 0.32, size, him)], rest);
+    return on(place, [mate(swap ? (antlers ? 0.2 : 0.28) : antlers ? 0.8 : 0.72, size, it), me(swap ? 0.68 : antlers ? 0.26 : 0.32, size, him)], rest);
   };
   /** the back of his head, close to us; antlers that near would hide whoever is there, so then he is left out */
   const nape = (x: number, o: Part = {}): Actor[] => (antlers ? [] : [me(x, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4, ...o })]);
@@ -98,7 +101,7 @@ export function kit(a: AnimalDef) {
   const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], rest); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, ME, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, loom, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };
+  return { a, ME, antlers, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, loom, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;
 export type { ViewId };

@@ -90,7 +90,8 @@ def quieter_mouth(im, src, at, ref):
 # two of the eleven Maherys were drawn without a stitch on: they get the elk's loincloth. polygon on the elk's sheet, and where its navel goes
 CLOTH = {'front': [(222,700),(231,696),(300,728),(400,735),(440,728),(512,695),(514,752),(480,740),(465,770),(452,840),(447,850),(437,960),(435,968),(415,960),(388,1005),(372,1036),(355,1008),(332,975),(302,972),(300,880),(285,862),(278,800),(270,760),(250,748),(218,745)],
  'left': [(208,692),(213,688),(300,718),(370,735),(410,733),(472,705),(474,725),(462,760),(460,835),(455,830),(449,860),(447,965),(430,960),(418,985),(385,1020),(355,982),(340,985),(332,960),(328,890),(318,885),(312,830),(305,780),(290,755),(250,745),(208,740)]}
-WORN = {('mahery/bear','f'): (328, 590, 1.1), ('mahery/bear','q'): (378, 590, 1.1), ('mahery/bear','b'): (323, 600, 1.06), ('mahery/moose','f'): (358, 672, 1.1), ('mahery/moose','q'): (407, 672, 1.08), ('mahery/moose','b'): (309, 680, 1.12)}
+WORN = {('mahery/bear','f'): (328, 590, 1.1), ('mahery/bear','q'): (378, 590, 1.1), ('mahery/bear','b'): (323, 600, 1.06), ('mahery/moose','f'): (358, 672, 1.1), ('mahery/moose','q'): (407, 672, 1.08), ('mahery/moose','b'): (309, 680, 1.12),
+ ('mahery/boar','b'): (314, 556, 1.1), ('mahery/bobcat','b'): (288, 560, 1.12), ('mahery/elk','b'): (356, 674, 1.12), ('mahery/platypus','b'): (301, 590, 1.1), ('mahery/buffalo','b'): (316, 578, 1.1)}
 def dress(im, src, view):
     if (src, view) not in WORN: return im
     x, y, k = WORN[src, view]; side = 'left' if view == 'q' else 'front'; e = cv2.imread(f'{ART}mahery/elk/{side}.png', cv2.IMREAD_UNCHANGED); H, W = im.shape[:2]

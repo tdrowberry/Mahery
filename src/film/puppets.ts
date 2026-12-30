@@ -24,6 +24,8 @@ export const castUrl = (id: CastId, view: ViewId) => asset(`/art/cast/${id}-${vi
 export interface Pose {
   /** the whole body tips, the chest turns over the hips, the head tips over the neck: above 0 is towards where he looks */
   tip?: number; lean?: number; head?: number;
+  /** all of it turns about the eyes, or a hand about its palm: for a head laid down, or a blade held level */
+  roll?: number;
   /** shoulder, elbow, wrist. Above 0 lifts the arm forwards */
   near?: [number, number, number]; far?: [number, number, number];
   /** 1 is a worried, open brow, -1 a scowl */
@@ -101,12 +103,12 @@ function mesh(rig: Rig, n: number): PartMesh {
 const meshes = new WeakMap<Rig, PartMesh[]>();
 export const meshesOf = (rig: Rig) => { let m = meshes.get(rig); if (!m) { m = rig.parts.map((_, i) => mesh(rig, i)); meshes.set(rig, m); } return m; };
 
-const NUM = ['tip', 'lean', 'head', 'brow', 'lids', 'smile', 'jaw', 'walk', 'x', 'y', 'h', 'alpha'] as const;
+const NUM = ['roll', 'tip', 'lean', 'head', 'brow', 'lids', 'smile', 'jaw', 'walk', 'x', 'y', 'h', 'alpha'] as const;
 const VEC = ['near', 'far', 'gaze'] as const;
 export type Now = Required<Omit<Pose, 'near' | 'far' | 'gaze'>> & { near: number[]; far: number[]; gaze: number[]; x: number; y: number; h: number; alpha: number };
 /** where an actor has got to, this long into the shot */
 export function poseAt(a: Actor, ms: number): Now {
-  const now = { tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, jaw: 0, walk: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
+  const now = { roll: 0, tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, jaw: 0, walk: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
   for (const k of NUM) if (a[k] !== undefined) now[k] = a[k]!;
   for (const k of VEC) if (a[k]) now[k] = [...a[k]!];
   for (const key of a.keys ?? []) {
@@ -125,7 +127,8 @@ export const tallOf = (rig: Rig) => (rig.head === 228 ? rig.h - rig.chin + 232 :
 export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: number, still: boolean): Float32Array {
   const t = still ? 0 : time + seed * 7.3, breath = Math.sin(t * 1.5), dir = rig.face || 1, people = rig.legs.length > 0 || rig.arms.length > 0;
   const stride = p.walk ? Math.sin(t * 5.2) * p.walk : 0, waist: P = [rig.neck[0], rig.waist], feet: P = [rig.neck[0], rig.h];
-  const hip: M = mul([1, 0, 0, 1, 0, p.walk ? -Math.abs(Math.cos(t * 5.2)) * 9 * p.walk : 0], turn(feet, p.tip * dir));
+  const hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
+  const hip: M = mul(mul(turn(hub, p.roll * dir), [1, 0, 0, 1, 0, p.walk ? -Math.abs(Math.cos(t * 5.2)) * 9 * p.walk : 0]), turn(feet, p.tip * dir));
   const chest = mul(hip, mul([1, 0, 0, 1, Math.sin(t * 0.55) * 1.6, -breath * (people ? 2.1 : 3)], turn(waist, p.lean * dir + Math.sin(t * 0.62 + 1) * 0.35 + stride * 1.2)));
   const head = mul(chest, turn(rig.neck, p.head * dir + Math.sin(t * 0.83 + 2) * (people ? 0.7 : 1.1)));
   const M: M[] = [hip, chest, head];
@@ -189,6 +192,7 @@ void main(){
     vec2 mid=uEyes>1?(uEye[0].xy+uEye[1].xy)*.5:uEye[0].xy+vec2(uDir*30.,0.);
     for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; float in_=sign(mid.x-e.x); vec2 q=vSrc-e.xy;
       float lift=gau(q-vec2(in_*e.z*.75,-e.w*2.3),vec2(e.z*1.25,e.w*1.9))-gau(q-vec2(-in_*e.z*1.2,-e.w*2.5),vec2(e.z*1.3,e.w*1.9))*.55;
+      float kind=max(uBrow,0.); if(kind>.01) lift=mix(lift,gau(q-vec2(in_*e.z*.8,-e.w*2.5),vec2(e.z*1.2,e.w*2.9))*1.75-gau(q-vec2(-in_*e.z*1.25,-e.w*2.4),vec2(e.z*1.2,e.w*2.7))*.95,min(1.,kind*1.6));
       s.y+=uBrow*lift*7.*u*(e.z/14./max(u,.01)>1.6?.8:1.);
       vec2 r=q/e.zw; float R=dot(r,r);
       if(R<1.7){ s.xy-=uGaze*e.zw*vec2(.34,.3)*(1.-smoothstep(.2,1.3,R)); }
@@ -196,12 +200,17 @@ void main(){
         if(q.y>top-1.&&q.y<edge&&uLids>.03){ float k=(q.y-top)/max(edge-top,1.); s=vec2(mix(e.x,vSrc.x,.75),e.y+e.w*(2.15+k*.35)); lid=.1+.1*k+.75*smoothstep(edge-2.6*u,edge-.4,q.y); }
         else inEye=vec2(1.-smoothstep(.55,1.1,R),0.); } }
   }
-  vec4 t=at(s); if(gap>.5) t=vec4(inside,1.)*max(t.a,at(vSrc).a); float a=t.a; if(a<.004) discard;
+  vec4 t=at(s); if(uFace>.5&&uEyes>1&&uMouthKind<2&&uBrow>.05){ // a kind brow is a smooth one: the frown between his eyes goes
+    vec2 g=vSrc-(uEye[0].xy+uEye[1].xy)*.5-vec2(0.,-uHead*.075); float ease=min(1.,uBrow*1.5)*(1.-smoothstep(.55,1.,length(g/(uHead*vec2(.062,.1))))); if(ease>.01){ vec3 near=vec3(0.); float n=0., top=0.;
+      for(int i=0;i<24;i++){ float a=float(i)*2.4, d=sqrt(float(i)+.5)*uHead*.0125; vec4 c=at(s+vec2(cos(a),sin(a))*d); float l=dot(c.rgb,vec3(.33)); float w=l*l*c.a+1e-4; near+=c.rgb*w; n+=w; } near/=n; t.rgb=mix(t.rgb,max(t.rgb,near),ease*.85); } }
+  if(gap>.5) t=vec4(inside,1.)*max(t.a,at(vSrc).a); float a=t.a; if(a<.004) discard;
   vec3 c=t.rgb/a; c=mix(c,c*.22,lid*step(.13,lid)); c*=1.-min(lid,.12);
   if(uAge>.01){ // twenty years: his hair goes grey in streaks, first at the temples, and there are lines round the eyes and across the brow
     vec2 m=uEyes>1?(uEye[0].xy+uEye[1].xy)*.5:uEyes>0?uEye[0].xy:vec2(-9e3); vec2 f=(vSrc-m-vec2(0.,uHead*.14))/(uHead*vec2(.32,.42)); float in_face=1.-smoothstep(.72,1.02,length(f)), y=dot(c,vec3(.3,.59,.11));
     float hair=(1.-smoothstep(.2,.36,y))*(1.-smoothstep(.07,.15,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))*(1.-in_face)*(1.-smoothstep(uChin+uHead*.55,uChin+uHead*.95,vSrc.y)), far=vSrc.x*.16/max(u,.2);
-    float st=smoothstep(.34,.72,ln(far+ln(vSrc.y*.012/max(u,.2))*2.6)*.65+ln(far*2.7)*.35); c=mix(c,vec3(.7,.7,.72)*(.3+y*3.),uAge*hair*mix(.42,.96,st));
+    float from=length((vSrc-m)/(uHead*vec2(.42,.62))), temple=1.-smoothstep(.95,1.9,from), feather=smoothstep(1.95,2.35,length((vSrc-m-vec2(0.,uHead*.1))/(uHead*vec2(.42,.9)))), lock=.72+.28*ln(vSrc.x*.03/max(u,.2)+ln(vSrc.y*.006/max(u,.2))*3.);
+    if(uEyes<1){ temple=.45; feather=0.; }
+    c=mix(c,vec3(.74,.74,.76)*(.14+y*3.4),uAge*hair*lock*(.5+.45*temple)*(1.-feather));
     for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; vec2 q=(vSrc-e.xy)/e.zw; float bag=abs(q.y-1.9+q.x*q.x*.5)*e.w/u; c*=1.-.3*uAge*(1.-smoothstep(.6,2.2,bag))*(1.-smoothstep(.7,1.1,abs(q.x))); }
     if(uEyes>1) for(int i=0;i<3;i++){ vec2 q=vSrc-m; float line=abs(q.y+uHead*(.2+float(i)*.052)+sin(q.x/uHead*9.+float(i))*uHead*.006)/u; c*=1.-.24*uAge*(1.-smoothstep(.5,2.,line))*(1.-smoothstep(uHead*.1,uHead*.19,abs(q.x+float(i)*3.))); } }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c=mix(c,uTint.rgb*l*(1.15+l*.6),uTint.a*mix(1.,.42,smoothstep(.42,.82,l))); c*=uLight;
@@ -214,7 +223,7 @@ void main(){
   c+=uRim*bright*smoothstep(0.,1.,edge)*(1.-.6*smoothstep(.4,1.,vSrc.y/uFig.y))*.85;
   c=mix(c,uHaze,.05);
   if(uGlowOn>.01){ float hot=smoothstep(.28,.6,raw.r-max(raw.g,raw.b)*1.15)*step(.5,uFace)*inEye.x; c+=uGlow*uGlowOn*(hot*2.4+smoothstep(.1,1.,edge)*.2); }
-  c=mix(c,uHaze*.16,uDark);
+  c=mix(c,uHaze*.16,uDark); if(uDark>.3&&uGlowOn>.01) c+=(raw*1.5*smoothstep(.12,.4,max(raw.r,raw.g))+uGlow*.5)*inEye.x*step(.5,uFace)*uDark*uGlowOn*(1.-lid);
   c=pow(max(c,0.),vec3(1.12)); if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vAt.y/uStage.y);
   o=vec4(c*a,a)*uAlpha;
 }`;
