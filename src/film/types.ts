@@ -2,7 +2,7 @@
 // silence), the piece of film it is said over, and what else happens while it is said.
 
 import type { AmbientBed, CueName } from '../lib/score';
-import type { LookId } from './looks';
+import type { LookId, PlaceId } from './looks';
 
 export type RGB = [number, number, number];
 /** A framing inside the picture: x and y are the middle of the view, 0 to 1, and h is how much of its height shows. */
@@ -23,6 +23,8 @@ export interface Shot {
   /** which piece of drawn film (see footage.ts) */
   clip: string;
   him?: Him;
+  /** the clip is a figure on its own, and this is the country it is stood in (see PLACES in looks.ts) */
+  place?: PlaceId;
   /** what an upright phone should look at, where that is not the same for every use of the clip */
   at?: [number, number];
   look: LookId;

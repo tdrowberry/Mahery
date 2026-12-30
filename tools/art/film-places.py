@@ -1,0 +1,33 @@
+# The out-of-focus pictures that stand behind the close shots, cut from the wide shots of each country.
+#   python3 tools/art/film-places.py public/art/movie
+import os
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# Quiet pictures of each country, thrown out of focus, to stand behind the close shots
+import cv2,numpy as np,sys
+R=ROOT+'/public/art/movie/'
+def crop(n,x0=0,x1=1,y0=0,y1=1):
+    a=cv2.imread(R+n+'.webp');h,w=a.shape[:2];return a[int(y0*h):int(y1*h),int(x0*w):int(x1*w)]
+def full(a):  # fill 1152x512
+    h,w=a.shape[:2];k=max(1152/w,512/h);a=cv2.resize(a,(int(np.ceil(w*k)),int(np.ceil(h*k))),interpolation=cv2.INTER_CUBIC);h,w=a.shape[:2];y,x=(h-512)//2,(w-1152)//2;return a[y:y+512,x:x+1152]
+def mirror(a):return np.hstack([a[:,::-1],a])
+P={
+ 'gulch':full(crop('c1a',.0,1,.0,.86)),
+ 'cave':full(crop('c1j',.30,.86,.0,.40)),
+ 'wood':full(crop('c2e',.08,.92,.05,.9)),
+ 'sunwood':full(crop('n-web',.1,.9,.0,.8)),
+ 'river':full(crop('c3a',.05,.95,.0,.85)),
+ 'ice':full(crop('n-snow',.0,1,.0,1)),
+ 'icenight':full(crop('c4n',.5,1,.0,.37)),
+ 'black':full(crop('c5a',.08,.92,.05,.9)),
+ 'ridge':full(crop('c5h',.6,1,.02,.60)),
+ 'valley':full(crop('c5q',.0,1,.0,.9)),
+ 'camp':full(crop('f01',.05,.95,.0,.88)),
+ 'gulchfire':full(crop('c2a',.0,1,.0,.94)),
+ 'icefire':full(crop('c4f',.0,.52,.0,1)),
+ 'campfire':full(crop('f07',.42,1,.0,.92)),
+}
+if __name__=='__main__':
+    out=sys.argv[1]
+    for n,a in P.items():
+        a=cv2.GaussianBlur(a,(0,0),5.5);cv2.imwrite(f'{out}/at-{n}.webp',a,[cv2.IMWRITE_WEBP_QUALITY,86])
+    k=list(P);cv2.imwrite('/tmp/mahery-places.jpg',np.vstack([np.hstack([cv2.putText(cv2.resize(cv2.imread(f'{out}/at-{n}.webp'),(576,256)),n,(8,24),0,.8,(0,255,255),2) for n in k[i:i+3]]) for i in range(0,len(k)//3*3,3)]))

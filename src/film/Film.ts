@@ -3,8 +3,8 @@ import { dropTarget, imageTexture, loadBitmap, program, target, type Target } fr
 import { K } from '../stage/particles';
 import { FULL_VS, QUAD_VS } from '../stage/shaders';
 import { clipOf, cutOf, posterUrl, Projector } from './footage';
-import { LOOKS, type Look } from './looks';
-import { FILM_POST_FS, FOOTAGE_FS, HIM_FS } from './shaders';
+import { LOOKS, PLACES, type Look } from './looks';
+import { FIGURE_FS, FILM_POST_FS, FOOTAGE_FS, HIM_FS } from './shaders';
 import type { Act, Cam, RGB, Shot } from './types';
 
 // The film camera. It shares the battle stage's clock, sparks and bloom, and looks at the drawn film
@@ -17,8 +17,8 @@ const smooth = (a: number, b: number, v: number) => { const k = Math.min(1, Math
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
-/** every still picture a shot needs: its first frame, and whoever stands in front of it */
-const picsOf = (shots: Shot[]) => shots.flatMap((s) => (s.him ? [s.clip, s.him.art] : [s.clip]));
+/** every still picture a shot needs: its first frame, whoever stands in front of it, and the country behind it */
+const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.him ? [s.him.art] : []), ...(s.place ? [PLACES[s.place].pic] : [])]);
 
 export class Film extends Stage {
   private shot: Shot | null = null;
@@ -48,7 +48,7 @@ export class Film extends Stage {
 
   private filmSetup() {
     const gl = this.gl;
-    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), him: program(gl, QUAD_VS, HIM_FS), film: program(gl, FULL_VS, FILM_POST_FS) });
+    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), him: program(gl, QUAD_VS, HIM_FS), figure: program(gl, QUAD_VS, FIGURE_FS), film: program(gl, FULL_VS, FILM_POST_FS) });
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
   protected override rebuild() {
@@ -93,14 +93,19 @@ export class Film extends Stage {
 
   // ---------- the lens ----------
 
+  /** where a picture of this shape lies when the lens looks at x, y and sees h of its height */
+  private lay(x: number, y: number, h: number, asp: number, tall: number): number[] {
+    const { w } = this, H = Math.max(tall, w / asp) / Math.max(0.05, h), W = H * asp;
+    return [clamp(w / 2 - x * W, w - W, 0), clamp(tall / 2 - y * H, tall - H, 0), W, H];
+  }
   private frameUp() {
     const film = this.shot && clipOf(this.shot.clip); if (!film) return;
     // behind a menu on an upright phone it keeps to the top, and the words have the dark underneath
-    const v = this.lens, { w, h } = this, tall = Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at, H = Math.max(tall, w / asp) / Math.max(0.05, v.h), W = H * asp;
+    const v = this.lens, { w, h } = this, tall = Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at;
     this.low = tall / h;
     // a picture cut down to a phone's shape is cut around whoever it is about
     const k = clamp((1.7 - w / tall) / 0.5, 0, 1), x = mix(v.x, at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
-    this.frameMap = [clamp(w / 2 - x * W, w - W, 0), clamp(tall / 2 - v.y * H, tall - H, 0), W, H];
+    this.frameMap = this.lay(x, v.y, v.h, asp, tall);
   }
   /** a place in the picture, on the screen, and how large things are there */
   private spot(x: number, y: number): [number, number, number] { const [mx, my, W, H] = this.frameMap; return [mx + x * W, my + y * H, H * 0.5]; }
@@ -192,8 +197,8 @@ export class Film extends Stage {
   // ---------- drawing ----------
 
   /** the running piece of film, or its first frame until it runs */
-  private drawFootage({ clip: id, flip }: Shot) {
-    const gl = this.gl, v = this.projector.running === id ? this.projector.frame : null, L = this.lk, [mx, my, mw, mh] = this.frameMap;
+  private frameOf(id: string): Pic | undefined {
+    const gl = this.gl, v = this.projector.running === id ? this.projector.frame : null;
     if (v && !(this.reel?.id === id && this.reel.at === v.currentTime && this.reel.w === v.videoWidth)) {
       const tex = this.reel?.tex ?? gl.createTexture()!;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -202,12 +207,34 @@ export class Film extends Stage {
       for (const [k, q] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, q);
       this.reel = { tex, id, at: v.currentTime, w: v.videoWidth, h: v.videoHeight };
     }
-    const pic = this.reel?.id === id ? this.reel : this.got.get(id);
-    if (!pic) return;
-    const u = this.use('footage'), b = 1 + this.bolt * 0.9;
+    return this.reel?.id === id ? this.reel : this.got.get(id);
+  }
+  private drawFootage(shot: Shot) {
+    if (shot.place) { this.drawPlaced(shot); return; }
+    const pic = this.frameOf(shot.clip);
+    if (pic) this.drawPicture(pic, this.frameMap, shot.flip);
+  }
+  private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean) {
+    const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;
     this.tex(pic.tex, u.uTex);
     gl.uniform2f(u.uSize, pic.w, pic.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
     gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uLow, this.low);
+    gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
+    if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
+    this.rect();
+  }
+
+  /** a figure on its own, stood in front of the country the scene is in, which moves less than they do as the camera comes in */
+  private drawPlaced({ clip, place, flip }: Shot) {
+    const gl = this.gl, P = PLACES[place!], back = this.got.get(P.pic), pic = this.frameOf(clip), v = this.lens, b = 1 + this.bolt * 0.9;
+    if (back) this.drawPicture(back, this.lay(mix(0.5, v.x, 0.5), mix(0.5, v.y, 0.4), 1 - (1 - v.h) * 0.45, back.w / back.h, this.low * this.h));
+    if (!pic) return;
+    const [mx, my, mw, mh] = this.frameMap, film = clipOf(clip)!, u = this.use('figure'); this.over();
+    this.tex(pic.tex, u.uTex);
+    // the film carries the figure's outline underneath the picture; the first frame carries it as transparency
+    gl.uniform1f(u.uPacked, pic === this.reel ? 1 : 0);
+    gl.uniform2f(u.uSize, film.w, film.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
+    gl.uniform3f(u.uLight, P.light[0] * b, P.light[1] * b, P.light[2] * b); gl.uniform3f(u.uRim, ...P.rim); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); gl.uniform1f(u.uSide, P.side); gl.uniform1f(u.uLow, this.low);
     gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
     if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
     this.rect();

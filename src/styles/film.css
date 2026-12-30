@@ -91,3 +91,5 @@
   .bond-row { right: 44vw; grid-template-columns: repeat(11, 72px); padding-bottom: 6px; } .bond-row span:not(.portrait) { display: none; } .bond-row .portrait { width: 42px !important; height: 42px !important; } .bond-row b { font-size: 11.5px; white-space: normal; text-align: center; line-height: 1.12; }
 }
 @media (prefers-reduced-motion: reduce) { .title-name, .title-name h1, .title-press, .title-menu button { animation-duration: .01s; animation-iteration-count: 1; animation-delay: 0s; transition-duration: .01s; } }
+/* a small screen stands the words on the picture, so they bring their own shade */
+@media (max-height: 500px) { .film-words p { padding: 4px 26px; background: radial-gradient(closest-side, rgba(8, 6, 5, .74) 55%, transparent); } }

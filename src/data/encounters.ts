@@ -40,7 +40,7 @@ export const ENCOUNTERS: EncounterDef[] = [
     enemyIds: ['widowStalker', 'webSkulker', 'broodling'], xpReward: 180, isBoss: false,
   },
   {
-    id: 'ch2-s3', chapter: 2, stage: 3, name: 'The Snare Path', subtitle: 'She keeps calling, and they keep hatching.',
+    id: 'ch2-s3', chapter: 2, stage: 3, name: 'The Snare Path', subtitle: 'It keeps calling, and they keep hatching.',
     enemyIds: ['silkMother', 'widowStalker', 'broodling'], xpReward: 210, isBoss: false,
   },
   {
@@ -116,7 +116,7 @@ export const ENCOUNTERS: EncounterDef[] = [
     enemyIds: ['omenRaven', 'talon', 'omenRaven', 'talon'], xpReward: 540, isBoss: false,
   },
   {
-    id: 'ch5-s4', chapter: 5, stage: 4, name: "Corvath's Shadow", subtitle: 'He wants to see what you do before he bothers to come himself.',
+    id: 'ch5-s4', chapter: 5, stage: 4, name: "Corvath's Shadow", subtitle: 'He wants to see whose son you are before he comes himself.',
     enemyIds: ['shadowwing', 'whisperer', 'talon'], xpReward: 600, isBoss: false,
   },
   {

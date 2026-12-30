@@ -30,9 +30,10 @@ export const bondShot = (picked: boolean, tall: boolean): Shot[] => [film('p17',
 export const BOND_ACTS: Act[] = [{ do: 'cue', cue: 'breath', at: 100, v: 0.8 }];
 
 /** After a fight: the animal, where it happened. */
-export const wonShot = (k: Kit, chapter: number, tall: boolean): Shot[] => [
-  k.beast(chapter === 4 ? 'snow' : chapter === 6 ? 'night' : 'day', { via: 'black', viaMs: 900, ms: 14000, look: chapter === 2 ? 'filmWood' : chapter === 3 ? 'filmRiver' : chapter === 5 ? 'filmBlack' : chapter === 6 ? 'filmFire' : 'film', ...aside(tall, -1, 0.47) }),
-];
+export const wonShot = (k: Kit, chapter: number, tall: boolean): Shot[] => {
+  const o = { via: 'black', viaMs: 900, ms: 14000, ...aside(tall, -1, 0.47) } as const;
+  return [chapter === 4 ? k.beast('snow', o) : k.beastAt(({ 2: 'wood', 3: 'river', 5: 'black', 6: 'camp' } as const)[chapter as 2] ?? 'gulch', o)];
+};
 
 /** The country a chapter crosses: the shot that opens it, held. */
 const COUNTRY = [ch1, ch2, ch3, ch4, ch5, final];

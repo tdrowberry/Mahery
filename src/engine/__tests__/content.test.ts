@@ -8,7 +8,7 @@ import { ROLE_INFO, STATUS_INFO } from '../../data/glossary';
 import { GEMS } from '../../data/gems';
 import { SCENES as STORY } from '../../data/story';
 import type { ArtId } from '../../data/types';
-import { SCENES } from '../../stage/scenes';
+import { CHIEFS_FIRE, SCENES } from '../../stage/scenes';
 import { MAX_ENEMIES } from '../combat';
 import { getAnimalSkills, getCompanionSkills } from '../skills';
 
@@ -22,7 +22,7 @@ describe('everything the game refers to exists', () => {
       expect(atlas, art).toHaveProperty(art);
       for (const file of [`fighters/${art}`, `stills/${art}`, `portraits/${art}`]) expect(existsSync(`public/art/${file}.webp`), file).toBe(true);
     }
-    for (const n of [1, 2, 3, 4, 5, 6]) expect(existsSync(`public${SCENES[n].image}`), SCENES[n].image).toBe(true);
+    for (const look of [1, 2, 3, 4, 5, 6].map((n) => SCENES[n]).concat(CHIEFS_FIRE)) expect(existsSync(`public${look.image}`), look.image).toBe(true);
   });
   it('every enemy has a move it can always use, and its patterns and summons are real', () => {
     for (const e of Object.values(ENEMIES)) {

@@ -22,7 +22,7 @@ import '../styles/battle.css';
 const STANCES: { id: Stance; label: string; hint: string }[] = [
   { id: 'aggressive', label: 'Attack', hint: 'Goes for damage, and worries about the rest later.' },
   { id: 'balanced', label: 'Balanced', hint: 'Weighs hurting them against keeping you both standing.' },
-  { id: 'support', label: 'Defence', hint: 'Heals, shields and weakens them first.' },
+  { id: 'support', label: 'Defense', hint: 'Heals, shields and weakens them first.' },
 ];
 const BOND = 'bond';
 type Armed = string | null;

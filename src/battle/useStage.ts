@@ -5,7 +5,7 @@ import { useBattleView } from '../state/battleView';
 import { isBattleOver, type BattleState } from '../engine/combat';
 import { Director, type NumberTone } from '../stage/director';
 import { Stage } from '../stage/Stage';
-import { SCENES } from '../stage/scenes';
+import { sceneFor } from '../stage/scenes';
 
 // Joins the three parts of a fight: the rules (game store), the stage (canvas) and the HUD
 // (battleView). One loop: play the newest beat, let the HUD catch up, then either ask the rules
@@ -78,7 +78,7 @@ export function useStage(host: RefObject<HTMLDivElement>, pops: RefObject<HTMLDi
         const chapter = resolveEncounter(useGame.getState().roamingEncounter, first.encounterId).chapter;
         d = new Director(s, { number: (x, y, t, tone, big) => { if (pops.current) popNumber(pops.current, x, y, t, tone, big); } });
         try {
-          await Promise.all([s.setScene(SCENES[chapter] ?? SCENES[1]), ...Object.values(first.units).map((u) => s!.addFighter(u.id, u.art, u.side))]);
+          await Promise.all([s.setScene(sceneFor(first.encounterId, chapter)), ...Object.values(first.units).map((u) => s!.addFighter(u.id, u.art, u.side))]);
         } catch (e) {
           if (gone) return;
           console.warn('Battle art failed to load; showing still pictures.', e);

@@ -316,9 +316,8 @@ export interface EnemyDef {
    * roll - bosses hand you something for beating them specifically, not just a lottery ticket. */
   guaranteedLoot?: string;
   marksReward?: number; // trade marks dropped alongside XP
-  /** Renders as a bigger, red-eyed version of the player's own bonded hybrid form instead of
-   * this def's `art` - for kin/clan enemies (the old camp, the old chief) meant to visually
-   * echo Mahery himself. Resolved against the current save's animal in engine/combat.ts. */
+  /** One of Yorrun's own: wears the clan's red paint, and glows red when it winds up. They are
+   * drawn as people of the wolf, whatever animal the player chose, as they are in the film. */
   corrupted?: boolean;
 }
 
