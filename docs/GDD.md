@@ -238,13 +238,13 @@ Tyler settled these on 30 December 2026. Where the sections above still differ, 
 
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
 - **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
-- **Yorrun is of the boar tribe**, not the wolf.
+- **Yorrun and his clan are a wolf tribe.**
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
 
 ## Questions for Tyler
 
 1. **Is this how a forbidden bond should look?** The Broken Pack have animal bodies or heads, while Mahery has only ears, horns, fur or feathers.
-2. **What was Orren's bond?** He belonged to Yorrun's tribe, and the script does not say.
+2. **What was Orren's bond?** He belonged to Yorrun's wolf tribe, and the script does not say.
 3. **Should one save be able to see both endings?** At present the choice comes once per save.
 4. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
 5. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
