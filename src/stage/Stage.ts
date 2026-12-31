@@ -605,8 +605,9 @@ export class Stage {
     }
     this.drawParticles(false, true);
     this.drawParticles(true, true);
+    for (const f of this.ghosts) if (!f.front) this.drawFighter(f); // a spirit rises behind the one who calls it
     for (const f of [...this.fighters.values()].sort((a, b) => Number(a.front) - Number(b.front) || a.y - b.y)) this.drawFighter(f);
-    for (const f of this.ghosts) this.drawFighter(f);
+    for (const f of this.ghosts) if (f.front) this.drawFighter(f);
     this.toScene();
     this.drawParticles(false);
     this.drawParticles(true);

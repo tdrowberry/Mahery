@@ -64,6 +64,7 @@ in vec2 vUv; out vec4 o; uniform sampler2D uA, uB; uniform float uMix, uUse;
 void main(){
   vec2 q=vUv*uUse; vec4 a=texture(uA,q), b=texture(uB,q);
   float d=length(a-b), w=mix(.5,.09,smoothstep(.1,.55,d));
+  w=mix(w,.02,smoothstep(.3,.7,abs(a.a-b.a))); // a body is there or it is not: never half see-through
   o=mix(a,b,smoothstep(.5-w,.5+w,uMix));
 }`;
 
@@ -392,7 +393,7 @@ void main(){
     float an=atan(vP.y,vP.x)/6.2832+.5, n=13., id=floor(an*n), f=abs(fract(an*n)-.5)*2., h=hash(vec2(id,floor(vSeed*9.)));
     float reach=(.42+.56*h)*(1.-pow(f,.75)*.72), open=smoothstep(.0,.35,vLife), hole=mix(-.1,.62,smoothstep(.22,1.,vLife))*(.7+.5*h);
     a=smoothstep(reach,reach-.12,d/mix(.45,1.,open))*smoothstep(hole,hole+.16,d); float core=pow(clamp(1.-d*2.,0.,1.),1.3)*(1.-smoothstep(.1,.5,vLife));
-    a=max(a*.9,core); c=mix(c,vec3(1.),clamp(.75-d*.9,0.,1.)*(1.-vLife)); hot=1.+1.7*(1.-vLife)*clamp(1.-d,0.,1.); }
+    a=max(a*.9,core); c=mix(c,vec3(1.),clamp(.75-d*.9,0.,1.)*(1.-vLife)); hot=1.+.7*(1.-vLife)*clamp(1.-d,0.,1.); }
   else if(k==8){ float an=atan(vP.y,vP.x); float sag=.1*pow(abs(cos(an*5.)),1.5); float sp=smoothstep(.030,.004,abs(sin(an*5.+vSeed*.0))*d*.55); float q=fract((d+sag)*5.2)-.5; float rn=smoothstep(.10,.03,abs(q))*step(.12,d); a=max(sp,rn*.8)*smoothstep(1.,.88,d+sag)*(.55+.45*vnoise(vP*9.+vSeed)); } // web
   else if(k==9){ a=pow(clamp(1.-abs(vP.y),0.,1.),3.); float core=pow(clamp(1.-abs(vP.y)*2.4,0.,1.),2.); c=mix(c,vec3(1.),core); hot=1.+core*3.; a*=smoothstep(-1.,-.2,vP.x); }  // beam tail
   else if(k==10){ float s=length(vP*vec2(1.,.8)+vec2(0.,.2*max(0.,-vP.y))); a=smoothstep(.7,.55,s); c*=.7+.5*smoothstep(.7,.0,length(vP-vec2(.1,.15))); c+=smoothstep(.3,.0,length(vP-vec2(-.2,-.24)))*.7; }          // drop

@@ -192,6 +192,7 @@ export class Fighter {
     const t = Math.min(1, Math.max(0, this.t)), u = 1 - t;
     return Math.min(1.04, Math.max(-0.04, t * u * u * this.m0 + t * t * (3 - 2 * t) - t * t * u * this.m1));
   }
+  get fourLegged() { const h = this.sheet, [, , , t] = h.poses[this.anim('idle').at]; return h.front + h.back > t * 0.85; }
   rest() {
     const at = this.anim('idle').at;
     return this.run([{ to: at, ms: 150 }]);
