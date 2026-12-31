@@ -31,10 +31,11 @@
 .title:not(.open) { cursor: pointer; }
 .title::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 1.4s; background: linear-gradient(90deg, rgba(6, 4, 6, .82), rgba(6, 4, 6, .5) 30%, transparent 62%), linear-gradient(transparent 72%, rgba(6, 4, 6, .66)); } .title.open::after { opacity: 1; }
 .title > :not(.reel) { z-index: 1; }
-.title-name { position: absolute; left: 50%; top: 21%; transform: translate(-50%, 0); text-align: center; transition: left 1.3s cubic-bezier(.6, 0, .2, 1), top 1.3s cubic-bezier(.6, 0, .2, 1), transform 1.3s cubic-bezier(.6, 0, .2, 1); pointer-events: none; }
+.title-name { position: absolute; left: 50%; top: 13%; transform: translate(-50%, 0); text-align: center; transition: left 1.3s cubic-bezier(.6, 0, .2, 1), top 1.3s cubic-bezier(.6, 0, .2, 1), transform 1.3s cubic-bezier(.6, 0, .2, 1); pointer-events: none; }
 .title-name h1 { font: 700 clamp(58px, min(15vw, 27vh), 224px)/.95 var(--font-display); letter-spacing: .07em; margin-right: -.07em; color: #ffe9c6; text-shadow: 0 0 70px rgba(255, 150, 60, .45), 0 4px 40px rgba(0, 0, 0, .55); animation: name-in 3.4s cubic-bezier(.2, .7, .2, 1) .9s both; transition: font-size 1.3s cubic-bezier(.6, 0, .2, 1); }
 .title-name p { margin-top: 1.4vh; font: italic 500 clamp(17px, 1.9vw, 27px) 'EB Garamond', Georgia, serif; letter-spacing: .02em; color: #f3dcb6; text-shadow: 0 1px 12px #000; animation: name-under 1.8s ease 3s both; }
 @keyframes name-in { from { opacity: 0; letter-spacing: .3em; filter: blur(18px); } } @keyframes name-under { from { opacity: 0; } }
+.title:not(.open) .title-name p { color: #4b120e; text-shadow: 0 0 14px rgba(255, 214, 140, .55); } /* dark on the evening sky */
 .title.open .title-name { left: var(--edge); top: max(9vh, 24px); transform: none; text-align: left; } .title.open .title-name h1 { font-size: clamp(50px, min(8.6vw, 17vh), 124px); } .title.open .title-name p { margin-top: .4vh; }
 .title-press { position: absolute; left: 50%; bottom: 15%; transform: translateX(-50%); padding: 12px 26px; border: 0; background: none; font: 500 clamp(17px, 1.6vw, 22px) 'EB Garamond', Georgia, serif; color: #ffeccb; text-shadow: 0 1px 10px #000, 0 0 3px #000; animation: press-in 1.2s ease 3.8s both, press 3s ease-in-out 5s infinite; } @keyframes press-in { from { opacity: 0; } } @keyframes press { 50% { opacity: .42; } }
 .title-menu { position: absolute; left: calc(var(--edge) - 14px); bottom: max(13vh, 74px); display: grid; justify-items: start; gap: 2px; }

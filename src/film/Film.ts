@@ -5,11 +5,12 @@ import { FULL_VS, QUAD_VS } from '../stage/shaders';
 import { clipOf, posterUrl, Projector } from './footage';
 import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
 import { bend, blink, chatter, gesture, type Rig, meshesOf, gaitOf, freshen, orderOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
-import { manFeet, STILL, type Man } from './limbs';
+import { manFeet, STILL, type Gait, type Man } from './limbs';
 import { Fighter } from '../stage/fighter';
 import { CHIEFS_FIRE, SCENES, type SceneLook } from '../stage/scenes';
 import type { ArtId } from '../data/types';
 import { FILM_POST_FS, FOOTAGE_FS } from './shaders';
+import { bob, gridOf, level, marchAt, marchGait, marchPics, MAN, ridge, wingAt, type Walker } from './march';
 import type { Act, Cam, RGB, Shot } from './types';
 
 // The film camera. It shares the battle stage's clock, sparks and bloom, and looks at the drawn film
@@ -23,7 +24,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
 /** every still picture a shot needs: its first frame, whoever stands in front of it, and the country behind it */
-const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.fore ? [`cast:fore-${s.fore.what}-f`] : []), ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
+const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.march ? marchPics() : []), ...(s.fore ? [`cast:fore-${s.fore.what}-f`] : []), ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
 const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) !== rigOf(a.who, 'f') ? a.view : 'f');
 /** the light of the fights, for whoever is drawn from their sheets */
 /** the fight's light, dimmed to a colour */
@@ -297,8 +298,41 @@ export class Film extends Stage {
     this.look = n; this.drawFighter(f); this.look = look;
     this.toScene(); this.over();
   }
-  private drawPuppet(a: Actor, now: Now, shot: Shot, order: number) {
-    const view = rigView(a), rig = rigOf(a.who, view), pic = this.got.get(`cast:${a.who}-${view}`), S = this.skin; if (!rig || !pic || !S) return;
+  /** Everybody who is on the hill just now, on their own feet. */
+  private drawMarch(shot: Shot) {
+    const [, , mw, mh] = this.frameMap, t = this.calm ? 0 : this.castAge;
+    for (const { w, x, steps, key } of marchAt(t, mw / mh)) {
+      const a = w.actor, y = ridge(x); if (w.bird) { this.drawWings(w, x, y, key, shot); continue; }
+      const rig = rigOf(a.who, a.view!)!, size = (a.h * mh) / tallOf(rig);
+      this.drawPuppet(a, { ...poseAt(a, 0), x, y: y + 0.004 }, shot, key, { pic: w.pic, gait: this.calm ? STILL : marchGait(w, x, steps, rig, size, mw, mh) });
+    }
+  }
+  private wings = new Map<string, ReturnType<typeof gridOf>>();
+  /** a bird of the line: the far wing, the body, and the wing on our side */
+  private drawWings({ bird: b, pic: id }: Walker, x: number, y: number, key: number, shot: Shot) {
+    const pic = this.got.get(id), S = this.skin; if (!b || !pic || !S) return;
+    const gl = this.gl, P = PLACES[shot.lit ?? 'gulch'], [mx, my, mw, mh] = this.frameMap, man = mh * MAN, size = (b.size * man) / b.h, t = this.calm ? 0.2 : this.time + key;
+    let grid = this.wings.get(id); if (!grid) this.wings.set(id, grid = gridOf(b.w, b.h, 24));
+    const u = this.use('puppet'); this.over(); this.tex(pic.tex, u.uTex);
+    // its breast is where a neck would be, and it rides a little on every beat
+    gl.uniform4f(u.uPlace, mx + x * mw - b.root[2] * size, my + y * mh - (b.up + (this.calm ? 0 : bob(b, t))) * man - b.root[3] * size, size, size); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform2f(u.uSheet, b.w * 2, b.h); gl.uniform2f(u.uFig, b.w, b.h);
+    gl.uniform3f(u.uLight, ...P.light); gl.uniform3f(u.uRim, ...P.rim); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform4f(u.uTint, 1, 1, 1, 0); gl.uniform1f(u.uDark, 0.93); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLow, this.low); gl.uniform1f(u.uHead, 228); gl.uniform1f(u.uDir, 1); gl.uniform1f(u.uSpan, b.w); gl.uniform1f(u.uSat, 1);
+    for (const n of ['uSide', 'uSoft', 'uAge', 'uMild', 'uGlowOn', 'uFace', 'uJaw', 'uLids', 'uBrow', 'uKey', 'uMidX', 'uChin']) gl.uniform1f(u[n], 0);
+    gl.bindVertexArray(S.vao);
+    for (const part of [2, 0, 1]) this.mesh(level(b, part ? wingAt(b, grid.src, t, part === 2) : grid.src.slice()), grid.src, grid.index, u, [part ? b.w : 0, 0, b.w, b.h, 0, 0]);
+    gl.bindVertexArray(null);
+  }
+  /** one bent piece of a drawing: where its points are now, and where they are on the drawing */
+  private mesh(at: Float32Array, src: Float32Array, index: Uint16Array, u: Record<string, WebGLUniformLocation>, box: number[]) {
+    const gl = this.gl, S = this.skin!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, S.at); gl.bufferData(gl.ARRAY_BUFFER, at, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, S.src); gl.bufferData(gl.ARRAY_BUFFER, src, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, S.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.DYNAMIC_DRAW);
+    gl.uniform4f(u.uBox, box[0], box[1], box[2], box[3]); gl.uniform2f(u.uOff, box[4], box[5]);
+    gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0);
+  }
+  private drawPuppet(a: Actor, now: Now, shot: Shot, order: number, as?: { pic: string; gait: Gait }) {
+    const view = rigView(a), rig = rigOf(a.who, view), pic = this.got.get(as?.pic ?? `cast:${a.who}-${view}`), S = this.skin; if (!rig || !pic || !S) return;
     const gl = this.gl, P = PLACES[shot.lit ?? 'gulch'], [mx, my, mw, mh] = this.frameMap, b = (1 + this.bolt * 0.9) * this.flicker(shot), t = this.calm ? 0 : this.time, seed = order * 1.37 + a.who.length * 0.31;
     const flip = a.look && rig.face && a.look !== rig.face ? -1 : 1, still = !!this.calm;
     // a face is placed by its eyes, and a standing figure by its feet
@@ -327,16 +361,12 @@ export class Film extends Stage {
     gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow * (rig.eyes.length === 1 && now.brow > 0 && a.who.startsWith('mahery') ? (a.who === 'mahery-eagle' ? 0.95 : 1.9) : 1)); gl.uniform1f(u.uSmile, now.smile); gl.uniform1f(u.uCalm, a.who === 'oldflat' ? 0 : 1);
     gl.uniform1f(u.uLids, Math.max(now.lids, still ? 0 : blink(t, seed))); gl.uniform1f(u.uJaw, Math.max(now.jaw, talk ? chatter(t + seed) * 0.8 : 0)); gl.uniform2f(u.uGaze, now.gaze[0] * flip, now.gaze[1]);
     const parts = meshesOf(rig);
-    const gait = still ? undefined : gaitOf(a, this.castAge, mw / mh, rig.beast ? 1500 : 1180);
+    const gait = as ? as.gait : still ? undefined : gaitOf(a, this.castAge, mw / mh, rig.beast ? 1500 : 1180);
     gl.bindVertexArray(S.vao); freshen(rig);
     for (const n of orderOf(rig)) {
       const part = parts[n]; if (!part || (a.only && !a.only.includes(n > 2 && !rig.beast ? 0 : n))) continue;
       const at = bend(rig, part, now, t, seed, still, gait);
-      gl.bindBuffer(gl.ARRAY_BUFFER, S.at); gl.bufferData(gl.ARRAY_BUFFER, at, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, S.src); gl.bufferData(gl.ARRAY_BUFFER, part.src, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, S.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, part.index, gl.DYNAMIC_DRAW);
-      gl.uniform4f(u.uBox, part.box[0], part.box[1], part.box[2], part.box[3]); gl.uniform2f(u.uOff, part.box[4], part.box[5]); gl.uniform1f(u.uFace, n === 0 && rig.eyes.length ? 1 : 0);
-      gl.drawElements(gl.TRIANGLES, part.index.length, gl.UNSIGNED_SHORT, 0);
+      gl.uniform1f(u.uFace, n === 0 && rig.eyes.length ? 1 : 0); this.mesh(at, part.src, part.index, u, part.box);
     }
     gl.bindVertexArray(null);
   }
@@ -379,7 +409,7 @@ export class Film extends Stage {
     this.old = [ox, oy, os];
     this.toScene();
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (shot) { this.drawFootage(shot); this.drawCast(shot); }
+    if (shot) { this.drawFootage(shot); if (shot.march) this.drawMarch(shot); this.drawCast(shot); }
     this.drawParticles(false);
     this.drawParticles(true);
     if (shot) this.drawFore(shot);
