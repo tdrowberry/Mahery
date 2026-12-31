@@ -19,6 +19,7 @@ P={
  'wood':full(crop('c2e',.08,.92,.05,.9)),
  'sunwood':full(crop('n-web',.1,.9,.0,.8)),
  'river':full(crop('c3a',.05,.95,.0,.85)),
+ 'swim':full(crop('c3c',.74,1,.05,.62)),
  'ice':full(crop('n-ice',.0,1,.0,.78)),
  'icenight':full(crop('n-snownight',.0,1,.0,.78)),
  'black':full(crop('c5a',.08,.92,.05,.9)),

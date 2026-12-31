@@ -32,7 +32,7 @@ const inLight = ([r, g, b]: RGB): [number, number, number, number] => { const m 
 /** those who are drawn grey have a colour of their own, close to and far away */
 const SKIN: Record<string, [number, number, number, number]> = Object.fromEntries((['sessik', 'enemy-snake'] as const).map((id) => [id, [0.84, 1.08, 0.82, 0.42]]).concat((['vethra', 'enemy-spider'] as const).map((id) => [id, [0.98, 0.92, 1.12, 0.36]]) as never, [['oldChief', [1.0, 0.95, 0.88, 0.2]]] as never));
 const SNOWNIGHT = lit(4, [0.36, 0.46, 0.74]), DUSK = lit(6, [0.78, 0.7, 0.86]);
-const FIGHT_LIGHT: Record<PlaceId, SceneLook> = { gulch: SCENES[1], cave: lit(2, [0.62, 0.68, 0.7]), wood: lit(2, [0.66, 0.74, 0.74]), sunwood: SCENES[1], river: SCENES[3], ice: SCENES[4], icenight: SNOWNIGHT, black: SCENES[5], ridge: lit(6, [0.5, 0.48, 0.82]), valley: SCENES[1], morning: SCENES[1], camp: DUSK, gulchfire: CHIEFS_FIRE, icefire: CHIEFS_FIRE, campfire: CHIEFS_FIRE, riverfire: CHIEFS_FIRE, dawn: SCENES[1], grass: SNOWNIGHT, storm: SNOWNIGHT, tree: CHIEFS_FIRE, deep: lit(3, [0.3, 0.55, 0.4]), blackfire: CHIEFS_FIRE };
+const FIGHT_LIGHT: Record<PlaceId, SceneLook> = { gulch: SCENES[1], cave: lit(2, [0.62, 0.68, 0.7]), wood: lit(2, [0.66, 0.74, 0.74]), sunwood: SCENES[1], river: SCENES[3], swim: SCENES[1], ice: SCENES[4], icenight: SNOWNIGHT, black: SCENES[5], ridge: lit(6, [0.5, 0.48, 0.82]), valley: SCENES[1], morning: SCENES[1], camp: DUSK, gulchfire: CHIEFS_FIRE, icefire: CHIEFS_FIRE, campfire: CHIEFS_FIRE, riverfire: CHIEFS_FIRE, dawn: SCENES[1], grass: SNOWNIGHT, storm: SNOWNIGHT, tree: CHIEFS_FIRE, deep: lit(3, [0.3, 0.55, 0.4]), blackfire: CHIEFS_FIRE };
 
 export class Film extends Stage {
   private shot: Shot | null = null;

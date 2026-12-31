@@ -26,6 +26,6 @@ const blood = (k: Kit): Fate[] => [
 
 export const afterwards = (k: Kit, kind: 'kill' | 'banish'): Beat[] => [
   ...(kind === 'kill' ? blood(k) : mercy(k)).map(([title, sub, s], i) => hush(5600, { ...(i ? {} : { music: 'theme' as const, bed: { wind: 0.3 } }), card: { title, sub, style: 'fate' }, shot: s, acts: [{ do: 'fade', v: 1, ms: 600, at: 4950 }] })),
-  hush(6400, { card: { title: 'Mahery', sub: kind === 'kill' ? 'To be continued' : 'It stops here', style: 'end' }, shot: kind === 'kill' ? film('p11', { look: 'filmNight', via: 'black', viaMs: 1200 }) : at('c5q', 'valley', [k.beside(0.6, 0.36, { y: 0.98 }), k.meAt(0.44, 0.4, { view: 'b', y: 1 })], { via: 'black', viaMs: 1600, from: [0.5, 0.6, 0.76], end: [0.5, 0.5, 1], ms: 9000 }), acts: [cue('title', 0, 0.8), { do: 'fade', v: 1, ms: 1100, at: 5250 }] }),
+  hush(6400, { card: { title: 'Mahery', sub: kind === 'kill' ? 'To be continued' : 'It stops here', style: 'end' }, shot: kind === 'kill' ? film('p11', { look: 'filmNight', via: 'black', viaMs: 1200 }) : at('c5q', 'valley', [k.beside(0.6, 0.36, { y: 0.98 }), k.meAt(0.44, 0.4, { view: 'b', y: 1, age: 1 })], { via: 'black', viaMs: 1600, from: [0.5, 0.6, 0.76], end: [0.5, 0.5, 1], ms: 9000 }), acts: [cue('title', 0, 0.8), { do: 'fade', v: 1, ms: 1100, at: 5250 }] }),
   hush(5600, { card: { title: 'Thank you for playing', style: 'thanks' }, shot: film('p11', { look: 'filmNight', via: 'black' }) }),
 ];

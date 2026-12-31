@@ -256,8 +256,10 @@ def extra(id):
         im = oils(im, a); im[..., 3] = clean(im.copy(), False)[..., 3]; two = lambda p: [v * 2 if isinstance(v, (int, float)) else v for v in p]; H, W, chin, head, neck = H * 2, W * 2, chin * 2, head * 2, two(neck); eyes = [two(e) for e in eyes]; mouth = mouth and two(mouth)
         if id == 'rillback': yy = np.where(im[..., 3] > 9)[0]; im, H = im[:yy.max() + 1], int(yy.max()) + 1
         rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head); return pack(id, 'f', [im], rig)
-    im = engrave(im, .09); im = clean(np.dstack([im, a * 255]), False)
-    im = dry(im, eyes)
+    im = dry(np.dstack([im, a * 255]), eyes); g = im.astype(np.int32); yy, xx = np.mgrid[0:H, 0:W]; el = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)) # no rag of sky left along the hair
+    side = (xx > 660) & (yy < 425); rag = (side & (g[..., 2] > 46) & (g[..., 2] > g[..., 0] + 12) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 34)).astype(np.uint8); b = a.copy(); b[rag > 0] = 0; b = cv2.morphologyEx(b, cv2.MORPH_OPEN, el(27)); a = np.where(side, b, cv2.morphologyEx(a, cv2.MORPH_OPEN, el(5))).astype(np.uint8)
+    n, l, st, _ = cv2.connectedComponentsWithStats(a); a = (l == 1 + np.argmax(st[1:, 4])).astype(np.float32); big = lambda q: cv2.resize(q, (W * 2, H * 2), interpolation=cv2.INTER_CUBIC); al = np.clip((cv2.GaussianBlur(big(a), (0, 0), 4) - .52) / .22, 0, 1)
+    im = np.dstack([cv2.bilateralFilter(big(im[..., :3]), 7, 18, 5), (al * 255).astype(np.uint8)]); two = lambda p: [v * 2 for v in p]; H, W, chin, head, neck, eyes, mouth = H * 2, W * 2, chin * 2, head * 2, two(neck), [two(e) for e in eyes], two(mouth)
     rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head)
     return pack(id, 'f', [im], rig)
 
