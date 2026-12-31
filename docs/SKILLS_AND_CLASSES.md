@@ -156,12 +156,12 @@ Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tea
 | Boar | Tusk Stab | Reckless Rampage | Deal 110% Strength damage, plus up to 140% more the lower your Health. | Glass cannon |
 | Wolf | Fang Rake | Pack Instinct | Deal 125% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts. | Debuff synergy |
 | Elk | Antler Gore | Herd's Blessing | Mahery and the companion gain +25% Strength and Speed for 3 turns, and +10 Bond. Alone: +25% Instinct and a 200% Vitality shield. | Support |
-| Platypus | Bill Strike | Venom Spur | Deal 70% Strength damage, Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns. | Control, poison |
+| Platypus | Bill Strike | Venom Spur | Deal 70% Strength damage, +30% per stack of Poison already there. Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns. | Control, poison |
 | Mountain Lion | Claw Swipe | Ambush Pounce | Deal 150% Strength damage. +50% in round 1; +70% against targets under 35% Health. | Burst |
 | Bobcat | Rake Claw | Shadow Stalk | Deal 120% Strength damage, always critical, and Bleed for 25% Strength a turn over 3 turns. | Crit, bleed |
 | Buffalo | Horn Strike | Unstoppable Stampede | Deal 90% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 100% Instinct. | Tank, AOE |
 | Eagle | Eagle Claw | Skyfall Dive | Leap out of reach. Next turn, before you act: 220% Strength damage that ignores 50% of shields, with 4 Impact. | Delayed burst |
-| Falcon | Talon Strike | Wind Sprint | Act again this turn, with +20% Speed and +10% Strength for 2 turns. | Tempo |
+| Falcon | Talon Strike | Wind Sprint | Every other ability is ready again, and you keep your turn, with +20% Speed and +10% Strength for 2 turns. | Tempo |
 
 ## The companion
 The player never picks the companion's abilities. Every companion has the same seven, under its own names, and learns them as Mahery levels. All seven get stronger at levels 8 and 14. Left alone it chooses for itself, leaning towards what it is good at. When the player plays as the animal, the seven are on the bar.

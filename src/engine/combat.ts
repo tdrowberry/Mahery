@@ -596,6 +596,10 @@ function removeStatus(s: BattleState, u: Unit, id: StatusId) {
   emit(s, { t: 'status', unit: u.id, id, on: false });
 }
 
+/** Boosts from different abilities add together on Mahery and his companion, up to this much. */
+const ADDS_UP: StatusId[] = ['strengthUp', 'instinctUp', 'speedUp'];
+const ADDS_UP_TO = 0.6;
+
 function addStatus(s: BattleState, ownerId: UnitId, sourceId: UnitId, id: StatusId, duration: number, magnitude: number, extra?: number) {
   const owner = s.units[ownerId];
   if (!isAlive(owner)) return;
@@ -611,7 +615,8 @@ function addStatus(s: BattleState, ownerId: UnitId, sourceId: UnitId, id: Status
       existing.stacks = Math.min((existing.stacks ?? 1) + 1, cap);
       existing.magnitude = Math.max(per, magnitude) * existing.stacks;
       if (id === 'weaken') existing.magnitude = Math.min(0.6, existing.magnitude);
-    } else existing.magnitude = Math.max(existing.magnitude, magnitude);
+    } else if (ADDS_UP.includes(id) && owner.side === 'player') existing.magnitude = Math.max(existing.magnitude, Math.min(ADDS_UP_TO, existing.magnitude + magnitude));
+    else existing.magnitude = Math.max(existing.magnitude, magnitude);
     existing.extra = extra;
     existing.fresh = fresh;
     existing.sourceId = sourceId;
@@ -715,7 +720,9 @@ function applySpecial(s: BattleState, casterId: UnitId, targetId: UnitId, e: Ext
       return r;
     }
     case 'telegraph': // superseded by EnemyMove.windup
-    case 'extraAction':
+    case 'extraAction': // everything else is ready again
+      for (const id of Object.keys(caster.cooldowns)) if (id !== skill.id) delete caster.cooldowns[id];
+      return null;
       return null;
   }
 }
@@ -965,7 +972,7 @@ function endTurnFor(s: BattleState, unitId: UnitId) {
       if (!isAlive(u)) { onUnitDown(s, u); return; }
       checkPhase(s, u);
     }
-    if (st.id === 'regen') healUnit(s, u, st.magnitude);
+    if (st.id === 'regen' && !st.fresh) healUnit(s, u, st.magnitude);
     if (st.id === 'staggered' || st.id === 'charging' || st.id === 'blur' || st.id === 'standTogether' || st.id === 'protect') continue;
     if (st.fresh) { st.fresh = false; continue; }
     st.remainingTurns -= 1;

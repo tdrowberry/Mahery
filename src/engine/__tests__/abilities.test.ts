@@ -124,6 +124,16 @@ describe('abilities that can be used more than one way', () => {
     }
     expect(new Set(own.map((l) => l[0].sharedKind)).size).toBe(11);
   });
+  it('boosts from two abilities add up, to 60% at most', () => {
+    let s = mine(fight({ solo: true, animal: 'boar', enemies: [dummy({ health: 9000 })] }));
+    s.units.mahery.spirit = 99;
+    s = playerUseSkill(s, 'boar.instinctSurge', 'mahery');
+    const one = getStatus(s.units.mahery, 'strengthUp')!.magnitude;
+    s = playerUseSkill(s, 'boar.bloodFrenzy', 'mahery');
+    const both = getStatus(s.units.mahery, 'strengthUp')!.magnitude;
+    expect(both).toBeGreaterThan(one);
+    expect(both).toBeLessThanOrEqual(0.6);
+  });
   it('a slam spends the shield and hits harder for it', () => {
     const bare = typically(mine(fight()), 'bear.slam', FOE), s = give(mine(fight()), 'mahery', 'guard', 40);
     expect(typically(s, 'bear.slam', FOE)).toBeGreaterThan(bare + 20);

@@ -320,20 +320,20 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'skarrow', ch: 4, role: 'boss', name: 'Skarrow', title: 'the Unburied', color: '#5e3a34', art: 'enemy-vulture',
     description: 'Leader of the vulture tribe. To him everyone is prey that has not fallen yet, and he does not like to remember that he was ever anything else.',
-    hp: 3.75, str: 1.44, footing: 6, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
+    hp: 3.75, str: 1.42, footing: 5, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
     moves: {
       curse: m('Carrion Curse', ['skull', 'aoe'], [hit(0.4), put('rot', 3, 0.6)], { on: 'allEnemies' }),
       rake: m('Talon Rake', ['pounce', 'strike'], [hit(0.9), bleed(0.26)]),
       pick: m('Pick Clean', ['drain', 'strike'], [hit(0.8), { kind: 'stealSpirit', amount: 14 }]),
       feast: m('Feast', ['drain', 'venom'], [hit(1, { drainPct: 0.7, ...vs('bleed', 0.25) })]),
-      drop: m('The Long Drop', HEAVY, [hit(3.6, { execute: { belowPct: 0.4, bonus: 0.5 } })], { windup: true }),
+      drop: m('The Long Drop', HEAVY, [hit(4.7, { execute: { belowPct: 0.4, bonus: 0.5 } })], { windup: true }),
       frenzy: m('Feeding Frenzy', ['rampage', 'cast'], [frenzy(0.45, 3)], { on: 'self' }),
       open: m('Open the Carcass', ['slash', 'charge'], [hit(0.7), burst(1.3)]),
     },
     pattern: ['curse', 'rake', 'feast', 'drop'],
     phases: [
       { atPct: 0.62, name: 'The Flock Gathers', line: 'They can smell how close you are.', effects: [call('carrionBird', 2)], pattern: ['frenzy', 'rake', 'drop', 'pick', 'curse'] },
-      { atPct: 0.3, name: 'Unburied', line: 'I have already died once. It did not take.', effects: [self('regen', 4, 1.0, { scaling: 'strength' }), self('strengthUp', 99, 0.15)], pattern: ['rake', 'feast', 'open', 'drop', 'pick'] },
+      { atPct: 0.3, name: 'Unburied', line: 'I have already died once. It did not take.', effects: [self('regen', 5, 1.0, { scaling: 'strength' }), self('strengthUp', 99, 0.15)], pattern: ['rake', 'feast', 'open', 'drop', 'pick'] },
     ],
   }),
 
@@ -385,7 +385,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'corvath', ch: 5, role: 'boss', name: 'Corvath', title: 'the Unbound', color: '#1c1a2e', art: 'enemy-raven',
     description: 'Leader of the raven tribe and of the whole Broken Pack, and more raven than man. He feeds his people on other people’s wars, and Mahery’s father cost him one.',
-    hp: 3.15, str: 1.19, footing: 8, speed: 18, marks: 100, guaranteedLoot: 'strength5', loot: [{ itemId: 'strength4', chance: 0.16 }, { itemId: 'speed4', chance: 0.12 }],
+    hp: 3.15, str: 1.22, footing: 8, speed: 18, marks: 100, guaranteedLoot: 'strength5', loot: [{ itemId: 'strength4', chance: 0.16 }, { itemId: 'speed4', chance: 0.12 }],
     moves: {
       storm: m('Feather Storm', ['feather', 'aoe'], [hit(0.6), put('marked', 2, 0.25)], { on: 'allEnemies' }),
       flurry: m('Talon Flurry', ['feather', 'strike'], [hit(0.4, { hits: 3, ...vs('marked', 0.1) })]),

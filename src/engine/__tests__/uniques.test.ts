@@ -91,7 +91,10 @@ describe('signature moves', () => {
     expect([down.phase, down.currentActor, hasStatus(down.units.mahery, 'airborne')]).toEqual(['playerTurn', 'mahery', false]);
   });
   it('Falcon: acts again at once', () => {
-    const s = cast(ready('falcon'), 'falcon');
+    const before = ready('falcon');
+    before.units.mahery.cooldowns['falcon.powerStrike'] = 2;
+    const s = cast(before, 'falcon');
+    expect(s.units.mahery.cooldowns['falcon.powerStrike'] ?? 0).toBe(0);
     expect([s.phase, s.currentActor]).toEqual(['playerTurn', 'mahery']);
     expect(cast(s, 'falcon').lastError).toMatch(/ready in/);
     expect(isPartyId(until(playerWait(s)).currentActor!)).toBe(true);

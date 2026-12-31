@@ -4,7 +4,7 @@ import type { AnimalDef, EnemyRole, SharedKind, StatusId } from './types';
 
 export const STATUS_INFO: Record<StatusId, { good: boolean; text: (n: number) => string }> = {
   guard: { good: true, text: (n) => `Soaks up the next ${Math.round(n)} damage.` },
-  strengthUp: { good: true, text: (n) => `${pc(n)} more Strength.` },
+  strengthUp: { good: true, text: (n) => `${pc(n)} more Strength. Boosts add up, to 60% at most.` },
   instinctUp: { good: true, text: (n) => `${pc(n)} more Instinct: stronger healing.` },
   speedUp: { good: true, text: (n) => `${pc(n)} more Speed: acts sooner, dodges and crits more.` },
   speedDown: { good: false, text: (n) => `${pc(n)} less Speed and cannot dodge. Some enemies punish this.` },
