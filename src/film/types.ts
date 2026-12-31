@@ -28,7 +28,12 @@ export interface Shot {
   /** 1 is a memory: faded, soft at the edges, burnt with light */
   memory?: number; desat?: number;
   flip?: boolean;
+  /** the camera is not level: degrees, and where it tips to by the end of the shot */ roll?: number; rollTo?: number;
+  /** something dark, near the lens, along one edge of the picture (see Film.drawFore): -1 on the left, 1 on the right */
+  fore?: { what: ForeId; side: -1 | 1 } | null;
 }
+/** tools/art/film-fore.py */
+export type ForeId = 'grass' | 'reeds' | 'bare' | 'boughs' | 'rocks' | 'lodge' | 'drift';
 
 export type Act = { at?: number } & (
   | { do: 'light'; x: number; y: number; n?: number; color?: RGB }

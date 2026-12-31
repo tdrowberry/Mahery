@@ -252,11 +252,37 @@ def extra(id):
     if id == 'rillback': a[cv2.morphologyEx((im.min(2) > 222).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5))) > 0] = 0
     if id == 'boy': # the red sky is off his hair and off the side of his face
         g = im.astype(np.float32); red = np.clip((g[..., 2] / (g[..., 1] + 6) - 1.75) / .8, 0, 1)[..., None]; l = (g @ np.array([.11, .59, .3], np.float32))[..., None]; im = (g * (1 - red) + l * np.array([.62, .7, 1.0], np.float32) * .95 * red).clip(0, 255).astype(np.uint8)
-    im = engrave(im, .09 if id == 'boy' else .2); im = clean(np.dstack([im, a * 255]), False)
-    if id == 'rillback': yy, xx = np.where(a > 0); im, H, neck = im[:yy.max() + 1], int(yy.max()) + 1, neck
-    if id == 'boy': im = dry(im, eyes)
+    if id != 'boy': # everybody in the present is painted; the boy is still the past
+        im = oils(im, a); im[..., 3] = clean(im.copy(), False)[..., 3]; two = lambda p: [v * 2 if isinstance(v, (int, float)) else v for v in p]; H, W, chin, head, neck = H * 2, W * 2, chin * 2, head * 2, two(neck); eyes = [two(e) for e in eyes]; mouth = mouth and two(mouth)
+        if id == 'rillback': yy = np.where(im[..., 3] > 9)[0]; im, H = im[:yy.max() + 1], int(yy.max()) + 1
+        rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head); return pack(id, 'f', [im], rig)
+    im = engrave(im, .09); im = clean(np.dstack([im, a * 255]), False)
+    im = dry(im, eyes)
     rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head)
     return pack(id, 'f', [im], rig)
+
+def oils(im, a, light=(-.75, .55)):
+    """a flat cartoon at twice the size, painted like the people of the model sheets: the black outline goes brown
+    and thin, cheeks and folds are rounded with light, and hair and fur are laid in strand by strand"""
+    K = 2; H, W = im.shape[0] * K, im.shape[1] * K
+    f = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC); f = cv2.bilateralFilter(f, 9, 26, 7).astype(np.float32)
+    al = cv2.GaussianBlur(cv2.resize(a.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR), (0, 0), 3.6); al = np.clip((al - .5) / .3, 0, 1)
+    inside = al[..., None]; far_col = cv2.GaussianBlur(f * inside, (0, 0), 9) / (cv2.GaussianBlur(al, (0, 0), 9)[..., None] + 1e-3)
+    g = f @ np.array([.114, .587, .299], np.float32); el = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+    line = np.clip((cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, el(19)) - 16) / 34, 0, 1)
+    body = cv2.GaussianBlur(cv2.morphologyEx(f, cv2.MORPH_CLOSE, el(17)), (0, 0), 1.6)
+    b_, g_, r_ = body[..., 0], body[..., 1], body[..., 2]; skin = cv2.GaussianBlur((np.clip((r_ - b_ * 1.18 - 12) / 22, 0, 1) * np.clip((r_ - 74) / 26, 0, 1) * np.clip((b_ - g_ * .62) / (g_ * .1 + 1), 0, 1)), (0, 0), 6)
+    keep = line * (.62 - .16 * skin); f = f * (1 - line[..., None]) + (body * np.array([.34, .37, .46], np.float32) * keep[..., None] + body * (1 - keep[..., None])) * line[..., None]
+    # the shapes, from what the pen had closed in
+    far = np.minimum(cv2.distanceTransform(((line < .55) & (al > .5)).astype(np.uint8), cv2.DIST_L2, 5), 60); h = sum(cv2.GaussianBlur(np.sqrt(np.clip(1 - (1 - np.minimum(far, r) / r) ** 2, 0, 1)) * r, (0, 0), s) * w for r, s, w in ((60, 9, .75), (22, 4, .5)))
+    gx, gy = cv2.Sobel(h, cv2.CV_32F, 1, 0, scale=.125), cv2.Sobel(h, cv2.CV_32F, 0, 1, scale=.125); n = np.sqrt(gx * gx + gy * gy + .7); lit = -(gx * light[0] - gy * light[1]) / n * -1
+    lum = cv2.GaussianBlur(f @ np.array([.114, .587, .299], np.float32), (0, 0), 14)[..., None]; f = f * (1 + (.30 * lit - .16 * (1 - np.clip(far / 26, 0, 1)))[..., None])
+    f = f + np.array([20, 27, 38], np.float32) * np.clip(1 - (f @ np.array([.114, .587, .299], np.float32)) / 46, 0, 1)[..., None]   # hair is never quite black
+    # strands: the same pen as everybody else's, strong in hair and fur and faint on a face
+    e = engrave(np.clip(f, 0, 255).astype(np.uint8), 1.0).astype(np.float32) / np.maximum(f.clip(1, 255), 1); k = (.6 - .5 * skin)[..., None]; f = f * (1 + (e.clip(.3, 1.7) - 1) * k)
+    q = (f @ np.array([.114, .587, .299], np.float32))[..., None]; f = q + (f - q) * (.80 + .06 * skin[..., None]); f = f * (1 - .12 * np.clip((f.min(2, keepdims=True) - 170) / 60, 0, 1))
+    edge = np.clip((.98 - cv2.GaussianBlur(al, (0, 0), 4)) / .5, 0, 1)[..., None]; f = f * (1 - edge * .75) + far_col * .62 * edge * .75
+    return np.dstack([f.clip(0, 255), al * 255]).astype(np.uint8)
 
 def dry(im, eyes):
     """the same boy three nights later: the tears are gone from under his eyes"""

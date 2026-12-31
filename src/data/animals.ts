@@ -672,7 +672,7 @@ const eagle: AnimalDef = {
     ],
   }),
   voice: voice({
-    prologue: ['Awake. Finally. The sun has been up for an hour.', "I saw something. I'll tell you when you've worked out what.", 'East. There is a road, and a river past it, and packs past that. I have seen them. Move.'],
+    prologue: ['Awake. Finally. The sun has been up for an hour.', "There is a reason. I couldn't see it, which annoys me. I'll tell you when I've worked it out.", 'East. There is a road, and a river past it, and packs past that. I have seen them. Move.'],
     beforeStage1: ['Two in the rocks, left and right. I can see them from here.'],
     afterStage1: ['They went into the hollow. The hollow is where the big one is. Obviously.'],
     beforeBoss: ['Big. Slow. Ground-bound. This will not take long.'],

@@ -400,7 +400,7 @@ const ROSTER: EnemyDef[] = [
   }),
   enemy({
     id: 'yorrun', ch: 6, role: 'boss', name: 'Yorrun', title: 'the Old Chief', color: '#6e2620', art: 'oldChief', scale: 1.25,
-    description: 'Direwolf-bonded, and chief for longer than Mahery has been alive. The gods never forbade his bond. He killed Mahery’s father for sparing an enemy.',
+    description: 'Chief for longer than Mahery has been alive. The gods never forbade his bond, but his wolf was killed when he was young, and he has been alone since. He killed Mahery’s father for sparing an enemy.',
     hp: 3.4, str: 0.98, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
     moves: {
       bite: m('Direwolf Bite', BITE, [hit(0.9), bleed(0.22)]),

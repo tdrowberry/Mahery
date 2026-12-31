@@ -1,7 +1,7 @@
 import type { AnimalDef, DialogueLine } from '../data/types';
 import { PLACES, type PlaceId } from './looks';
 import { rigOf, type Actor, type CastId, type ViewId } from './puppets';
-import type { Act, Cam, Direction, Shot } from './types';
+import type { Act, Cam, Direction, ForeId, Shot } from './types';
 
 // The words scenes are written in: who says what, and over which piece of film.
 
@@ -43,10 +43,18 @@ export const gripped = (from: string, to: string, { come = 1300, meet = 2700, y 
   { who: `clasp-${from}-${to}`, view: 'f', x: 0.5, y, h: HAND, face: true, look: 1, alpha: 0, keys: [{ alpha: 1, at: meet, ms: 160 }, { y: y - 0.05, at: meet + 500, ms: 1100 }] },
 ] satisfies Actor[]).map((h) => (light ? { ...h, light } : h));
 export const thing = (id: 'food' | 'purse', x: number, y: number, h: number, o: Part = {}): Actor => ({ who: id, view: 'f', x, y, h, face: true, ...o });
+/** what grows, or stands, near the lens in each country */
+const NEARBY: Partial<Record<PlaceId, ForeId>> = { gulch: 'rocks', gulchfire: 'rocks', cave: 'rocks', wood: 'bare', sunwood: 'bare', river: 'reeds', riverfire: 'reeds', ice: 'drift', icenight: 'drift', icefire: 'drift', black: 'bare', blackfire: 'bare', ridge: 'rocks', valley: 'grass', morning: 'grass', camp: 'lodge', campfire: 'lodge', dawn: 'lodge', grass: 'grass', tree: 'boughs', deep: 'reeds' };
+/** on the side that nobody is standing on, if there is one; not over a hand, or where somebody's shoulder is in the way already */
+const foreOf = (place: PlaceId, cast: Actor[]): Shot['fore'] => {
+  const what = NEARBY[place]; if (!what || cast.some((a) => /^(hand|clasp|hold|knife)-/.test(a.who))) return null;
+  const at = cast.map((a) => (a.x + (a.keys ?? []).reduce((x, k) => k.x ?? x, a.x)) / 2), left = Math.min(...at, 1), right = 1 - Math.max(...at, 0);
+  return Math.max(left, right) < 0.24 ? null : { what, side: left >= right ? -1 : 1 };
+};
 /** people close to us, with the country out of focus behind them */
-export const on = (place: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(`at-${place}`, { look: PLACES[place].look, lit: place, cast, depth: 0.45, ...o });
+export const on = (place: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(`at-${place}`, { look: PLACES[place].look, lit: place, cast, depth: 0.45, fore: foreOf(place, cast), ...o });
 /** people standing in a country, all of it in focus */
-export const at = (clip: string, lit: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(clip, { look: PLACES[lit].look, lit, cast, depth: 1, ...o });
+export const at = (clip: string, lit: PlaceId, cast: Actor[], o: FilmExtra = {}): Shot => film(clip, { look: PLACES[lit].look, lit, cast, depth: 1, fore: foreOf(lit, cast), ...o });
 
 /** the lesser ones of each tribe are painted over their chief's drawing, the same as in the fights */
 export const TINT = { skulker: [0.82, 1.32, 0.66, 0.42], weaver: [1.08, 0.86, 1.5, 0.42], snapper: [1.28, 1.1, 0.74, 0.4], talon: [1.5, 0.86, 0.64, 0.25], clan: [1.36, 0.78, 0.7, 0.3] } satisfies Record<string, [number, number, number, number]>;
@@ -58,6 +66,9 @@ export const lesser = (who: CastId, x: number, o: Part = {}): Actor => face(who,
 const BESIDE: Record<string, [stand: number, head: number]> = {
   bear: [0.8, 0.8], moose: [1.3, 0.7], boar: [0.6, 0.78], elk: [1.2, 0.68], platypus: [0.24, 0.66], mountainLion: [0.62, 0.74], bobcat: [0.46, 0.74], buffalo: [0.98, 0.84], wolf: [0.62, 0.76], eagle: [0.44, 0.78], falcon: [0.36, 0.76],
 };
+
+/** The camera tips over when he gives in to his anger, and is level when he does not. */
+const tipped = (him: Part): { roll?: number; rollTo?: number } => ((him.brow ?? 0) <= -0.7 ? { roll: 1, rollTo: 5 } : {});
 
 /** Everything that changes with the animal. */
 export function kit(a: AnimalDef) {
@@ -98,7 +109,7 @@ export function kit(a: AnimalDef) {
   /** past his shoulder, at somebody on the right */
   const past = (place: PlaceId, who: Actor, o: FilmExtra = {}): Shot => on(place, [who, ...nape(0.09)], o);
   /** and the answer: past somebody's shoulder on the right, at him */
-  const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o; return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], rest); };
+  const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o, hot = tipped(him); return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], { ...hot, ...rest }); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
   return { a, ME, antlers, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, loom, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };

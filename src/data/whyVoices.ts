@@ -1,16 +1,16 @@
 import type { AnimalId } from './types';
 
-/** ch5, by the fire: the answer it would not give him on the first morning. He left half his food in the grass. */
+/** ch5, by the fire: the answer it would not give him on the first morning. A bond comes when both of them are ready, and each feels drawn to the other. */
 export const WHY_VOICES: Record<AnimalId, string> = {
-  bear: "You had nothing that night, and you left me half your food. You asked why it was you. That's why it was you.",
-  moose: 'You asked me once, why you. You had one meal left. You broke it in two, and you left me the big half.',
-  boar: "You left your food in the grass, you great idiot! You were STARVING! ...So I thought, right. That one's mine.",
-  wolf: 'You were dying, and you fed something you could not see. A pack is only that, done over and over. So I came.',
-  elk: 'You asked why it was you. You had a little food, and no hope, and you shared the food. I had been looking for that a long time.',
-  platypus: "It was the food, you know. In the grass. You'd half a supper left in the world, and you left it for a stranger. I'm not made of stone.",
-  mountainLion: 'I was hunting you, that night. Then you left half your meal behind for me. I have never known what to do about that. So I stayed.',
-  bobcat: "Fine. It was the food. You left half of it. Nobody ever left me half of anything. If you tell anyone, I'll bite you.",
-  buffalo: 'You left food. You had none to leave. That was enough for me.',
-  eagle: 'I watched you for three days. You could hardly walk, and you put down half your food for whatever was behind you. It was me.',
-  falcon: 'The food! It was the food! Half of it, in the grass, for nobody, for ME, and you never even looked round to see who!',
+  bear: "I had a cub, once. Then I was on my own a long while, until I was ready not to be. And I felt you. You were ready too. It's not a thing you pick. It's more like downhill.",
+  moose: 'You asked me once, why you. I was walking north. Then I was walking to you. I did not turn. The way turned.',
+  boar: "I FELT you! Right in the chest, like I'd run into a tree! And I thought, oh. It's him. ...I ran the whole way. Don't tell anyone.",
+  wolf: 'I woke up one night, and somebody was missing, and I had not met him yet. You felt it as well. That is why you kept looking behind you.',
+  elk: 'I had been ready for years, and so had you, though you would have called it something else. When two are ready, they lean. We leaned.',
+  platypus: "I was perfectly happy in a pond. Then something in me stood up and faced the way you were. I've no better word for it. I looked for a funnier one.",
+  mountainLion: 'I thought I was hunting you. I followed you for three days, and I was never hungry. Then I understood what I was following.',
+  bobcat: "Fine. I felt you, all right? Like when somebody says your name. And you felt me. I know you did. I'm not saying it twice.",
+  buffalo: 'I was ready. You were ready. It pulled. We came.',
+  eagle: 'I saw you from a very long way off. I see everybody from a very long way off. You were the only one I could feel.',
+  falcon: 'It was like wind! A wind that only blew at you! I was ready and you were ready and I just opened my wings, and there you were!',
 };

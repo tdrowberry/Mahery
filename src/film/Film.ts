@@ -22,7 +22,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
 /** every still picture a shot needs: its first frame, whoever stands in front of it, and the country behind it */
-const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
+const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.fore ? [`cast:fore-${s.fore.what}-f`] : []), ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
 const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) !== rigOf(a.who, 'f') ? a.view : 'f');
 /** the light of the fights, for whoever is drawn from their sheets */
 /** the fight's light, dimmed to a colour */
@@ -266,16 +266,25 @@ export class Film extends Stage {
       if (!a.face && (shot.lit === 'ice' || shot.lit === 'icenight')) { const [mx, my, mw, mh] = this.frameMap, r = now.h * mh * 0.2, c: RGB = shot.lit === 'ice' ? [0.86, 0.9, 0.95] : [0.2, 0.32, 0.62]; this.blob(mx + now.x * mw, my + (now.y + 0.012) * mh, r, r * 0.13, [...c, 0.95 * now.alpha]); this.blob(mx + now.x * mw - r * 0.3, my + (now.y + 0.004) * mh, r * 0.6, r * 0.1, [...c, 0.8 * now.alpha]); }
     }
   }
+  /** What stands between them and us. It is placed on the screen, and moves further than they do when the camera moves, because it is nearer. */
+  private drawFore(shot: Shot) {
+    const f = shot.fore; if (!f) return;
+    const map = this.frameMap, v = this.lens, from = shot.cam, tall = this.low * this.h, near = Math.max(1, (from.h / v.h) ** 1.7), h = ({ grass: 0.62, reeds: 0.82, bare: 1.12, boughs: 0.8, rocks: 0.6, lodge: 1.12, drift: 0.5 })[f.what] * near;
+    const wide = (h * tall) / this.w, drift = (v.x - from.x) * (this.w > tall ? 1.5 : 0.8), top = f.what === 'boughs', full = h >= 1;
+    const x = f.side < 0 ? wide * 0.5 - 0.02 - (near - 1) * 0.3 - Math.max(0, drift) : 1 - wide * 0.5 + 0.02 + (near - 1) * 0.3 + Math.max(0, -drift), y = top ? h * 0.5 - 0.03 - Math.max(0, v.y - from.y) : full ? 0.5 : 1 - h * 0.5 + 0.03 + Math.max(0, from.y - v.y) * 1.4;
+    this.frameMap = [0, 0, this.w, tall]; const snow = f.what === 'drift', a: Actor = { who: `fore-${f.what}`, view: 'f', x, y, h, face: true, look: f.side < 0 ? 1 : -1, soft: 0.5, dark: snow ? 0.12 : 0.62, roll: this.calm ? 0 : Math.sin(this.time * 0.8) * (snow || f.what === 'rocks' || f.what === 'lodge' ? 0 : 0.9) };
+    this.drawPuppet(a, poseAt(a, 0), shot, 40); this.frameMap = map;
+  }
   private drawDouble(a: Actor, now: Now, shot: Shot) {
     const f = this.doubles.get(a.who); if (!f?.body) return;
     const [mx, my, mw, mh] = this.frameMap, look = this.look, n = FIGHT_LIGHT[shot.lit ?? 'gulch'];
-    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = 0.84 * (1 - (a.dark ?? 0) * 0.9); f.tint = a.tint ?? SKIN[a.who] ?? inLight(PLACES[shot.lit ?? 'gulch'].light);
+    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = (PLACES[shot.lit ?? 'gulch'].key < 1 ? 0.84 : 0.66 * this.flicker(shot)) * (1 - (a.dark ?? 0) * 0.9); f.tint = a.tint ?? SKIN[a.who] ?? inLight(PLACES[shot.lit ?? 'gulch'].light);
     this.look = n; this.drawFighter(f); this.look = look;
     this.toScene(); this.over();
   }
   private drawPuppet(a: Actor, now: Now, shot: Shot, order: number) {
     const view = rigView(a), rig = rigOf(a.who, view), pic = this.got.get(`cast:${a.who}-${view}`), S = this.skin; if (!rig || !pic || !S) return;
-    const gl = this.gl, P = PLACES[shot.lit ?? 'gulch'], [mx, my, mw, mh] = this.frameMap, b = 1 + this.bolt * 0.9, t = this.calm ? 0 : this.time, seed = order * 1.37 + a.who.length * 0.31;
+    const gl = this.gl, P = PLACES[shot.lit ?? 'gulch'], [mx, my, mw, mh] = this.frameMap, b = (1 + this.bolt * 0.9) * this.flicker(shot), t = this.calm ? 0 : this.time, seed = order * 1.37 + a.who.length * 0.31;
     const flip = a.look && rig.face && a.look !== rig.face ? -1 : 1, still = !!this.calm;
     // a face is placed by its eyes, and a standing figure by its feet
     const eye = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
@@ -284,8 +293,11 @@ export class Film extends Stage {
     if (!a.face && view !== 'b' && (a.shadow ?? 1) > 0 || (!a.face && view === 'b')) { const s = (a.shadow ?? 1) * 0.5, r = size * (rig.legs.length || rig.arms.length ? 250 : rig.w * 0.42); this.blob(mx + now.x * mw, my + now.y * mh, r, r * 0.2, [0, 0, 0, s]); this.blob(mx + now.x * mw, my + now.y * mh, r * 0.62, r * 0.11, [0, 0, 0, s]); }
     const u = this.use('puppet'); this.over(); this.tex(pic.tex, u.uTex);
     const light = a.light ?? P.light, rim = a.rim ?? P.rim, talk = !still && !!this.voice && this.voice === (a.as ?? a.who);
+    if (!still && rig.eyes.length) now = this.alive(now, t + seed * 5, talk);
     gl.uniform4f(u.uPlace, X, Y, size * flip, size); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform2f(u.uSheet, rig.sheet[0], rig.sheet[1]); gl.uniform2f(u.uFig, rig.w, rig.h);
-    gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); gl.uniform1f(u.uSide, (a.side ?? P.side) * flip); gl.uniform1f(u.uLow, this.low);
+    gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); { // what lights a place is in the middle of it, so whoever is on the left of it is lit from the right, and the other way round
+      const side = a.side ?? (P.side && P.key < 1 ? P.side : clamp((0.5 - now.x) * 7, -1, 1)); gl.uniform1f(u.uSide, side * flip); gl.uniform1f(u.uKey, a.who.startsWith('fore-') ? 0 : P.key); gl.uniform1f(u.uMidX, rig.eyes.length ? eye[0] : rig.w / 2); gl.uniform1f(u.uSpan, rig.eyes.length && a.face ? rig.head * 0.62 : rig.w * 0.42); gl.uniform1f(u.uMild, a.mild ?? 0); }
+     gl.uniform1f(u.uLow, this.low);
     gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? SKIN[a.who] ?? [1, 1, 1, 0])); gl.uniform1f(u.uAge, a.age ?? 0);
     const eyes = new Float32Array(8); rig.eyes.slice(0, 2).forEach((e, i) => eyes.set(e, i * 4)); gl.uniform4fv(u.uEye, eyes); gl.uniform1i(u.uEyes, Math.min(2, rig.eyes.length));
     const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] !== 'h' ? 1 : a.who === 'drevik' ? 3 : 2); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
@@ -304,11 +316,20 @@ export class Film extends Stage {
     }
     gl.bindVertexArray(null);
   }
+  private mist(shot: Shot | null): [number, number, number, number] { const P = shot?.lit ? PLACES[shot.lit] : null; return P ? [...P.haze, P.mist] : [0, 0, 0, 0]; }
+  /** firelight is never still */
+  private flicker(shot: Shot) { const t = this.time; return this.calm || !shot.lit || PLACES[shot.lit].key < 1 ? 1 : 1 + 0.06 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1) + 0.035 * Math.sin(t * 17.3); }
+  /** Nobody holds quite still: eyes shift, and a head goes with what it is saying. */
+  private alive(now: Now, t: number, talk: boolean): Now {
+    const at = (n: number, s: number) => { const q = Math.sin(n * 12.9 + s * 78.2) * 43758.5; return (q - Math.floor(q)) * 2 - 1; }, n = Math.floor(t / 1.9), k = smooth(0, 0.07, t / 1.9 - n), dart = (s: number) => mix(at(n - 1, s), at(n, s), k) * 0.13;
+    const say = talk ? 1 : 0, nod = say * (Math.sin(t * 2.3) * 1.5 + Math.sin(t * 5.4 + 1) * 0.8);
+    return { ...now, head: now.head + nod, brow: now.brow + say * 0.14 * Math.max(0, Math.sin(t * 1.7)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
+  }
   private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean, blur = 0) {
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;
     this.tex(pic.tex, u.uTex);
     gl.uniform2f(u.uSize, pic.w, pic.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
-    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uInk, this.shot?.memory || /^p\d/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uPen, /^at-/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uLow, this.low);
+    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uInk, this.shot?.memory || /^p\d/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uPen, /^at-/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uLow, this.low); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform4f(u.uMist, ...this.mist(this.shot)); gl.uniform1f(u.uShaft, this.shot?.lit ? PLACES[this.shot.lit].shaft : 0);
     gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
     if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
     this.rect();
@@ -331,6 +352,7 @@ export class Film extends Stage {
     if (shot) { this.drawFootage(shot); this.drawCast(shot); }
     this.drawParticles(false);
     this.drawParticles(true);
+    if (shot) this.drawFore(shot);
     Object.assign(c, save);
 
     gl.disable(gl.BLEND);
@@ -340,7 +362,8 @@ export class Film extends Stage {
       const mixing = this.prevMix > 0.001 && this.prev && to !== this.prev;
       this.tex(mixing ? this.prev!.tex : glow, u.uPrev, 2);
       gl.uniform1f(u.uPrevMix, mixing ? smooth(0, 1, this.prevMix) : 0);
-      gl.uniform1f(u.uMemory, shot?.memory ?? 0); gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uPunch, this.cam.punch); gl.uniform1f(u.uGrain, 0.026); gl.uniform1f(u.uStreak, 0.085);
+      gl.uniform1f(u.uMemory, shot?.memory ?? 0); gl.uniform4f(u.uMist, ...this.mist(shot));
+      { const k = this.calm || !shot ? 0 : smooth(0, shot.ms, this.shotAge), r = shot?.roll ?? 0; gl.uniform1f(u.uRoll, mix(r, shot?.rollTo ?? r, k) * Math.PI / 180); } gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uPunch, this.cam.punch); gl.uniform1f(u.uGrain, 0.026); gl.uniform1f(u.uStreak, 0.085);
       gl.uniform4f(u.uFlash, ...this.flash.c, this.flash.a); gl.uniform4f(u.uFade, ...this.fade.c, this.fade.a); gl.uniform2f(u.uStage, this.w, this.h);
     });
     gl.activeTexture(gl.TEXTURE0);

@@ -39,8 +39,12 @@ export interface Place {
   sat: number;
   /** the air between them and us */
   haze: RGB;
+  /** how strongly one side of a face is lit, how much mist or dust lies on the ground, and how much light falls through from above */
+  key: number; mist: number; shaft: number;
 }
-const place = (pic: string, look: Place['look'], light: RGB, rim: RGB, haze: RGB, sat = 1, side = 0): Place => ({ pic: `at-${pic}`, look, light, rim, haze, sat, side });
+const MIST: Record<string, number> = { gulch: 0.3, wood: 0.5, river: 0.55, ice: 0.4, icenight: 0.35, black: 0.45, ridge: 0.3, valley: 0.15, camp: 0.22, dawn: 0.3, grass: 0.3, riverfire: 0.3, blackfire: 0.25, campfire: 0.18, cave: 0.3 };
+const SHAFT: Record<string, number> = { sunwood: 0.55, morning: 0.3, cave: 0.3, wood: 0.14, deep: 0.3 };
+const place = (pic: string, look: Place['look'], light: RGB, rim: RGB, haze: RGB, sat = 1, side = 0): Place => ({ pic: `at-${pic}`, look, light, rim, haze, sat, side, key: /fire$|^tree$/.test(pic) ? 1 : 0.5, mist: MIST[pic] ?? 0, shaft: SHAFT[pic] ?? 0 });
 export const PLACES = {
   gulch: place('gulch', 'film', [1.02, 0.86, 0.74], [0.5, 0.32, 0.12], [0.86, 0.5, 0.3], 1),
   cave: place('cave', 'inWood', [0.68, 0.76, 0.78], [0.32, 0.36, 0.26], [0.12, 0.17, 0.2], 0.72, -1),

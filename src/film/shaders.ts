@@ -5,7 +5,7 @@ const HASH = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p,
 /** The film itself, scaled up without going soft, and leaning into the mood of the scene. */
 export const FOOTAGE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uInk, uPen;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uInk, uPen, uTime; uniform vec4 uMist; uniform float uShaft;
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
 vec3 soft(vec2 uv){ vec3 c=vec3(0.); float n=0.; for(int i=0;i<21;i++){ float a=float(i)*2.4, r=sqrt(float(i)/21.); c+=texture(uTex,uv+vec2(cos(a),sin(a)*uSize.x/uSize.y)*r*uBlur*.016,uBlur*2.4).rgb; n+=1.; } return c/n; }
@@ -30,6 +30,10 @@ void main(){
     c*=1.+g*.19*mid*uInk; c=mix(vec3(l),c,1.-.2*uInk); }
   c=mix(vec3(l),c,uSat)*uTone;
   c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.42*smoothstep(.72,1.,p);
+  if(uMist.a>.01){ // it lies low, and it drifts
+    float m=vn(vec2(uv.x*3.4-uTime*.05,uv.y*7.+uTime*.012))*.62+vn(vec2(uv.x*8.+uTime*.07,uv.y*17.))*.38; c=mix(c,uMist.rgb,uMist.a*smoothstep(.28,.8,m)*smoothstep(.3,.78,uv.y)); }
+  if(uShaft>.01){ // light falling through leaves
+    vec2 q=uv-vec2(.5,-.22); float a=atan(q.x,q.y), r=vn(vec2(a*13.+uTime*.05,uTime*.09))*vn(vec2(a*31.-uTime*.04,3.+uTime*.06)); c+=vec3(1.,.92,.7)*smoothstep(.2,.62,r)*uShaft*(1.-smoothstep(.35,1.15,uv.y)); }
   if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
   o=vec4(c,1.);
 }`;
@@ -38,21 +42,25 @@ void main(){
 export const FILM_POST_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;
 uniform sampler2D uTex, uBloom, uPrev;
-uniform float uMemory, uDesat, uVignette, uTime, uPrevMix, uPunch, uGrain, uStreak; uniform vec4 uFlash, uFade; uniform vec2 uStage;
+uniform float uRoll; uniform vec4 uMist; uniform float uMemory, uDesat, uVignette, uTime, uPrevMix, uPunch, uGrain, uStreak; uniform vec4 uFlash, uFade; uniform vec2 uStage;
 ${HASH}
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
 void main(){
-  vec2 d=vUv-.5; vec3 c;
+  // a camera that is not level: turned about the middle, and let in just far enough to hide the corners
+  float asp=uStage.x/uStage.y, sn=sin(uRoll), cs=cos(uRoll); vec2 P=(vUv-.5)*vec2(asp,1.)/(cs+abs(sn)*max(asp,1./asp)); P=vec2(cs*P.x-sn*P.y,sn*P.x+cs*P.y)/vec2(asp,1.)+.5;
+  vec2 d=P-.5; vec3 c;
   float ca=(uPunch*.012+uMemory*.0022)*dot(d,d)*4.;
-  c=vec3(texture(uTex,vUv-d*ca).r, texture(uTex,vUv).g, texture(uTex,vUv+d*ca).b);
-  vec3 b=texture(uBloom,vUv).rgb;
+  c=vec3(texture(uTex,P-d*ca).r, texture(uTex,P).g, texture(uTex,P+d*ca).b);
+  vec3 b=texture(uBloom,P).rgb;
   if(uMemory>0.){ // remembered, not seen: soft at the edges, burnt with light, drained of colour
-    float r=smoothstep(.12,.62,length(d*vec2(1.,.9))); vec3 s=vec3(0.); for(int i=0;i<8;i++){ float t=float(i)*.785; s+=texture(uTex,vUv+vec2(cos(t),sin(t))*.006*(.4+r*2.2)).rgb; } c=mix(c,s/8.,uMemory*(.25+.75*r)); b*=1.+uMemory*1.4;
+    float r=smoothstep(.12,.62,length(d*vec2(1.,.9))); vec3 s=vec3(0.); for(int i=0;i<8;i++){ float t=float(i)*.785; s+=texture(uTex,P+vec2(cos(t),sin(t))*.006*(.4+r*2.2)).rgb; } c=mix(c,s/8.,uMemory*(.25+.75*r)); b*=1.+uMemory*1.4;
   }
-  vec3 st=vec3(0.); for(int i=-7;i<=7;i++){ float n=float(i), X=vUv.x+n*.026; st+=max(texture(uBloom,vec2(X,vUv.y)).rgb-.32,0.)*exp(-n*n*.045)*(1.-abs(n)/8.)*smoothstep(0.,.05,X)*smoothstep(1.,.95,X); }
+  vec3 st=vec3(0.); for(int i=-7;i<=7;i++){ float n=float(i), X=P.x+n*.026; st+=max(texture(uBloom,vec2(X,P.y)).rgb-.32,0.)*exp(-n*n*.045)*(1.-abs(n)/8.)*smoothstep(0.,.05,X)*smoothstep(1.,.95,X); }
   // somebody dark in front of snow or sun stays solid: the glow goes round them, not through them
   float lit=smoothstep(.3,.8,dot(c,vec3(.33))); b*=mix(min(1.,.2/max(dot(b,vec3(.33)),.01)),1.,lit); st*=mix(min(1.,.1/max(dot(st,vec3(.33)),.01)),1.,lit);
   c+=b*.4+mix(st,vec3(dot(st,vec3(.4)))*vec3(.55,.8,1.35),.45)*uStreak;
   float pk=max(c.r,max(c.g,c.b)); if(pk>.7){ float t=.7+.3*(1.-exp(-(pk-.7)/.5)); c=mix(c*t/pk, vec3(t), clamp((pk-1.1)*.25,0.,.8)); }
+  if(uMist.a>.01){ float m=vn(vec2(P.x*2.6-uTime*.09,P.y*5.+uTime*.02)); c=mix(c,uMist.rgb,uMist.a*.5*smoothstep(.35,.85,m)*smoothstep(.55,1.05,P.y)); } // the same air, in front of them
   c=pow(max(c,0.),vec3(.88));
   c=mix(c,c*c*(3.-2.*c),.34);
   float l=dot(c,vec3(.3,.59,.11));

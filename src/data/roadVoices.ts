@@ -37,12 +37,12 @@ export const ROAD_VOICES: Record<AnimalId, Lines> = {
       in: ["They're all round us, and they're all talking. Let them. You can't hit a rumor."],
       won: ["You were angry this morning as well. It hasn't got lighter for being carried."],
       boss: ["He sat in the dry and watched your father get rained on. I'd like to meet him properly now."],
-      after: ["He did it for his cub. I understand him now. I'd have done the same, and I'd have been just as dead."],
+      after: ["He did it for his cub. I never got to stand in front of mine. I'd have done the same, and I'd have been just as dead."],
     },
     final: {
       in: ["This is where you're from? It smells of smoke and people keeping their voices down."],
       won: ["They fell over like men who'd been waiting for a reason to. Leave them be."],
-      boss: ["He's not afraid. I'd hoped he would be. It's easier when they are."],
+      boss: ["He's afraid. It isn't us he's afraid of. I'd like it better if it was."],
       after: ["I can't tell you. I'd like to. I'm good at standing next to people. So I'm standing next to you."],
     },
   },
@@ -65,7 +65,7 @@ export const ROAD_VOICES: Record<AnimalId, Lines> = {
     ch3: { in: ["Three breathing, under the reeds. One of them slower than the rest, and much further down."], won: ["They hunt without speaking to each other. That is not a pack. That is just several of them."], boss: ["His own brothers. I have known hungry wolves, and they did not do that."], after: ["You shook too, the first night. I lay against you until it stopped. I see you were paying attention."] },
     ch4: { in: ["He smells of other people's fires. Many. None for long. Be kind to him, and sleep on your pack."], won: ["His heart went quicker when you said that. Not when the birds came. When you said that."], boss: ["You are not alone. Say it to yourself until it is true. I am right here. You are not alone."], after: ["Mahery. Enough. I have seen a wolf not stop. They eat alone after that. All their lives. Come here to me."] },
     ch5: { in: ["They are saying your name up there. They are saying it carefully."], won: ["You smell of the same thing Yorrun must have, that night. I am only telling you what I smell."], boss: ["He follows other people's hunts and calls it leading. Stay close to me. There are more of them than he is showing you."], after: ["He was guarding the den. All this time, you thought that he had walked away from it."] },
-    final: { in: ["I can smell you here. Faint. A child, in the grass by the water. You were happy."], won: ["They fought like men doing a chore. Their eyes kept asking you to win."], boss: ["There is a wolf in him too. I called to it, and it looked at the ground. It is ashamed of him, and it has stayed."], after: ["Whatever you do now, I will be beside you afterwards. That is not advice. It is only true."] },
+    final: { in: ["I can smell you here. Faint. A child, in the grass by the water. You were happy."], won: ["They fought like men doing a chore. Their eyes kept asking you to win."], boss: ["I called to the wolf in him, and nobody came. There is only the place where it used to lie. He has kept it empty all this time."], after: ["Whatever you do now, I will be beside you afterwards. That is not advice. It is only true."] },
   },
   elk: {
     ch2: { in: ["Someone has worked on this for many years, with great care, and no one has ever told him it was good."], won: ["We should not laugh at a kept coat. I have stood over an empty place in the grass longer than was sensible."], boss: ["A herd that has to be tied is not a herd. He leads no one. I would ask you to remember that while you fight him."], after: ["You stayed the afternoon. A leader is mostly someone who stays the afternoon."] },
@@ -86,7 +86,7 @@ export const ROAD_VOICES: Record<AnimalId, Lines> = {
     ch3: { in: ["Nothing patient is ever still by accident. Look where the reeds do not move."], won: ["They wait well. I respect it. I would not eat with them."], boss: ["He is not lying in wait. I know what that looks like. He is only waiting for it to be over."], after: ["I do not go into water. I want it noted that I had one foot in."] },
     ch4: { in: ["He stands with his back to the open. No one alone does that. Someone is watching it for him."], won: ["You saw it. I saw you see it. You have put it somewhere. Do not leave it there long."], boss: ["I told you once that alone is a position. I left something out. I have not been in it since I met you."], after: ["Enough. I would finish it. That is why it cannot be you. One of us has to be the other thing."] },
     ch5: { in: ["Up. They never expect you to look up. Look up."], won: ["I know how to hunt a thing. I have never hunted one for what it heard. Do not bite the part that talks."], boss: ["I kill what I eat. He waits for others to do it. I have no word for that that I would say in front of you."], after: ["You had him in reach, and you opened your hand. Your father would know that hand."] },
-    final: { in: ["Many fires. One path. He will have left it open. Men like that want to be found sitting down."], won: ["They wanted it over. I obliged. They will wake with sore heads."], boss: ["He wants you to count his dead. He has had years to get the number ready. ...It may still be true."], after: ["I only ever have one answer, and I have seen you make a better one. I am going to be quiet now."] },
+    final: { in: ["Many fires. One path. He will have left it open. Men like that want to be found sitting down."], won: ["They wanted it over. I obliged. They will wake with sore heads."], boss: ["He wants you to count his dead. He has had years to get the number ready. They are still dead, whoever did it."], after: ["I only ever have one answer, and I have seen you make a better one. I am going to be quiet now."] },
   },
   bobcat: {
     ch2: { in: ["Ugh. It's in my fur. This is going to take days. Days."], won: ["It's a coat. People keep coats. I am not getting sad about a coat. Stop looking at me."], boss: ["Oh, he ties them up so they'll stay. That's embarrassing. I'd never. I'd just sulk until they did."], after: ["Fine. It's nicer. He'll get leaves in here, though. Somebody should have thought about the leaves."] },
@@ -124,11 +124,26 @@ export const BACK_VOICES: Record<AnimalId, string> = {
   moose: 'I am still here. I went down. I have not done that before. Hm. Do not make me do it again.',
   boar: "Don't you EVER do that again. ...Is there any of that food left?",
   wolf: 'I called you the whole time. You did not come. Now you have. That is all I need to know about it.',
-  elk: 'That was a good thing to do with a hand. I had begun to wonder if I should have to find another one.',
+  elk: 'That was a good thing to do with a hand. I was frightened for you. I do not think I have said that to anyone before.',
   platypus: "Ah. Hello again. I had several remarks saved up. I find I don't want to make any of them.",
   mountainLion: 'It was quiet in there. I have always said that I like quiet. I did not like that.',
   bobcat: "I wasn't sulking. I was. I was scared, all right? Move over. I'm cold.",
   buffalo: 'You put it down. Good. It was too heavy for one.',
   eagle: 'There. Now you can see again. So can I, as it happens. I would rather not discuss it.',
   falcon: 'You were gone! I shouted and shouted and you were gone, and now you are back. Do not be gone again!',
+};
+
+/** the merciful ending, by the fire in the morning: he has kept its voice */
+export const STAY_VOICES: Record<AnimalId, string> = {
+  bear: "You've gone quiet in there. You were so loud, when I met you.",
+  moose: 'I go through things. You gave him a hand instead. Hm. That also works.',
+  boar: "I always know what to do. That wasn't it. That was BETTER.",
+  wolf: 'I cannot smell fear here now. Only smoke, and a boy who wants to ask you something.',
+  elk: 'There was another boy here who needed to see how it is done. He saw.',
+  platypus: 'I did have a remark ready. It was only going to be “well done.”',
+  mountainLion: 'There is room on the other side of the boy. I am not cold. I would simply like to sit there.',
+  bobcat: "I'd like to say I told you so. But I didn't tell you anything. That was all you.",
+  buffalo: 'You stopped. Now everyone can stop. Good.',
+  eagle: "I said this place was small. I was too high up. It's quite a good size from here.",
+  falcon: "We're staying? We're staying. Good. I can do more than a minute. I've been practicing.",
 };
