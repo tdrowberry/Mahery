@@ -58,7 +58,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
         case 'poison': case 'bleed':
           return `${STATUS_WORD[e.status]} for ${pct(e.magnitude)} ${ATTR[e.scaling ?? 'strength']} a turn over ${turns(e.duration)} (stacks 3 times)`;
         case 'weaken': return `Weaken: ${pct(e.magnitude)} less Strength${over} (stacks 3 times)`;
-        case 'speedDown': return `Slow: ${pct(e.magnitude)} less Speed${over}`;
+        case 'speedDown': return `Slow: ${pct(e.magnitude)} less Speed and no dodging${over}`;
         case 'marked': return `Mark: the target takes ${pct(e.magnitude)} more damage${over}`;
         case 'rot': return `Rot: healing is cut by ${pct(e.magnitude)}${over}`;
         case 'strengthUp': return `+${pct(e.magnitude)} Strength${over}`;
@@ -67,7 +67,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
         case 'regen': return `regain ${pct(e.magnitude)} ${ATTR[e.scaling ?? 'instinct']} a turn${over}`;
         case 'blur': return `Blur: the next ${e.magnitude === 1 ? 'single hit misses' : `${e.magnitude} single hits miss`}`;
         case 'protect': return `stand in front of allies and take hits meant for them${over}`;
-        case 'brace': return 'Brace: a heavy attack that lands on you jars the attacker for 3 Impact';
+        case 'brace': return 'Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact';
         case 'thorns': return `throw ${pct(e.magnitude)} of each blow back${over}`;
         case 'frenzy': return `your attacks heal you for ${pct(e.magnitude)} of their damage${over}, but you take ${pct(e.extra ?? 0)} more`;
         case 'undying': return `cannot fall below 1 Health${over}`;

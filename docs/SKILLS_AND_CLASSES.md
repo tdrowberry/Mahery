@@ -38,7 +38,7 @@ Each path is learned from top to bottom. Finishing any one opens the signature. 
 | --- | --- | --- | --- |
 | Bone-Deep Swipe | Deal 90% Strength damage. Weaken: 18% less Strength for 3 turns (stacks 3 times). | 5 | 1 |
 | Scent of Prey | Mark: the target takes 20% more damage for 2 turns. Does not end the turn. | 4 | 4 |
-| Bear's Roar | +30% Strength for 3 turns. +30% Instinct for 3 turns. | 7 | 5 |
+| Bear's Roar | +20% Strength for 3 turns. +20% Instinct for 3 turns. Does not end the turn. | 7 | 5 |
 | Crushing Blow | Deal 130% Strength damage, +34% per stack of Weaken. | 8 | 2 |
 
 ### Wound: Make them bleed, then tear it open.
@@ -52,16 +52,16 @@ Each path is learned from top to bottom. Finishing any one opens the signature. 
 ### Stone: Outlast them, and hit with your shield.
 | Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
 | --- | --- | --- | --- |
-| Thick Hide | Give yourself or your ally a shield of 130% Vitality for 2 turns. Throw 15% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. | 5 | 3 |
+| Thick Hide | Give yourself or your ally a shield of 130% Vitality for 2 turns. Throw 15% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. | 5 | 3 |
 | Den Recovery | Clear Poison and Bleed. Heal yourself or your ally for 200% Instinct. | 6 | 3 |
 | Falling Timber | Deal 110% Strength damage, plus 70% of the shield you are holding, which is spent. | 5 | 2 |
-| Den Call | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. | 8 | 3 |
+| Den Call | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. Give your ally a shield of 80% Vitality for 2 turns. | 8 | 3 |
 
 ### Wind: Move first and break what they plan.
 | Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
 | --- | --- | --- | --- |
-| Sudden Lunge | +40% Speed for 3 turns. +6 Bond. Does not end the turn. | 4 | 4 |
-| Leg-Breaker | Deal 80% Strength damage. +3 Impact against an enemy winding up. Slow: 30% less Speed for 2 turns. | 6 | 3 |
+| Sudden Lunge | +40% Speed for 3 turns. Blur: the next single hit misses. +6 Bond. Does not end the turn. | 4 | 4 |
+| Leg-Breaker | Deal 80% Strength damage. +3 Impact against an enemy winding up. Slow: 30% less Speed and no dodging for 2 turns. | 6 | 3 |
 | Steady Breath | Restore 10 Spirit. Does not end the turn. | 0 | 5 |
 | Strip the Bark | On an enemy: Strip its shield and buffs. Deal 100% Strength damage. On a friend: Clear every negative effect. Heal them for 120% Instinct. | 5 | 2 |
 
@@ -70,17 +70,17 @@ Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tea
 ## One of its own
 | Animal | Ability | Rank 1 in its hands |
 | --- | --- | --- |
-| Bear | Thick Hide | Give yourself or your ally a shield of 130% Vitality for 2 turns. Throw 15% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. Regain 40% Instinct a turn for 2 turns. |
+| Bear | Thick Hide | Give yourself or your ally a shield of 130% Vitality for 2 turns. Throw 15% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. Regain 40% Instinct a turn for 2 turns. |
 | Moose | Rolling Shoulder | Deal 110% Strength damage, plus 70% of the shield you are holding, which is spent. +3 Impact against an enemy winding up. |
 | Boar | Blood Up | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. +20% Strength for 3 turns. Does not end the turn. |
-| Wolf | Single It Out | Mark: the target takes 20% more damage for 2 turns. Slow: 25% less Speed for 2 turns. Does not end the turn. |
-| Elk | Rally Cry | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. +25% Strength for 3 turns. |
+| Wolf | Single It Out | Mark: the target takes 20% more damage for 2 turns. Slow: 25% less Speed and no dodging for 2 turns. Does not end the turn. |
+| Elk | Rally Cry | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. Give your ally a shield of 80% Vitality for 2 turns. +25% Strength for 3 turns. |
 | Platypus | Slow Venom | Deal 80% Strength damage. Poison for 40% Instinct a turn over 4 turns (stacks 3 times). Rot: healing is cut by 50% for 3 turns. Weaken: 14% less Strength for 3 turns (stacks 3 times). |
 | Mountain Lion | Killing Blow | Deal 130% Strength damage, +34% per stack of Weaken, +40% under 40% Health. |
 | Bobcat | Red Lines | Deal 80% Strength damage. Bleed for 25% Strength a turn over 3 turns (stacks 3 times). Mark: the target takes 12% more damage for 2 turns. |
 | Buffalo | Graze and Recover | Clear Poison and Bleed. Heal yourself or your ally for 200% Instinct. Give yourself or your ally a shield of 70% Vitality for 2 turns. |
 | Eagle | Scattering Gale | On an enemy: Strip its shield and buffs. Deal 100% Strength damage. Mark: the target takes 20% more damage for 2 turns. On a friend: Clear every negative effect. Heal them for 120% Instinct. |
-| Falcon | Tailwind | +40% Speed for 3 turns. +6 Bond. Blur: the next single hit misses. Does not end the turn. |
+| Falcon | Tailwind | +40% Speed for 3 turns. Blur: the next single hit misses. +6 Bond. +25% Strength for 3 turns. Does not end the turn. |
 
 ## Names per animal
 
@@ -107,7 +107,7 @@ Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tea
 | Bear | Raking Claw | Grave-Dirt Claws | Winter Hunger | Tear It Wide |
 | Moose | Raking Hoof | Bog Water | Rut Fury | Snap the Branch |
 | Boar | Tusk Drag | Mud in the Wound | Blood Up | Rip It Open |
-| Wolf | Rending Claws | Bad Blood | First Taste | Pull It Down |
+| Wolf | Rending Bite | Bad Blood | First Taste | Pull It Down |
 | Elk | Raking Antler | Frostbitten Cut | Autumn Fury | Break the Line |
 | Platypus | Raking Spur | Slow Venom | Cold Hunger | Twist the Spur |
 | Mountain Lion | Four Points | Old Wound | Taste of the Hunt | The Long Cut |
@@ -196,7 +196,7 @@ Each animal has four talents from 1 to 5 that always add up to 12, so none is si
 | Eagle | Talon Tap | Hooked Beak | Pinning Grip | Wing Brush | Cry From Above | Out of the Sun | Wing Cover |
 | Falcon | Quick Jab | Folded Dive | Buzz the Eyes | Fast Check | Come On, Come On | Never Stops | Feather Screen |
 
-The signature follows the role: **Attacker**: Deal 217% Strength damage, +40% under 35% Health, ignoring 50% of shields. **Healer**: Clear every negative effect. Heal all allies for 198% Instinct. Regain 62% Instinct a turn for 3 turns. **Protector**: Give all allies a shield of 186% Vitality for 2 turns. Throw 25% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. **Tracker**: Deal 110% Strength damage. Mark: the target takes 22% more damage for 2 turns. Bleed for 27% Strength a turn over 3 turns (stacks 3 times). (Numbers move with the talents.)
+The signature follows the role: **Attacker**: Deal 217% Strength damage, +40% under 35% Health, ignoring 50% of shields. **Healer**: Clear every negative effect. Heal all allies for 198% Instinct. Regain 62% Instinct a turn for 3 turns. **Protector**: Give all allies a shield of 186% Vitality for 2 turns. Throw 25% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. **Tracker**: Deal 110% Strength damage. Mark: the target takes 22% more damage for 2 turns. Bleed for 27% Strength a turn over 3 turns (stacks 3 times). (Numbers move with the talents.)
 
 ## Balance
 The tests play thousands of fights. A careful player usually wins, one who presses at random usually loses to a boss, basic attacks alone never beat one, and each of the four paths can beat every boss.

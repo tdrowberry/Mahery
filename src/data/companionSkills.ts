@@ -13,7 +13,7 @@ export const TALENTS: { id: CompanionTalent; name: string }[] = [
 ];
 export const TALENT_TOTAL = 12;
 export const ROLES: Record<CompanionRole, { name: string; text: string }> = {
-  striker: { name: 'Attacker', text: 'Hits hardest of all, and leaves most of the healing to you.' },
+  striker: { name: 'Attacker', text: 'Goes for the throat, and finishes off wounded enemies.' },
   mender: { name: 'Healer', text: 'Keeps you both standing through long fights.' },
   guardian: { name: 'Protector', text: 'Shields you, and makes your own blows heavier.' },
   tracker: { name: 'Tracker', text: 'Slows, weakens and marks them so you can finish it.' },

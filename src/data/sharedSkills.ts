@@ -77,9 +77,9 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
   },
   instinctSurge: {
     sharedKind: 'instinctSurge', icon: 'roar', anim: 'cast', target: 'friend', requires: requiresOf('instinctSurge'),
-    ranks: ranks3('friend', undefined, (r) => ({ cost: 7, cd: 5, free: r === 2, effects: [
-      { kind: 'status', status: 'strengthUp', duration: 3, magnitude: [0.3, 0.4, 0.4][r], target: 'target' },
-      { kind: 'status', status: 'instinctUp', duration: 3, magnitude: [0.3, 0.4, 0.4][r], target: 'target' },
+    ranks: ranks3('friend', undefined, (r) => ({ cost: 7, cd: 5, free: true, effects: [
+      { kind: 'status', status: 'strengthUp', duration: 3, magnitude: [0.2, 0.28, 0.36][r], target: 'target' },
+      { kind: 'status', status: 'instinctUp', duration: 3, magnitude: [0.2, 0.28, 0.36][r], target: 'target' },
     ] })),
   },
   weaken: {
@@ -109,7 +109,8 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
   quickStrike: {
     sharedKind: 'quickStrike', icon: 'wind', anim: 'cast', target: 'self', requires: requiresOf('quickStrike'),
     ranks: ranks3('self', undefined, (r) => ({ cost: 4, cd: 4, free: true, effects: [
-      { kind: 'status', status: 'speedUp', duration: 3, magnitude: [0.4, 0.5, 0.6][r], target: 'self' }, { kind: 'bond', amount: [6, 9, 12][r] },
+      { kind: 'status', status: 'speedUp', duration: 3, magnitude: [0.4, 0.5, 0.6][r], target: 'self' },
+      { kind: 'status', status: 'blur', duration: 9, magnitude: 1, target: 'self' }, { kind: 'bond', amount: [6, 9, 12][r] },
     ] })),
   },
   hamstring: {
@@ -124,6 +125,7 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
     sharedKind: 'rally', icon: 'rally', anim: 'cast', target: 'ally', requires: requiresOf('rally'),
     ranks: ranks3('ally', undefined, (r) => ({ cost: 8, cd: 3, effects: [
       { kind: 'revive', pct: [0.25, 0.35, 0.45][r] }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: [1.8, 2.3, 2.8][r] },
+      { kind: 'shield', scaling: 'vitality', multiplier: [0.8, 1, 1.2][r], duration: 2 },
     ] })),
   },
   markPrey: {

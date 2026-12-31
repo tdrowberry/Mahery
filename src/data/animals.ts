@@ -268,7 +268,7 @@ const wolf: AnimalDef = {
     rally: { name: 'Pack Call', flavor: 'A short bark, close and low. It means I am still here.' },
     secondBreath: { name: 'Steadying Breath', flavor: 'One breath in. The pack taught him that much.' },
     quickStrike: { name: 'Sudden Dash', flavor: 'Gone before the eye tracks him.' },
-    rendingClaw: { name: 'Rending Claws', flavor: 'He does not let go clean.' },
+    rendingClaw: { name: 'Rending Bite', flavor: 'He does not let go clean.' },
     hamstring: { name: 'Trip the Stride', flavor: 'A snap at the ankle. It changes how something runs, after.' },
     markPrey: { name: 'Single It Out', flavor: 'One look from the edge of the trees. The pack knows which.' },
     foulWound: { name: 'Bad Blood', flavor: 'A shallow bite, and nothing around it heals right.' },
@@ -764,7 +764,7 @@ const falcon: AnimalDef = {
     stand: { name: 'Feather Screen', flavor: 'Too fast to hit cleanly. He makes sure you are covered too.' },
     signature: { name: 'Never Stops', flavor: 'He was already turning for the next pass before the first one landed.' },
   },
-  ownTouch: { kind: 'quickStrike', text: 'Too fast to follow.', add: [{ kind: 'status', status: 'blur', duration: 9, magnitude: 1, target: 'self' }] },
+  ownTouch: { kind: 'quickStrike', text: 'Speed is the weapon.', add: [{ kind: 'status', status: 'strengthUp', duration: 3, magnitude: 0.25, target: 'self' }] },
   uniqueSkill: unique('falcon', {
     name: 'Wind Sprint',
     flavor: 'Momentum. Take another action right now.',

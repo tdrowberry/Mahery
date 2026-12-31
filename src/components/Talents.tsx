@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COMPANION_KINDS, ROLES, TALENTS } from '../data/companionSkills';
+import { COMPANION_KINDS, ROLES, TALENTS, talentOf } from '../data/companionSkills';
 import type { AnimalDef } from '../data/types';
 import { getCompanionSkills } from '../engine/skills';
 import { AbilityIcon } from './AbilityIcon';
@@ -20,13 +20,13 @@ export function TalentBars({ animal }: { animal: AnimalDef }) {
 export function CompanionStrip({ animal }: { animal: AnimalDef }) {
   const moves = getCompanionSkills(animal);
   const [at, setAt] = useState(COMPANION_KINDS.indexOf('signature'));
-  const k = moves[at];
+  const k = moves[at], talent = talentOf(animal, COMPANION_KINDS[at]);
   return (
     <div className="companion-strip">
       <div className="strip-row">
         {moves.map((m, i) => <button key={m.id} className={i === at ? 'on' : ''} aria-label={m.name} aria-pressed={i === at} onClick={() => setAt(i)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAt(i); }}><AbilityIcon id={m.id} /></button>)}
       </div>
-      <p><b>{k.name}</b> {k.ranks[0].summary}</p>
+      <p><b>{k.name}</b> <em className={`move-kind t-${talent}`}>{TALENTS.find((t) => t.id === talent)!.name}</em> {k.ranks[0].summary}</p>
     </div>
   );
 }

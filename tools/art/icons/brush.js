@@ -78,11 +78,13 @@ function gash(x1, y1, x2, y2, w, inside = '#e0281c', bend = 0.1) {
   slash(x1, y1, x2, y2, w * 1.5, '#1b0403', bend, '#3d0906'); slash(x1, y1, x2, y2, w * 0.85, inside, bend, '#ff9a6a');
 }
 /** what this animal's weapons leave behind */
-const WEAPON = { bear: ['claw', 4, 15], moose: ['gore', 3, 15], boar: ['tusk', 2, 17], wolf: ['claw', 4, 12], elk: ['gore', 4, 9], platypus: ['spur', 1, 18], mountainLion: ['claw', 4, 10], bobcat: ['claw', 5, 7], buffalo: ['tusk', 2, 24], eagle: ['talon', 3, 13], falcon: ['talon', 3, 8] };
+const WEAPON = { bear: ['claw', 4, 15], moose: ['gore', 3, 15], boar: ['tusk', 2, 17], wolf: ['fang', 4, 13], elk: ['gore', 4, 9], platypus: ['spur', 1, 18], mountainLion: ['claw', 4, 10], bobcat: ['claw', 5, 7], buffalo: ['tusk', 2, 24], eagle: ['talon', 3, 13], falcon: ['stoop', 3, 10] };
 function marks(animal, color, { x = 100, y = 100, r = 78, wound = false } = {}) {
   const [kind, n, w] = WEAPON[animal], cut = (a, b, d, e, bend = 0.12) => (wound ? gash(x + a, y + b, x + d, y + e, w, color, bend) : slash(x + a, y + b, x + d, y + e, w, color, bend));
   const k = r / 78;
   if (kind === 'claw') for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * (124 / n) * k, l = 1 - Math.abs(i - (n - 1) / 2) * 0.12; cut(o + 34 * k, -76 * k * l, o - 34 * k, 78 * k * l); }
+  else if (kind === 'fang') for (const m of [-1, 1]) for (let i = 0; i < 4; i++) { const o = (i - 1.5) * 40 * k, l = i % 3 ? 44 : 66; cut(o, m * (14 + (i % 3 ? 14 : 0)) * k, o * 1.12, m * (14 + l + 10) * k, m * o * 0.002); }
+  else if (kind === 'stoop') { for (let i = 0; i < n; i++) { const o = (i - 1) * 30 * k; cut(o - 62 * k, -72 * k + Math.abs(o) * 0.3, o + 40 * k, 62 * k, -0.1); } cut(74 * k, -56 * k, -58 * k, 66 * k, 0.14); }
   else if (kind === 'gore') for (const m of [-1, 1]) for (let i = 0; i < n; i++) { const o = i / n; cut(m * (10 + o * 30) * k, (74 - o * 30) * k, m * (22 + o * 78) * k, (-80 + o * 74) * k, m * 0.16); }
   else if (kind === 'tusk') { cut(-62 * k, -66 * k, -8 * k, 72 * k, 0.3); cut(62 * k, -66 * k, 8 * k, 72 * k, -0.3); }
   else if (kind === 'spur') { cut(-70 * k, -62 * k, 44 * k, 56 * k, 0.32); for (let i = 0; i < 5; i++) drop(x + between(10, 66) * k, y + between(28, 82) * k, between(5, 10), wound ? '#7ad13a' : color); }
