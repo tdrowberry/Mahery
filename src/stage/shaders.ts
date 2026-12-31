@@ -24,12 +24,18 @@ void main(){
   vec2 rest = aRest*.125; // stored in eighths of a pixel
   vec2 p = rest + aBend*.125*uT + aBend2*.125*uT2;
   float h = clamp(-p.y/uH, 0., 1.4);
-  float chest = smoothstep(.25,.7,h)*smoothstep(1.15,.7,h);
-  p.x *= 1. + uBreath*.018*chest;
-  p.y -= uBreath*uH*.008*smoothstep(.2,.8,h);
-  // the head and shoulders follow the hips a moment late
-  float lean = mix(uLean, uWhip, smoothstep(.45,1.05,h));
-  p.x += (lean + uSway*(.6+.4*h))*pow(h,1.35)*uH;
+  // a breath fills the chest and lifts the shoulders; the head rides on them and keeps its size
+  float chest = smoothstep(.38,.62,h)*smoothstep(.92,.72,h)*smoothstep(.34,.12,abs(p.x)/uH);
+  p.x += p.x*uBreath*.022*chest;
+  p.y -= uBreath*uH*.0055*smoothstep(.45,.75,h);
+  p.x += uBreath*uH*.003*smoothstep(.55,.95,h);
+  // he tips over his feet as one solid body, and from the hips up he follows a moment late: never sheared, or a face smears
+  float tip = uLean*smoothstep(0.,.4,h), c = cos(tip), s = sin(tip);
+  p = vec2(p.x*c-p.y*s, p.x*s+p.y*c);
+  p.x += uWhip*max(0.,h-.42)*uH;
+  // standing, the weight goes over from foot to foot: the hips move and the feet do not
+  p.x += uSway*uH*smoothstep(.0,.5,h)*(1.-.35*smoothstep(.6,1.,h));
+  p.y += abs(uSway)*uH*.22*smoothstep(.05,.45,h);
   // hair, feathers and tails are never quite still
   float loose = smoothstep(.1,.42,abs(rest.x)/uH)*smoothstep(.12,.6,h)*uLoose;
   p += vec2(sin(uTime*2.3+rest.y*.021+rest.x*.012), cos(uTime*1.9+rest.x*.024))*loose*uH*vec2(.0075,.0045);
@@ -58,6 +64,7 @@ in vec2 vUv; out vec4 o; uniform sampler2D uA, uB; uniform float uMix, uUse;
 void main(){
   vec2 q=vUv*uUse; vec4 a=texture(uA,q), b=texture(uB,q);
   float d=length(a-b), w=mix(.5,.09,smoothstep(.1,.55,d));
+  w=mix(w,.02,smoothstep(.3,.7,abs(a.a-b.a))); // a body is there or it is not: never half see-through
   o=mix(a,b,smoothstep(.5-w,.5+w,uMix));
 }`;
 
@@ -138,6 +145,7 @@ void main(){
     float m=0., g=0.;
     for(int i=0;i<10;i++){ float t=float(i)*.6283; m=max(m, tap(vUv+vec2(cos(t),sin(t))*px*3.4,0.).a); }
     g = tap(vUv,3.).a*.35 + tap(vUv,4.).a*.4 + tap(vUv,5.2).a*.4;
+    vec2 edge = smoothstep(vec2(0.),vec2(.05),min(vUv,1.-vUv)); g *= edge.x*edge.y*(1.-.92*smoothstep(uFeet-.07,uFeet+.004,vUv.y)); // gone before the picture ends, and never between somebody and his shadow
     r += vec4(uOutline.rgb*1.35,1.)*uOutline.a*m*(1.-r.a);
     float lick = .6+.75*fbm(vUv*vec2(20.,13.)+vec2(uSeed, uTime*2.2));
     r.rgb += uGlow.rgb*uGlow.a*g*lick*(1.-r.a*.972)*1.6;
@@ -196,13 +204,13 @@ void main(){
       if(y<0.||y>1.) continue;
       float bend=((r-.5)*.05+.005*sin(uTime*1.6+id*.35))*y*y, w=(.0034+.0036*r)*(1.-y*y*.9);
       float s=smoothstep(w,w*.3,abs(X-(id+.5)/n-(r3-.5)*.012-bend))*smoothstep(0.,.45,y)*clump;
-      if(s>a){ a=s; lit=.62+.62*y+.34*(r-.5); }
+      if(s>a){ a=s; lit=.6+.34*y+.22*(r-.5); }
     }
   }
   a*=smoothstep(1.,.5,abs(vUv.x*2.-1.))*uAlpha;
   vec3 c=texture(uGround, gl_FragCoord.xy/uSize-vec2(0.,.01)).rgb; float hi=max(c.r,max(c.g,c.b));
   a*=smoothstep(.16,.34,(hi-min(c.r,min(c.g,c.b)))/max(hi,.01)); // nothing grows on water or bare stone
-  o=vec4(c*lit*a,a);
+  a*=.82; o=vec4(c*lit*a,a);
 }`;
 
 export const BLOB_FS = `#version 300 es
@@ -369,7 +377,8 @@ void main(){
     float tail=smoothstep(-.35,.35,vP.x-mix(-1.7,1.2,smoothstep(.3,1.,vLife)));
     float streak=.35+1.05*vnoise(vec2(r*58.,an*1.6+vSeed));
     float lip=smoothstep(.75,.825,r);
-    a=body*open*tail*mix(streak,1.2,lip*.7)*1.3; c=mix(c,vec3(1.),lip*.7); hot=1.+1.3*lip*(1.-vLife); }
+    float tip=smoothstep(.5,-.3,vP.y); // both ends run out to a point
+    a=body*open*tail*tip*mix(streak,1.1,lip*.6)*1.25; c=mix(c,vec3(1.),lip*.5); hot=1.+1.3*lip*(1.-vLife); }
   else if(k==12){ // claw marks: three torn lines side by side
     float s=0., in_=0.;
     for(int i=-1;i<=1;i++){ float f=float(i), y=vP.y-f*.36-.16*(1.-vP.x*vP.x)+.05*f*vP.x; float len=.92-.12*abs(f); float rag=.75+.5*vnoise(vec2(vP.x*9.+f*7.,vSeed)); float w=.115*rag*pow(max(0.,1.-abs(vP.x)/len),.6)*(1.-.75*vLife); s=max(s, smoothstep(w,w*.35,abs(y))*step(.003,w)); in_=max(in_, smoothstep(w*.5,0.,abs(y))*step(.003,w)); }
@@ -380,15 +389,24 @@ void main(){
     a=body*(.45+n)*1.15; c*=clamp(.86+(n-n2)*3.4-vP.y*.34,.35,1.5); c=mix(c,c*uAir*1.5,.5); }
   else if(k==5){ a=step(abs(vP.x)+abs(vP.y)*1.7,.8); c*=.6+.9*step(0.,vP.y*.6-vP.x*.4); }                                 // shard
   else if(k==6){ float w=.42*(1.-vP.x*vP.x)*(1.-.35*vP.x), y=abs(vP.y-.18*vP.x*vP.x); a=smoothstep(w,w*.7,y); c*=(.62+.5*smoothstep(.0,.05,y))*(.8+.35*sin(vP.x*46.+y*30.)*smoothstep(.05,.2,y)); } // feather / leaf
-  else if(k==7){ float an=atan(vP.y,vP.x); float r=pow(abs(cos(an*3.+vSeed)),22.)+pow(abs(cos(an*2.+vSeed*2.)),40.); float core=pow(clamp(1.-d*2.1,0.,1.),1.2); a=pow(clamp(1.-d,0.,1.),1.3)*(r*.9+core*1.5); c=mix(c,vec3(1.),clamp(1.-d*2.4,0.,1.)); hot=1.+core*1.6; } // star burst
+  else if(k==7){ // a blow: a torn star of light with an empty heart, opening from the middle
+    float an=atan(vP.y,vP.x)/6.2832+.5, n=13., id=floor(an*n), f=abs(fract(an*n)-.5)*2., h=hash(vec2(id,floor(vSeed*9.)));
+    float reach=(.42+.56*h)*(1.-pow(f,.75)*.72), open=smoothstep(.0,.35,vLife), hole=mix(-.1,.62,smoothstep(.22,1.,vLife))*(.7+.5*h);
+    a=smoothstep(reach,reach-.12,d/mix(.45,1.,open))*smoothstep(hole,hole+.16,d); float core=pow(clamp(1.-d*2.,0.,1.),1.3)*(1.-smoothstep(.1,.5,vLife));
+    a=max(a*.9,core); c=mix(c,vec3(1.),clamp(.75-d*.9,0.,1.)*(1.-vLife)); hot=1.+.7*(1.-vLife)*clamp(1.-d,0.,1.); }
   else if(k==8){ float an=atan(vP.y,vP.x); float sag=.1*pow(abs(cos(an*5.)),1.5); float sp=smoothstep(.030,.004,abs(sin(an*5.+vSeed*.0))*d*.55); float q=fract((d+sag)*5.2)-.5; float rn=smoothstep(.10,.03,abs(q))*step(.12,d); a=max(sp,rn*.8)*smoothstep(1.,.88,d+sag)*(.55+.45*vnoise(vP*9.+vSeed)); } // web
   else if(k==9){ a=pow(clamp(1.-abs(vP.y),0.,1.),3.); float core=pow(clamp(1.-abs(vP.y)*2.4,0.,1.),2.); c=mix(c,vec3(1.),core); hot=1.+core*3.; a*=smoothstep(-1.,-.2,vP.x); }  // beam tail
   else if(k==10){ float s=length(vP*vec2(1.,.8)+vec2(0.,.2*max(0.,-vP.y))); a=smoothstep(.7,.55,s); c*=.7+.5*smoothstep(.7,.0,length(vP-vec2(.1,.15))); c+=smoothstep(.3,.0,length(vP-vec2(-.2,-.24)))*.7; }          // drop
-  else if(k==11){ float e=smoothstep(.98,.93,d)*smoothstep(.55,.97,d); float hx=smoothstep(.06,.0,abs(fract((vP.x*.866+vP.y*.5)*3.5)-.5))+smoothstep(.06,.0,abs(fract((vP.x*.866-vP.y*.5)*3.5)-.5)); float sw=smoothstep(.16,.0,abs(vP.y+1.2-vLife*3.4)); a=e+(.2+.7*sw)*hx*smoothstep(1.,.8,d)+.05*step(d,.95); hot=1.3+e; } // ward
+  else if(k==11){ // ward: a shell of six-sided plates, clear in the middle, with light running over it
+    float z=sqrt(max(0.,1.-d*d)); vec2 q=vP/(.55+z)*4.2; vec2 s=vec2(1.,1.732), ha=mod(q,s)-s*.5, hb=mod(q-s*.5,s)-s*.5; vec2 g=dot(ha,ha)<dot(hb,hb)?ha:hb; vec2 id=q-g; g=abs(g); float hx=max(dot(g,s*.5),g.x);
+    float seam=smoothstep(.40,.49,hx), rim=pow(clamp(1.-z,0.,1.),2.2)*smoothstep(1.,.965,d), wave=smoothstep(.34,.0,abs(vP.y+1.35-vLife*3.6)), plate=hash(floor(id*7.)+floor(vSeed));
+    float lit=smoothstep(.15,.0,abs(plate-fract(vLife*1.6)));
+    a=step(d,1.)*(rim*1.15+seam*(.10+.5*rim+.8*wave)+(.06*wave+.12*lit)*(.3+rim)); c=mix(c,vec3(1.),seam*wave*.5); hot=1.1+rim+wave*seam; }
   else if(k==14){ // a row of teeth hanging from a curved gum line
     float x=vP.x, gum=-.55+.42*x*x, cell=fract(x*3.5+.5)-.5, big=1.-.45*abs(x);
-    float tooth=smoothstep(.06,.0,abs(cell)*2.*.62-(1.-clamp((vP.y-gum)/(.95*big),0.,1.))*.5)*step(gum,vP.y)*step(vP.y,gum+.95*big);
-    a=max(tooth, smoothstep(.1,.02,abs(vP.y-gum)))*smoothstep(1.,.86,abs(x))*smoothstep(1.,.6,vLife); c=mix(c,vec3(1.),.45); hot=1.7; }
+    float t=clamp((vP.y-gum)/(.95*big),0.,1.), wide=(1.-t*t*.35-t*.62)*.5, e=abs(cell+.10*t*sign(x))*1.24; // curved, broad at the root and sharp at the tip
+    float tooth=smoothstep(wide,wide-.09,e)*step(gum,vP.y)*step(vP.y,gum+.95*big), side=smoothstep(wide*.2,wide,e);
+    a=tooth*smoothstep(1.,.86,abs(x))*smoothstep(1.,.5,vLife); c=mix(mix(vec3(1.,.96,.88),c,.25),c*.55,side*.8+(1.-t)*.25); hot=1.15; }
   else if(k==15){ // flame: a tongue that climbs and tears
     vec2 p=vec2(vP.x,vP.y*.5+.5); float n=fbm(vec2(p.x*2.2+vSeed,p.y*2.4+vLife*3.4+vSeed)); float up=1.-p.y; // up: 0 at the root
     float b=smoothstep(.62*(1.-up*.7),.0,abs(p.x+(n-.5)*.9*up)); float f=b*smoothstep(1.05,.0,up+(.5-n)*1.2+vLife*.7)*smoothstep(0.,.12,up); f=clamp(f*1.9,0.,1.);

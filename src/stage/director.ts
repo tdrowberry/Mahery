@@ -127,6 +127,7 @@ export class Director {
     if (!f) return;
     const targets = e.targets.map((t) => this.f(t)).filter((t): t is Fighter => !!t);
     const st = styleFor(f, e.skill);
+    this.silk = st.mark === 'web';
     this.say(e.skill.name, e.bond ? 'bond' : f.side === 'player' ? 'party' : 'enemy');
     f.setMood('idle');
     // Tail: whatever happens after the last thing this move caused (poison ticking and so on).
@@ -145,6 +146,9 @@ export class Director {
     if (soul) s.ghosts.delete(soul);
     for (const r of after) await this.outcome(r, state, null);
   }
+
+  /** the last move was thrown silk, so what it leaves behind is a web */
+  private silk = false;
 
   // ---------- the spirit of the bond ----------
 
@@ -171,7 +175,7 @@ export class Director {
   /** It runs on through whatever is in front of it, and is gone. */
   private spiritCharges(g: Fighter, toX: number, toY: number, ms = 330) {
     const s = this.s, x0 = g.x, y0 = g.y, l0 = g.lift, a = g.anim('special');
-    g.trailOn = true; g.leanTo = Math.sign(toX - x0) * 0.14;
+    g.front = true; g.trailOn = true; g.leanTo = Math.sign(toX - x0) * 0.14;
     void g.clip('special', [[2, ms * 0.25], [Math.max(3, a.hit), ms * 0.25], [Math.min(5, a.hit + 1), ms * 0.5]]);
     return s.tween(ms, (k) => {
       g.x = x0 + (toX - x0) * k; g.y = y0 + (toY - y0) * k; g.lift = l0 * (1 - k) - Math.sin(k * Math.PI) * g.height * 0.1; g.alpha = 0.85 * (1 - Math.max(0, (k - 0.6) / 0.4));
@@ -211,22 +215,25 @@ export class Director {
     f.leanTo = -dir * 0.09;
     s.focus((f.x + gx) / 2, f.midY, heavy ? 1.09 : 1.045);
     if (heavy) { fx.gather(f.x, f.midY, st.color, 0.26, 14, 18); f.glowTo = [...st.color, 0.9]; }
-    const coil = soul ? 430 : heavy ? 250 : 130;
+    const coil = soul ? 430 : heavy ? 330 : 210;
     if (soul) void this.spiritRises(soul, f, coil * 0.85);
     void f.clip(st.clip, [[0, coil * 0.5], [1, coil * 0.5]]);
     await s.wait(coil);
     // dash
     const x0 = f.x, y0 = f.y, far = Math.abs(gx - x0) > f.height * 0.25;
-    f.leanTo = dir * 0.17; f.trailOn = true;
+    f.leanTo = dir * 0.17; f.trailOn = true; f.front = true;
+    if (!all) this.aside(f, mark);
     sfx.whoosh(this.pan(f), heavy ? 1.3 : 1);
     if (far) fx.dust(x0, y0, dir, heavy ? 10 : 6);
     if (step) void this.stepIn(step, dir);
-    const run = far ? 165 : 90;
-    void f.clip(st.clip, hit > 2 ? [[2, run * 0.8]] : [[Math.max(0, hit - 1), run * 0.8]]);
-    await s.tween(run, (k) => { f.x = x0 + (gx - x0) * k; f.y = y0 + (gy - y0) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (heavy ? 0.16 : 0.055); }, ease.inOut);
+    // two running strides, reaching and gathering, and then the blow
+    const butt = f.sheet.anims.headbutt?.at, strides = far && butt !== undefined && !soul, run = strides ? 290 : far ? 190 : 100, last = f.anim(st.clip).at + (hit > 2 ? 2 : Math.max(0, hit - 1));
+    void f.run(strides ? [{ to: butt + 2, ms: 85 }, { to: butt + 1, ms: 75 }, { to: last, ms: 100 }] : [{ to: last, ms: run * 0.8 }]);
+    await s.tween(run, (k) => { f.x = x0 + (gx - x0) * k; f.y = y0 + (gy - y0) * k; f.lift = -Math.abs(Math.sin(k * Math.PI * (strides && !heavy ? 2 : 1))) * f.height * (heavy ? 0.16 : 0.055); }, strides ? ease.linear : ease.in);
     f.lift = 0; f.trailOn = false;
-    // blow by blow
+    // blow by blow, from closer
     const blows = this.blows(results);
+    if (!all) s.focus((f.x + mark.x * 2) / 3, mark.midY, heavy ? 1.13 : 1.075);
     if (soul) void this.spiritCharges(soul, mark.homeX + dir * mark.height * 0.75, mark.homeY + 5);
     if (soul) await s.wait(95);
     if (blows.length === 0) await f.clip(st.clip, [[hit, 60]]);
@@ -237,19 +244,22 @@ export class Director {
         if (b > 0) { void f.clip(other, [[at - 1, 70]]); await s.wait(72); sfx.whoosh(this.pan(f), 0.7); }
         await f.clip(other, [[at, b > 0 ? 45 : 55]]);
         f.lean = dir * 0.2; f.leanTo = dir * 0.05;
+        if (st.mark !== 'bite' && st.mark !== 'venom' && st.mark !== 'drain') fx.swipe(f.x + dir * f.height * 0.3, f.midY - f.height * 0.02, dir, f.height * (heavy ? 0.5 : 0.4), st.color, b % 2 ? -1.1 : 0);
       }
       await this.land(blows[b], f, dir, st, heavy, state);
       if (b < blows.length - 1) await s.wait(all ? 60 : 40);
     }
     // recover
     void f.clip(st.clip, [[Math.min(5, hit + 1), 110], [5, 110]]);
-    await s.wait(heavy ? 230 : 150);
+    await s.wait(heavy ? 330 : 240);
     f.leanTo = -dir * 0.05; f.glowTo = [...st.color, 0];
     const x1 = f.x, y1 = f.y;
     s.unfocus();
-    void f.rest();
-    await s.tween(far ? 250 : 120, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
-    f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
+    const beast = far && f.fourLegged;
+    if (beast) { f.face *= -1; f.trailOn = true; f.leanTo = 0; void f.clip(st.clip, [[2, 60], [1, 85], [2, 85], [Math.max(2, hit - 1), 60]]); } else void f.rest(); // an animal turns and runs home
+    await s.tween(far ? 310 : 140, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
+    if (beast) { f.face *= -1; f.trailOn = false; void f.rest(); }
+    f.front = false; this.aside(); f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
     if (far) fx.dust(f.x, f.y, -dir, 3);
     await s.wait(90);
   }
@@ -270,7 +280,8 @@ export class Director {
     fx.shock((one.x + two.x) / 2, one.y, C.bond, 0.9); s.shake(0.3);
     s.focus(t.x, t.midY, 1.16);
     sfx.whoosh(0, 1.6);
-    for (const f of [one, two]) { f.trailOn = true; f.leanTo = 0.2; fx.dust(f.x, f.y, 1, 9); }
+    this.aside(one, two, t);
+    for (const f of [one, two]) { f.glowTo = [...C.bond, 0.45]; f.front = true; f.trailOn = true; f.leanTo = 0.2; fx.dust(f.x, f.y, 1, 9); }
     void one.clip(lead, [[2, 150]]); void two.clip(wing, [[2, 150]]);
     const from = [one, two].map((f) => [f.x, f.y]);
     const reach = t.height * 0.34 + one.height * 0.12;
@@ -282,12 +293,16 @@ export class Director {
     void one.clip(lead, [[Math.max(3, one.anim(lead).hit), 40]]);
     await this.land(aDid, one, 1, { clip: '', way: 'melee', color: C.bond, mark: 'claws' }, true, state);
     await s.wait(70);
-    // the companion goes straight through and turns
+    // the companion goes straight through, and turns as he springs back
     void two.clip(wing, [[Math.max(3, two.anim(wing).hit), 40]]);
+    void one.clip(lead, [[Math.max(3, one.anim(lead).hit), 170], [Math.min(5, one.anim(lead).hit + 1), 130], [5, 190]]);
     const x0 = two.x, far = Math.min(s.w * 0.95, t.homeX + t.height * 0.55);
-    void s.tween(150, (k) => { two.x = x0 + (far - x0) * k; }, ease.out).then(() => { two.face = -1; });
-    await s.wait(60);
-    await this.land(bDid, two, 1, { clip: '', way: 'melee', color: C.white, mark: 'slash' }, true, state);
+    void s.tween(150, (k) => { two.x = x0 + (far - x0) * k; }, ease.out);
+    const next = bDid.find((e) => e.t === 'hit') as { unit: string } | undefined, second = next && this.f(next.unit);
+    if (second && second !== t) s.focus(second.x, second.midY, 1.12);
+    this.aside(one, two, t, ...(second ? [second] : []));
+    await s.wait(150);
+    await this.land(bDid, two, 1, { clip: '', way: 'melee', color: C.bond, mark: 'slash' }, true, state);
     fx.shock(t.x, t.y, C.bond, 1.5); fx.embers(t.x, t.y, t.height, 26, C.bond);
     s.flashScreen([1, 0.9, 0.65], 0.3);
     await s.wait(380);
@@ -295,9 +310,25 @@ export class Director {
     for (const f of [one, two]) { f.trailOn = false; f.leanTo = 0; f.glowTo = [...C.bond, 0]; void f.rest(); }
     const back = [one, two].map((f) => [f.x, f.y]);
     two.face = -1;
+    if (two.fourLegged) void two.clip(wing, [[2, 60], [1, 90], [2, 90]]);
     await s.tween(330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (i ? 0.45 : 0.1); }));
-    for (const f of [one, two]) { f.lift = 0; f.face = 1; f.squashV -= 1.4; fx.dust(f.x, f.y, 1, 3); }
+    this.aside();
+    void two.rest();
+    for (const f of [one, two]) { f.front = false; f.lift = 0; f.face = 1; f.squashV -= 1.4; fx.dust(f.x, f.y, 1, 3); }
     await s.wait(120);
+  }
+
+  /** While two of them are at it, the rest stand back in the shade. */
+  private aside(...busy: Fighter[]) {
+    const { s } = this, foe = busy.find((b) => b.side !== busy[0].side);
+    for (const f of s.fighters.values()) {
+      f.asideTo = busy.length && !busy.includes(f) ? 1 : 0;
+      if (!f.asideTo || f.mood === 'down') continue;
+      // whoever stands close to the blow gives ground, away from it: nobody is hidden behind the two who fight
+      const by = foe && f.side === foe.side ? foe.homeX : null, d = by === null ? 0 : f.homeX - by, ahead = (f.homeX - (by ?? 0)) * (busy[0].homeX - (by ?? 0)) > 0, room = Math.max(f.height, busy[0].height * 0.8) * (ahead ? 1.5 : 0.85); // on the striker's side he has to get right round behind him
+      const way = d || f.homeY - (foe?.homeY ?? 0) || 1, to = by === null ? 0 : Math.sign(way) * Math.max(0, room - Math.abs(d));
+      f.yieldX = Math.min(s.w * 0.97 - f.homeX, Math.max(s.w * 0.4 - f.homeX, to));
+    }
   }
 
   private async stepIn(r: { from: string; to: string }, dir: number) {
@@ -322,11 +353,14 @@ export class Director {
         const power = Math.min(1.7, 0.75 + (e.amount + e.absorbed) / max * 2.2 + (e.crit ? 0.35 : 0) + (heavy ? 0.4 : 0));
         const x = t.cx - dir * t.height * 0.1, y = t.midY - t.height * 0.02, pan = this.pan(t);
         const blocked = e.absorbed > 0 && e.amount < e.absorbed;
+        t.health(e.health, max);
+        // his shield takes it: he braces behind it
+        if (blocked && t.mood === 'idle' && t.sheet.anims.guard) { const at = t.sheet.anims.guard.at; void t.run([{ to: at, ms: 50 }, { to: at, ms: 330 }, { to: t.stand, ms: 200 }]); }
         // the stop
-        t.flash = [1, 0.95, 0.84, 0.42];
-        from.flash = [1, 0.96, 0.85, 0.22];
+        t.flash = [1, 0.95, 0.84, 0.3];
+        from.flash = [1, 0.96, 0.85, 0.12];
         t.hitFrom(dir, blocked ? power * 0.4 : power);
-        if (t.mood !== 'staggered' && t.mood !== 'charging' && !blocked) { const at = t.anim('death').at; void t.run([{ to: at + 1, ms: 45 }, { to: at + 1, ms: 150 }, { to: t.anim('idle').at, ms: 170 }]); }
+        if (t.mood !== 'staggered' && t.mood !== 'charging' && !blocked) { const at = t.anim('death').at; void t.run([{ to: at + 1, ms: 45 }, { to: at + 1, ms: 150 }, { to: t.stand, ms: 170 }]); }
         if (t.mood === 'charging') t.tremble = 1.4;
         if (e.absorbed > 0) { fx.ward(t.x, t.y, t.height, C.ice); sfx.block(pan); }
         if (st.mark === 'claws') { fx.claws(x, y, dir, st.color, power); sfx.claw(pan); }
@@ -358,7 +392,9 @@ export class Director {
         this.pop(t, e.blur ? 'Shadow' : 'Dodged', 'miss', 0.9);
         t.trailOn = true;
         if (e.blur) { fx.feathers(t.x, t.midY, [0.08, 0.08, 0.13], 14); fx.p.add({ x: t.x, y: t.midY, size: t.height * 0.4, kind: K.smoke, life: 0.6, color: C.shadow, add: false, alpha: 0.7, grow: 60 }); }
-        void s.tween(260, (k) => { t.push = dir * Math.sin(k * Math.PI) * t.height * 0.24; }, ease.linear).then(() => { t.trailOn = false; });
+        // a dodge has to be seen: a hop back out of reach, a beat there, and in again
+        t.leanTo = dir * 0.2;
+        void s.tween(430, (k) => { const out = k < 0.3 ? ease.out(k / 0.3) : k < 0.55 ? 1 : 1 - ease.inOut((k - 0.55) / 0.45); t.push = dir * out * t.height * 0.4; t.lift = k < 0.3 ? -Math.sin((k / 0.3) * Math.PI) * t.height * 0.07 : 0; if (k > 0.55) t.leanTo = 0; }, ease.linear).then(() => { t.trailOn = false; t.lift = 0; t.leanTo = 0; });
         await s.wait(40);
       } else await this.outcome(e, state, from);
     }
@@ -467,7 +503,10 @@ export class Director {
     if (soul?.spirit) color = soul.spirit as RGB;
     f.glowTo = [...color, 0.75];
     fx.gather(f.x, f.midY, color, 0.32, 12, 18);
-    if (human) void f.clip(st.clip, [[1, 130], [2, 130], [3, 120]]);
+    // a roar is roared and a guard is taken up; everything else is thrown from the hands
+    const A = f.sheet.anims, stance = icon === 'roar' ? A.win : icon === 'shield' || icon === 'guardAlly' || icon === 'resolve' ? A.guard : undefined;
+    if (stance) { void f.run([{ to: stance.at, ms: 170 }, { to: stance.at, ms: 420 }]); if (icon === 'roar') f.leanV -= f.face * 0.8; }
+    else if (human) void f.clip(st.clip, [[1, 130], [2, 130], [3, 120]]);
     else { f.squashV += 1.6; f.leanV += f.face * -1; }
     if (icon === 'roar' || icon === 'summon') { sfx.roar(this.pan(f)); s.shake(0.25); }
     await s.wait(330);
@@ -489,7 +528,7 @@ export class Director {
     for (const r of results) await this.outcome(r, state, f);
     await s.wait(260);
     f.glowTo = [...color, 0];
-    if (human) void f.clip(st.clip, [[5, 150]]).then(() => f.rest());
+    if (stance) void f.rest(); else if (human) void f.clip(st.clip, [[5, 150]]).then(() => f.rest());
     await s.wait(170);
   }
   private beam(f: Fighter, t: Fighter, color: RGB) {
@@ -571,14 +610,14 @@ export class Director {
         else if (e.status === 'bleed') { fx.blood(f.x, f.midY, f.face * -1, 9); f.flash = [0.9, 0.1, 0.1, 0.55]; sfx.hit(this.pan(f), 0.4); }
         else { fx.impact(f.x, f.midY, f.face * -1, C.ice, 0.5); f.flash = [0.7, 0.85, 1, 0.6]; sfx.block(this.pan(f)); }
         f.hitFrom(-f.face, 0.25);
-        v.patch(e.unit, { health: e.health });
+        v.patch(e.unit, { health: e.health }); f.health(e.health, state.units[e.unit].maxHealth);
         this.pop(f, String(e.amount), tone, e.burst ? 1.15 : 0.8);
         await s.wait(240);
         break;
       }
       case 'heal':
         if (!f || e.amount <= 0) break;
-        v.patch(e.unit, { health: e.health });
+        v.patch(e.unit, { health: e.health }); f.health(e.health, state.units[e.unit].maxHealth);
         fx.rise(f.x, f.y, f.height, C.heal, 26); f.flash = [0.6, 1, 0.65, 0.35]; sfx.heal();
         this.pop(f, `+${e.amount}`, 'heal', 0.95);
         await s.wait(150);
@@ -593,6 +632,7 @@ export class Director {
         if (!f) break;
         v.patch(e.unit, { guard: e.guard });
         fx.ward(f.x, f.y, f.height, C.ice); sfx.shield();
+        if (f.mood === 'idle' && f !== by && f.sheet.anims.guard) { const at = f.sheet.anims.guard.at; void f.run([{ to: at, ms: 160 }, { to: at, ms: 420 }, { to: f.stand, ms: 220 }]); }
         this.pop(f, `+${e.amount} Shield`, 'shield', 0.75);
         await s.wait(140);
         break;
@@ -604,10 +644,10 @@ export class Director {
         if (['guard', 'charging', 'staggered', 'airborne'].includes(e.id)) break;
         const bad = NEGATIVE.includes(e.id);
         this.pop(f, `${statusLabel(e.id)}${e.stacks && e.stacks > 1 ? ` ×${e.stacks}` : ''}`, bad ? 'bad' : 'note', 0.66, 0.34);
-        if (e.id === 'speedDown') fx.web(f.x, f.y - f.height * 0.16, f.height * 0.2);
+        if (e.id === 'speedDown') { if (this.silk) fx.web(f.x, f.y - f.height * 0.16, f.height * 0.2); else fx.drag(f.x, f.y, f.height, C.ice); }
         else if (e.id === 'marked') { fx.p.add({ x: f.x, y: f.midY - f.height * 0.5, size: fx.u * 9, grow: -fx.u * 8, kind: K.dash, life: 0.6, color: C.blood, spin: 3 }); sfx.curse(); }
         else if (e.id === 'rot' || e.id === 'weaken') fx.sink(f.x, f.y, f.height, e.id === 'rot' ? C.rot : C.violet, 9);
-        else if (e.id === 'stun') { this.pop(f, 'Loses a turn', 'bad', 0.7, 0.5); sfx.stagger(this.pan(f)); fx.web(f.x, f.midY, f.height * 0.4); }
+        else if (e.id === 'stun') { this.pop(f, 'Loses a turn', 'bad', 0.7, 0.5); sfx.stagger(this.pan(f)); if (this.silk) fx.web(f.x, f.midY, f.height * 0.4); else fx.drag(f.x, f.y, f.height, C.gold); }
         else if (e.id === 'protect' || e.id === 'standTogether') { fx.ward(f.x, f.y, f.height, C.gold); }
         else if (e.id === 'blur') fx.feathers(f.x, f.midY, [0.08, 0.08, 0.14], 16);
         await s.wait(70);
@@ -676,7 +716,7 @@ export class Director {
       case 'revive':
         if (!f) break;
         v.patch(e.unit, { health: e.health, down: false });
-        f.dim = 1;
+        f.dim = 1; f.health(e.health, state.units[e.unit].maxHealth);
         f.mood = 'idle';
         fx.rise(f.x, f.y, f.height, C.heal, 40); sfx.heal();
         void f.clip('death', [[4, 130], [3, 130], [2, 130], [1, 130], [0, 130]]).then(() => f.rest());
@@ -687,7 +727,7 @@ export class Director {
       case 'end':
         await s.wait(e.victory ? 620 : 900);
         s.desatTo = e.victory ? 0 : 0.8;
-        if (e.victory) { sfx.victory(); for (const id of ['mahery', 'companion']) { const p = this.f(id); if (p && p.mood !== 'down') fx.rise(p.x, p.y, p.height, C.gold, 26); } } else sfx.defeat();
+        if (e.victory) { sfx.victory(); for (const id of ['mahery', 'companion']) { const p = this.f(id); if (p && p.mood !== 'down') { fx.rise(p.x, p.y, p.height, C.gold, 26); const won = p.sheet.anims.win ? p.clip('win', [[0, 200], [0, 1000]]) : p.clip('special', [[1, 200], [1, 650]]); if (p.sheet.anims.win) p.leanV -= p.face * 1.2; void won.then(() => p.rest()); p.glowTo = [...C.gold, 0.5]; sfx.roar(this.pan(p)); } } } else sfx.defeat();
         await s.wait(420);
         break;
       default: break;
@@ -729,7 +769,7 @@ export class Director {
       if (u.health <= 0) { if (f.mood !== 'down') void this.fall(f); continue; }
       f.hidden = air;
       this.dress(f, u);
-      this.showSigns(f, u);
+      this.showSigns(f, u); f.health(u.health, u.maxHealth);
       f.alpha = 1; f.dissolve = 0;
       if (u.statuses.some((x) => x.id === 'staggered')) f.setMood('staggered');
       else if (u.charged) { f.setMood('charging'); f.tremble = 1; f.leanTo = -f.face * 0.1; f.glowTo = [...C.fire, 0.85]; }
