@@ -78,20 +78,16 @@ export class Effects {
   /** the colour of the ground here, for dust kicked up from it */
   ground: RGB = [0.55, 0.48, 0.38];
   readonly lights: Glow[] = [];
-  /** pressure waves that bend the picture as they pass */
-  readonly waves: { x: number; y: number; t: number; ms: number; p: number }[] = [];
   constructor(readonly p: Particles, public u = 10) {}
 
   light(x: number, y: number, c: RGB, power = 1, ms = 260, reach = 26, rise = 0.06, on?: Glow['on']) {
     if (this.lights.length > 11) this.lights.shift();
     this.lights.push({ x, y, c, p: power, r: reach * this.u, ms, t: 0, rise, on });
   }
-  wave(x: number, y: number, power = 1, ms = 420) { if (this.waves.length > 2) this.waves.shift(); this.waves.push({ x, y, t: 0, ms, p: power }); }
   step(dt: number) {
     for (const l of this.lights) { l.t += dt * 1000; const at = l.on?.(); if (at) [l.x, l.y] = at; }
-    for (const w of this.waves) w.t += dt * 1000;
     const keep = <T extends { t: number; ms: number }>(a: T[]) => { let n = 0; for (const v of a) if (v.t < v.ms) a[n++] = v; a.length = n; };
-    keep(this.lights); keep(this.waves);
+    keep(this.lights);
   }
 
   impact(x: number, y: number, dir: number, color: RGB, power = 1) {
@@ -150,7 +146,6 @@ export class Effects {
   shock(x: number, y: number, color: RGB, power = 1, air = false) {
     const { p, u } = this;
     this.light(x, y - u * 2, color, 2.4 * power, 460, 34 * power);
-    this.wave(x, y, power);
     for (const [s, d] of [[92, 0], [62, 0.07]] as const) p.add({ x, y, size: u * 3, grow: u * s * power, stretch: 1, kind: K.ring, life: 0.5, color, alpha: air ? 0.3 : 0.75, delay: d, flat: !air });
     p.add({ x, y, size: u * 14 * power, grow: u * 18, kind: K.glow, life: 0.3, color, alpha: air ? 0.3 : 0.5, flat: !air });
   }

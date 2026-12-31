@@ -266,9 +266,9 @@ void main(){
   if (aspect>tex) p.y *= tex/aspect; else p.x *= aspect/tex;
   vec2 q = p+vec2(.5,.5+uRise);
   vec3 map = texture(uMap, q).rgb; vec4 drift = texture(uDrift, vec2(vUv.x, 1.-vUv.y));
-  // a breath of wind through grass and leaves
-  float gust = drift.r, dry = 1.-map.b;
-  q.x += (gust-.5)*uWind*.0036*near*dry + sin(q.y*190.+q.x*60.+uTime*2.1)*uWind*.00022*near*dry;
+  // a breath of wind through grass and leaves: a ripple finer than a pixel or two, never the ground itself sliding
+  float dry = 1.-map.b;
+  q.x += sin(q.y*190.+q.x*60.+uTime*2.1)*uWind*.00022*near*dry;
   q.y += sin(q.x*46.+uTime*1.7)*uWind*.0005*near*dry;
   // water runs towards us and bends what it shows
   float flow = 0.;
@@ -447,16 +447,11 @@ void main(){ vec2 d=(uAt-vUv)*uReach/14.; float j=uFirst>.5?hash(gl_FragCoord.xy
 
 export const POST_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;
-uniform sampler2D uTex, uBloom, uRays; uniform float uPunch, uDesat, uVignette, uTime, uRayP; uniform vec4 uFlash; uniform vec3 uLift, uGain, uSun; uniform vec2 uFocus, uPx, uStage;
-uniform vec4 uWaves[3]; // a pressure wave: x, y, how far out it is, how hard it pushes
+uniform sampler2D uTex, uBloom, uRays; uniform float uDesat, uVignette, uTime, uRayP; uniform vec4 uFlash; uniform vec3 uLift, uGain, uSun; uniform vec2 uPx, uStage;
 ${NOISE}
 void main(){
-  vec2 uv=vUv; float asp=uStage.x/uStage.y;
-  for(int i=0;i<3;i++) if(uWaves[i].w>.0005){ vec2 d=(uv-uWaves[i].xy)*vec2(asp,1.); float r=length(d), k=(r-uWaves[i].z)/.055; uv -= d/max(r,.001)*exp(-k*k)*uWaves[i].w*vec2(1./asp,1.); }
-  vec2 d=uv-uFocus; vec3 c;
-  if(uPunch>.001){ c=vec3(0.); for(int i=0;i<8;i++){ float k=float(i)/8.*uPunch*.055; c+=vec3(texture(uTex,uv-d*(k+uPunch*.006)).r, texture(uTex,uv-d*k).g, texture(uTex,uv-d*(k-uPunch*.006)).b); } c/=8.; }
-  else { c=texture(uTex,uv).rgb; vec3 s=(texture(uTex,uv+vec2(uPx.x,0.)).rgb+texture(uTex,uv-vec2(uPx.x,0.)).rgb+texture(uTex,uv+vec2(0.,uPx.y)).rgb+texture(uTex,uv-vec2(0.,uPx.y)).rgb)*.25;
-    vec3 x=c-s; c=max(c+clamp(x,-.12,.12)*.28,0.); }
+  vec2 uv=vUv; vec3 c=texture(uTex,uv).rgb, s=(texture(uTex,uv+vec2(uPx.x,0.)).rgb+texture(uTex,uv-vec2(uPx.x,0.)).rgb+texture(uTex,uv+vec2(0.,uPx.y)).rgb+texture(uTex,uv-vec2(0.,uPx.y)).rgb)*.25;
+  vec3 x=c-s; c=max(c+clamp(x,-.12,.12)*.28,0.);
   c+=texture(uBloom,uv).rgb*.42;
   c+=texture(uRays,uv).rgb*uSun*uRayP;
   c=c*uGain+uLift*(1.-min(c,1.));
