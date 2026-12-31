@@ -106,7 +106,7 @@ function mesh(rig: Rig, n: number): PartMesh {
       b = [at, at + 1, at + 2]; k = [1 - lo, lo * (1 - hand), lo * hand];
     } else {
       const wide = rig.legs.length || rig.arms.length ? 0.22 : 0.05;
-      const up = 1 - step(-18, rig.legs.length || rig.arms.length ? 54 : rig.head * 0.35, y - rig.neck[1] + Math.abs(x - rig.neck[0]) * wide - 8), chest = 1 - step(rig.waist - 70, rig.hip + 10, y);
+      const people = rig.legs.length || rig.arms.length, up = 1 - step(people ? -18 : -rig.head * 0.25, people ? 54 : rig.head * 0.6, y - rig.neck[1] + Math.abs(x - rig.neck[0]) * wide - 8), chest = 1 - step(rig.waist - 70, rig.hip + 10, y);
       b = [HIP, CHEST, HEAD]; k = [(1 - chest) * (1 - up), chest * (1 - up), up];
       if (rig.limbs) { // the thighs are on the body, and the cloth between them goes with both
         const d = rig.limbs.map((l) => Math.abs(x - lerp(l[0][0], l[1][0], Math.min(1, Math.max(0, (y - l[0][1]) / (l[1][1] - l[0][1])))))), hold = step(rig.hip, rig.hip + 190, y) * (1 - step(105, 190, Math.min(...d))), m = step(-70, 70, d[0] - d[1]);
@@ -191,9 +191,12 @@ function bendMan(rig: Rig & { limbs: Leg[] }, part: PartMesh, p: Now, t: number,
     M.push(...manLegs(rig as Man, hip as Mat, gait, dir)); bodies.set(rig, M);
   }
   const n = part.src.length / 2, out = new Float32Array(n * 2), body = part === meshesOf(rig)[0], cy = rig.neck[1] + (rig.waist - rig.neck[1]) * 0.42, ry = (rig.waist - rig.neck[1]) * 0.6, fill = air * 0.011 * deep;
+  // hair and feathers beside the face stir in the air
+  const fx = rig.eyes.length ? rig.eyes.reduce((q, e) => q + e[0], 0) / rig.eyes.length : rig.neck[0], fy = rig.eyes.length ? rig.eyes[0][1] : rig.neck[1] - rig.head * 0.6, wind = still || !body ? 0 : rig.head * 0.02;
   for (let v = 0; v < n; v++) {
     let x = part.src[v * 2]; const y = part.src[v * 2 + 1]; let X = 0, Y = 0;
     if (body && fill) x += (x - rig.neck[0]) * fill * Math.exp(-(((y - cy) / ry) ** 2)) * part.w[v * 3 + 1];
+    if (wind && y > fy && y < fy + rig.head * 2.4) x += wind * (Math.sin(t * 1.25 + y * 0.011) + 0.5 * Math.sin(t * 2.3 + y * 0.02 + x * 0.01)) * step(rig.head * 0.4, rig.head * 0.8, Math.abs(part.src[v * 2] - fx)) * step(fy, fy + rig.head * 0.5, y) * (1 - step(fy + rig.head * 1.3, fy + rig.head * 2.4, y));
     for (let k = 0; k < 3; k++) { const w = part.w[v * 3 + k]; if (!w) continue; const m = M[part.bones[v * 3 + k]]; X += w * (m[0] * x + m[2] * y + m[4]); Y += w * (m[1] * x + m[3] * y + m[5]); }
     out[v * 2] = X; out[v * 2 + 1] = Y;
   }
@@ -208,12 +211,12 @@ export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: numbe
     return beastBend(beast, part.src, part.skin, frames.get(rig)!, part === meshesOf(rig)[0], pose, T, seed);
   }
   if (rig.limbs) return bendMan(rig as Rig & { limbs: Leg[] }, part, p, still ? 0 : time + seed * 7.3, seed, still, gait);
-  const t = still ? 0 : time + seed * 7.3, breath = Math.sin(t * 1.5), dir = rig.face || 1, people = rig.legs.length > 0 || rig.arms.length > 0;
+  const t = still ? 0 : time + seed * 7.3, breath = lungs(t, 4.2 - p.pant * 2.6) * 2 - 1, dir = rig.face || 1, people = rig.legs.length > 0 || rig.arms.length > 0;
   const stride = p.walk ? Math.sin(t * 5.2) * p.walk : 0, waist: P = [rig.neck[0], rig.waist], feet: P = [rig.neck[0], rig.h];
   const hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
   const hip: M = mul(mul(turn(hub, p.roll * dir), [1, 0, 0, 1, 0, p.walk ? -Math.abs(Math.cos(t * 5.2)) * 9 * p.walk : 0]), turn(feet, p.tip * dir));
-  const chest = mul(hip, mul([1, 0, 0, 1, Math.sin(t * 0.55) * 1.6, -breath * (people ? 2.1 : 3)], turn(waist, p.lean * dir + Math.sin(t * 0.62 + 1) * 0.35 + stride * 1.2)));
-  const head = mul(chest, turn(rig.neck, p.head * dir + Math.sin(t * 0.83 + 2) * (people ? 0.7 : 1.1)));
+  const chest = mul(hip, mul([1, 0, 0, 1, Math.sin(t * 0.55) * 1.6, -breath * (people ? 2.1 : 3) * (1 + p.pant * 2)], turn(waist, p.lean * dir + Math.sin(t * 0.62 + 1) * 0.35 + stride * 1.2)));
+  const nod = people ? p.head : 8 * Math.tanh(p.head / 8), head = mul(chest, turn(rig.neck, nod * dir + Math.sin(t * 0.83 + 2) * (people ? 0.7 : 1.1)));
   const M: M[] = [hip, chest, head];
   rig.arms.forEach((a, i) => {
     const [s, e, h] = i ? p.far : p.near, out = rig.face ? dir : i ? -1 : 1, sway = Math.sin(t * 0.9 + i * 2) * 0.8 + (i ? stride : -stride) * 9;
