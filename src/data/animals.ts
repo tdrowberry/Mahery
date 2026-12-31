@@ -69,7 +69,6 @@ const bear: AnimalDef = {
     stand: { name: 'Body Block', flavor: 'He puts himself between you and whatever is coming.' },
     signature: { name: "Guardian's Embrace", flavor: 'He plants himself over you and refuses to let anything through.' },
   },
-  ownTouch: { kind: 'guardStance', text: 'The hide closes over: it also mends you a little each turn.', add: [{ kind: 'status', status: 'regen', duration: 2, magnitude: 0.4, target: 'target', scaling: 'instinct' }] },
   uniqueSkill: unique('bear', {
     name: "Hibernator's Resolve",
     flavor: 'Dig in. For two turns, almost nothing gets through, and what does comes back.',
@@ -152,7 +151,6 @@ const moose: AnimalDef = {
     stand: { name: 'Stand Between', flavor: 'He plants himself in the way. Nothing gets past.' },
     signature: { name: "Herd's Wall", flavor: 'He puts the whole weight of himself between you and the world.' },
   },
-  ownTouch: { kind: 'slam', text: 'A shoulder like a falling tree: it breaks a wind-up.', add: [{ kind: 'interrupt', impact: 3 }] },
   uniqueSkill: unique('moose', {
     name: 'Antler Charge',
     flavor: 'Close the gap. Hit the one in front and whoever is fool enough to stand behind.',
@@ -220,7 +218,6 @@ const boar: AnimalDef = {
     stand: { name: 'Body in the Way', flavor: 'He steps in front without being asked.' },
     signature: { name: 'No Way Back', flavor: 'He puts his head down and leaves himself no way to stop.' },
   },
-  ownTouch: { kind: 'bloodFrenzy', text: 'Rage feeds rage: he hits harder while it lasts.', add: [{ kind: 'status', status: 'strengthUp', duration: 3, magnitude: 0.2, target: 'self' }] },
   uniqueSkill: unique('boar', {
     name: 'Reckless Rampage',
     flavor: 'The worse it looks, the harder he hits.',
@@ -288,7 +285,6 @@ const wolf: AnimalDef = {
     stand: { name: 'Between You and It', flavor: 'He steps into the gap without being told to.' },
     signature: { name: 'The Pack Is Two', flavor: 'One holds, one bites. It has always worked with two.' },
   },
-  ownTouch: { kind: 'markPrey', text: 'The pack closes in: what he singles out cannot run.', add: [{ kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.25, target: 'target' }] },
   uniqueSkill: unique('wolf', {
     name: 'Pack Instinct',
     flavor: 'Every weakness on the target is another wolf at its throat.',
@@ -356,7 +352,6 @@ const elk: AnimalDef = {
     stand: { name: 'Herd Shield', flavor: 'He stands between you and it, like the whole herd stood there.' },
     signature: { name: 'Herd of Two', flavor: 'As far as he is concerned, a herd of two is still a herd. He leads it like one.' },
   },
-  ownTouch: { kind: 'rally', text: 'A leader is heard: whoever he calls comes back stronger.', add: [{ kind: 'status', status: 'strengthUp', duration: 3, magnitude: 0.25, target: 'target' }] },
   uniqueSkill: unique('elk', {
     name: "Herd's Blessing",
     flavor: 'The herd is the two of you. Lend strength to both. Alone, gather it inward instead.',
@@ -424,7 +419,6 @@ const platypus: AnimalDef = {
     stand: { name: 'Slippery Cover', flavor: 'He gets between you and trouble, loose and hard to pin down.' },
     signature: { name: 'Underestimated', flavor: 'Calm, venomous, and entirely too relaxed about saving your life.' },
   },
-  ownTouch: { kind: 'foulWound', text: 'Venom numbs the arm as well.', add: [{ kind: 'status', status: 'weaken', duration: 3, magnitude: 0.14, target: 'target' }] },
   uniqueSkill: unique('platypus', {
     name: 'Venom Spur',
     flavor: 'A quick jab from the heel spur. The venom does the slow work.',
@@ -492,7 +486,6 @@ const mountainLion: AnimalDef = {
     stand: { name: 'Between the Lines', flavor: 'He puts himself in the one spot that matters.' },
     signature: { name: 'The Wait Is Over', flavor: 'He was sure a while ago. He was only being polite.' },
   },
-  ownTouch: { kind: 'powerStrike', text: 'He saves it for the end of the hunt.', execute: { belowPct: 0.4, bonus: 0.4 } },
   uniqueSkill: unique('mountainLion', {
     name: 'Ambush Pounce',
     flavor: 'Devastating as an opener. Later, it finishes what is already wounded.',
@@ -560,7 +553,6 @@ const bobcat: AnimalDef = {
     stand: { name: 'Reluctant Cover', flavor: 'She steps in front like it is an inconvenience. It is not.' },
     signature: { name: 'Nowhere to Hide', flavor: 'She shows you exactly where to hit it. She sounds bored about it.' },
   },
-  ownTouch: { kind: 'rendingClaw', text: 'She never leaves a cut without marking where the next one goes.', add: [{ kind: 'status', status: 'marked', duration: 2, magnitude: 0.12, target: 'target' }] },
   uniqueSkill: unique('bobcat', {
     name: 'Shadow Stalk',
     flavor: 'Come from nowhere. The strike always finds the soft spot, and it keeps bleeding.',
@@ -628,7 +620,6 @@ const buffalo: AnimalDef = {
     stand: { name: 'Bulwark', flavor: 'He becomes the wall you hide behind.' },
     signature: { name: 'Immovable', flavor: 'Slow to start. Impossible to stop. Impossible to move, too, once he decides to stay.' },
   },
-  ownTouch: { kind: 'secondWind', text: 'He eats, and nothing moves him.', add: [{ kind: 'shield', scaling: 'vitality', multiplier: 0.7, duration: 2 }] },
   uniqueSkill: unique('buffalo', {
     name: 'Unstoppable Stampede',
     flavor: 'Everything in front of him goes down. Everything on him shakes off.',
@@ -696,7 +687,6 @@ const eagle: AnimalDef = {
     stand: { name: 'Wing Cover', flavor: 'Wings spread wide, a wall of feather and bone, over you this time.' },
     signature: { name: 'Out of the Sun', flavor: 'You look up, and there is only light. Then there is him.' },
   },
-  ownTouch: { kind: 'unmake', text: 'What the wind strips bare, he can see.', add: [{ kind: 'status', status: 'marked', duration: 2, magnitude: 0.2, target: 'target', on: 'foe' }] },
   uniqueSkill: unique('eagle', {
     name: 'Skyfall Dive',
     flavor: 'Leap up out of reach. At the start of your next turn, come down hard.',
@@ -764,7 +754,6 @@ const falcon: AnimalDef = {
     stand: { name: 'Feather Screen', flavor: 'Too fast to hit cleanly. He makes sure you are covered too.' },
     signature: { name: 'Never Stops', flavor: 'He was already turning for the next pass before the first one landed.' },
   },
-  ownTouch: { kind: 'quickStrike', text: 'Speed is the weapon.', add: [{ kind: 'status', status: 'strengthUp', duration: 3, magnitude: 0.25, target: 'self' }] },
   uniqueSkill: unique('falcon', {
     name: 'Wind Sprint',
     flavor: 'Momentum. Everything you just did, you can do again.',

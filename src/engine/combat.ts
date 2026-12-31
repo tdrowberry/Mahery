@@ -846,8 +846,10 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
         break;
       }
       case 'interrupt': {
-        const u = s.units[actual(primaryId)];
-        if (!missed.has(primaryId) && u.charged) applyImpact(s, u.id, e.impact);
+        for (const id of targets) {
+          const u = s.units[actual(id)];
+          if (!missed.has(id) && isAlive(u) && u.charged) applyImpact(s, u.id, e.impact);
+        }
         break;
       }
       case 'summon': summon(s, e.enemyId, e.count); break;

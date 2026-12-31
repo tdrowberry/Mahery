@@ -5,9 +5,9 @@ import art from '../../data/abilityArt.json';
 import { ANIMAL_ORDER, getAnimal } from '../../data/animals';
 import { COMPANION_KINDS, COMPANION_LEARNS, companionRankAt, TALENT_TOTAL, talentOf } from '../../data/companionSkills';
 import { ENEMIES } from '../../data/enemies';
-import { PATHS } from '../../data/sharedSkills';
+import { PATHS, SHARED_SKILLS } from '../../data/sharedSkills';
 import { getStatus, hasStatus, playerUseSkill, playerWait, type BattleState, type UnitId } from '../combat';
-import type { StatusId } from '../../data/types';
+import type { AnimalId, StatusId } from '../../data/types';
 import { companionGrowth, getAnimalSkills, getCompanionSkills, resolveCompanionSkills } from '../skills';
 import { BUILDS, seedFor, simulateFight } from '../simulate';
 import { dummy, fight, flat, lost, strike, typically, until } from './helpers';
@@ -115,14 +115,19 @@ describe('abilities that can be used more than one way', () => {
       expect(most, kind).toBeGreaterThanOrEqual(2);
     }
   });
-  it('every animal does one shared ability its own way, and no two the same one', () => {
-    const own = ANIMAL_ORDER.map((a) => getAnimalSkills(getAnimal(a)).filter((k) => k.ownTouch));
-    for (const [i, list] of own.entries()) {
-      expect(list).toHaveLength(1);
-      const plain = getAnimalSkills(getAnimal(ANIMAL_ORDER[(i + 1) % 11])).find((k) => k.sharedKind === list[0].sharedKind)!;
-      expect(list[0].ranks[0].summary).not.toBe(plain.ranks[0].summary);
+  it('every animal has its own version of one ability in each path, unlike anyone else’s', () => {
+    const seen = new Map<string, string>();
+    for (const a of ANIMAL_ORDER) {
+      const own = getAnimalSkills(getAnimal(a)).filter((k) => k.ownTouch);
+      expect(PATHS.map((p) => own.filter((k) => p.kinds.includes(k.sharedKind!)).length), a).toEqual([1, 1, 1, 1]);
+      for (const k of own) for (const [r, rank] of k.ranks.entries()) {
+        const say = `${a} ${k.sharedKind} rank ${r + 1}`;
+        const is = (x: typeof rank) => JSON.stringify([x.summary, x.impact, x.cooldown]);
+        expect(is(rank), say).not.toBe(is(SHARED_SKILLS[k.sharedKind!].ranks[r]));
+        expect(seen.get(k.sharedKind + is(rank)), say).toBeUndefined();
+        seen.set(k.sharedKind + is(rank), a);
+      }
     }
-    expect(new Set(own.map((l) => l[0].sharedKind)).size).toBe(11);
   });
   it('boosts from two abilities add up, to 60% at most', () => {
     let s = mine(fight({ solo: true, animal: 'boar', enemies: [dummy({ health: 9000 })] }));
@@ -176,5 +181,55 @@ describe('more than one way to win', () => {
       const won = ANIMAL_ORDER.filter((a) => simulateFight(boss, a, 'thoughtful', seedFor(a, 1), { build }).won).length;
       expect(won, `${build} at ${boss}`).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe('what each animal does its own way', () => {
+  const OTHER = 'dummy_1';
+  const three = () => [dummy({ health: 9000 }), dummy({ health: 9000 }), dummy({ health: 9000 })];
+  const ready = (animal: AnimalId, enemies = three()) => {
+    const s = mine(fight({ animal, enemies, attrs: { speed: 0 } }));
+    s.units.mahery.spirit = 99;
+    return flat(s);
+  };
+  const on = (s: BattleState, id: UnitId, st: StatusId) => hasStatus(s.units[id], st);
+
+  it('one sweep of the moose makes every enemy bleed, and the eagle marks them all', () => {
+    const swept = playerUseSkill(ready('moose'), 'moose.rendingClaw', 'dummy_0');
+    expect(swept.enemyIds.every((id) => on(swept, id, 'bleed'))).toBe(true);
+    const seen = playerUseSkill(ready('eagle'), 'eagle.markPrey', 'dummy_0');
+    expect(seen.enemyIds.every((id) => on(seen, id, 'marked'))).toBe(true);
+  });
+  it('the elk lifts both fighters, the eagle shields both', () => {
+    const up = playerUseSkill(ready('elk'), 'elk.instinctSurge', 'mahery'), under = playerUseSkill(ready('eagle'), 'eagle.guardStance', 'mahery');
+    for (const id of ['mahery', 'companion'] as const) { expect(on(up, id, 'strengthUp')).toBe(true); expect(on(under, id, 'guard')).toBe(true); }
+  });
+  it('the buffalo shakes every wind-up at once', () => {
+    const s = ready('buffalo'), foot = s.units[OTHER].footing;
+    for (const id of s.enemyIds) s.units[id].charged = { moveId: 'fang', targetId: 'mahery' } as never;
+    const after = playerUseSkill(s, 'buffalo.hamstring', 'dummy_0');
+    for (const id of after.enemyIds) expect(foot - after.units[id].footing).toBeGreaterThanOrEqual(4);
+  });
+  it('the bear breaks a leg that is already slow, and only then', () => {
+    const once = ready('bear'), foot = once.units.dummy_0.footing, slowed = ready('bear');
+    slowed.units.dummy_0.statuses.push({ id: 'speedDown', remainingTurns: 3, magnitude: 0.3, sourceId: 'mahery', fresh: false });
+    const lostIn = (s: BattleState) => foot - playerUseSkill(s, 'bear.hamstring', 'dummy_0').units.dummy_0.footing;
+    expect(lostIn(slowed) - lostIn(once)).toBe(3);
+  });
+  it('the bobcat hides as she marks, and the bobcat and falcon keep their turn where others end it', () => {
+    const s = playerUseSkill(ready('bobcat'), 'bobcat.markPrey', 'dummy_0');
+    expect([on(s, 'mahery', 'blur'), on(s, 'dummy_0', 'marked')]).toEqual([true, true]);
+    expect(playerUseSkill(s, 'bobcat.secondWind', 'mahery').currentActor).toBe('mahery');
+    const f = playerUseSkill(ready('falcon'), 'falcon.weaken', 'dummy_0');
+    expect([f.phase, f.currentActor]).toEqual(['playerTurn', 'mahery']);
+  });
+  it('the buffalo hits with his shield, the moose goes through theirs', () => {
+    const s = ready('buffalo'), bare = typically(s, 'buffalo.powerStrike', 'dummy_0');
+    s.units.mahery.statuses.push({ id: 'guard', remainingTurns: 2, magnitude: 40, sourceId: 'mahery', fresh: false });
+    expect(typically(s, 'buffalo.powerStrike', 'dummy_0')).toBeGreaterThan(bare + 12);
+    const m = ready('moose');
+    m.units.dummy_0.statuses.push({ id: 'guard', remainingTurns: 2, magnitude: 40, sourceId: 'dummy_0', fresh: false });
+    const after = playerUseSkill(m, 'moose.powerStrike', 'dummy_0');
+    expect(getStatus(after.units.dummy_0, 'guard')?.magnitude).toBe(40);
   });
 });

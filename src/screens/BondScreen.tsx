@@ -3,8 +3,7 @@ import { useGame } from '../state/gameStore';
 import { ANIMAL_ORDER, getAnimal } from '../data/animals';
 import type { AnimalId, Attributes, Difficulty } from '../data/types';
 import { DifficultyPick } from '../components/DifficultyPick';
-import { AbilityIcon } from '../components/AbilityIcon';
-import { CompanionStrip, roleOf, TalentBars } from '../components/Talents';
+import { CompanionStrip, OwnStrip, roleOf, TalentBars } from '../components/Talents';
 import { Portrait } from '../components/Portrait';
 import { Reel, useTall } from '../film/Reel';
 import { kit } from '../film/kit';
@@ -45,10 +44,7 @@ export function BondScreen() {
         </div>
         <p className="role-text">{roleOf(animal).text}</p>
         <CompanionStrip animal={animal} />
-        <div className="bond-skill">
-          <AbilityIcon id={animal.uniqueSkill.id} size={54} />
-          <div><small>Mahery's signature</small><b>{animal.uniqueSkill.name}</b><p>{animal.uniqueSkill.ranks[0].summary}</p></div>
-        </div>
+        <OwnStrip animal={animal} />
         <p className="nature">{animal.personality} {animal.physicalTraits}</p>
         <DifficultyPick value={hard} onPick={setHard} />
         <button className="btn btn-primary btn-big" onClick={() => { playCue('bond', 1); chooseBond(animal.id); setDifficulty(hard); }} data-testid="bond-confirm">Bond with the {animal.name}</button>

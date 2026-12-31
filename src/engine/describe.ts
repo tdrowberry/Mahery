@@ -23,6 +23,9 @@ function who(target: TargetRule, enemySide: boolean) {
   }
 }
 
+/** Who a status lands on, where the ability itself is aimed at someone else. */
+const onSelf = (e: Effect, target: TargetRule, enemySide: boolean) => !enemySide && e.kind === 'status' && e.target === 'self' && target !== 'self';
+
 function one(e: Effect, target: TargetRule, enemySide: boolean): string {
   const t = who(target, enemySide);
   switch (e.kind) {
@@ -47,7 +50,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
     case 'rupture': return `every Bleed and Poison on it does all its remaining damage at once, times ${e.multiplier}`;
     case 'purge': return 'strip its shield and buffs';
     case 'stealSpirit': return `steal ${e.amount} Spirit`;
-    case 'stunIf': return `Stun a target that is already ${e.status === 'speedDown' ? 'Slowed' : 'marked by it'}`;
+    case 'stunIf': return !enemySide ? `+3 Impact if the target was already ${e.status === 'speedDown' ? 'Slowed' : e.status}` : `Stun a target that is already ${e.status === 'speedDown' ? 'Slowed' : 'marked by it'}`;
     case 'interrupt': return `+${e.impact} Impact against an enemy winding up`;
     case 'summon': return `call ${e.count === 1 ? 'another fighter' : `${e.count} more fighters`}`;
     case 'revive': return `a fallen ally stands back up at ${pct(e.pct)} Health`;
@@ -59,7 +62,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
           return `${STATUS_WORD[e.status]} for ${pct(e.magnitude)} ${ATTR[e.scaling ?? 'strength']} a turn over ${turns(e.duration)} (stacks 3 times)`;
         case 'weaken': return `Weaken: ${pct(e.magnitude)} less Strength${over} (stacks 3 times)`;
         case 'speedDown': return `Slow: ${pct(e.magnitude)} less Speed and no dodging${over}`;
-        case 'marked': return `Mark: the target takes ${pct(e.magnitude)} more damage${over}`;
+        case 'marked': return `Mark: ${target === 'self' ? 'you take' : target === 'allEnemies' ? 'every enemy takes' : 'the target takes'} ${pct(e.magnitude)} more damage${over}`;
         case 'rot': return `Rot: healing is cut by ${pct(e.magnitude)}${over}`;
         case 'strengthUp': return `+${pct(e.magnitude)} Strength${over}`;
         case 'instinctUp': return `+${pct(e.magnitude)} Instinct${over}`;
@@ -78,16 +81,25 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
         default: return `${e.status}${over}`;
       }
     }
-    case 'special': return '';
+    case 'special': {
+      const p = e.params ?? {};
+      switch (e.key) {
+        case 'rampage': return `deal ${pct(p.base ?? 1)} Strength damage, plus up to ${pct(p.bonus ?? 1.5)} more the lower your Health`;
+        case 'guaranteedCrit': return `deal ${pct(p.multiplier ?? 1.2)} Strength damage, always critical`;
+        case 'splashBehind': return `deal ${pct(p.multiplier ?? 0.5)} Strength damage to another enemy`;
+        default: return '';
+      }
+    }
   }
 }
 
 export function describe(effects: Effect[], target: TargetRule, opts: { free?: boolean; windup?: boolean; enemySide?: boolean } = {}): string {
   const say = (list: Effect[]) => {
-    const parts = list.map((e) => one(e, target, !!opts.enemySide)).filter(Boolean);
+    const parts = list.map((e) => { const s = one(e, target, !!opts.enemySide); return s && onSelf(e, target, !!opts.enemySide) ? `on yourself: ${s}` : s; }).filter(Boolean);
     return parts.length ? parts.map((p) => p[0].toUpperCase() + p.slice(1)).join('. ') + '.' : '';
   };
   let s = target === 'anyone' ? `On an enemy: ${say(effects.filter((e) => e.on !== 'friend'))} On a friend: ${say(effects.filter((e) => e.on !== 'foe'))}` : say(effects);
+  if (target === 'allAllies' && effects.every((e) => e.kind === 'status')) s = `You and your ally: ${s}`;
   if (opts.windup) s = `Winds up for a turn, then: ${s[0].toLowerCase()}${s.slice(1)}`;
   if (opts.free) s += ' Does not end the turn.';
   return s;

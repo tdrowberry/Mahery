@@ -130,12 +130,12 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'sessik', ch: 1, role: 'boss', name: 'Sessik', title: 'the Coiled', color: '#2f6b4f', art: 'enemy-snake',
     description: 'Leader of the snake tribe. He robs everyone who walks this road, and he enjoys it.',
-    hp: 4.1, str: 1.25, footing: 7, speed: 9, marks: 30, guaranteedLoot: 'guard3', loot: [{ itemId: 'guard2', chance: 0.16 }, { itemId: 'speed2', chance: 0.12 }],
+    hp: 4.1, str: 1.28, footing: 7, speed: 9, marks: 30, guaranteedLoot: 'guard3', loot: [{ itemId: 'guard2', chance: 0.16 }, { itemId: 'speed2', chance: 0.12 }],
     moves: {
       spit: m('Venom Spit', VENOM, [hit(0.5), poison(0.3)]),
       fang: m('Fang Strike', BITE, [hit(1, vs('poison', 0.15))]),
       constrict: m('Constrict', ['charge', 'charge'], [hit(1.1), put('speedDown', 2, 0.3)]),
-      coil: m('Coiling Strike', HEAVY, [hit(2.4)], { windup: true }),
+      coil: m('Coiling Strike', HEAVY, [hit(2.7)], { windup: true }),
       flood: m('Venom Flood', ['venom', 'aoe'], [hit(0.55), poison(0.24)], { on: 'allEnemies' }),
       burst: m('Boil the Blood', ['venom', 'charge'], [hit(0.7), burst(1.25)]),
     },
@@ -351,7 +351,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'talon', ch: 5, role: 'striker', name: 'Broken Pack Talon', color: '#2f2f45', art: 'enemy-raven',
     description: 'Gone before you finish deciding it was really there.',
-    hp: 0.95, footing: 4, speed: 17, loot: drops('speed3', 'vitality3'),
+    hp: 0.95, str: 1.06, footing: 4, speed: 17, loot: drops('speed3', 'vitality3'),
     moves: {
       flurry: m('Talon Flurry', ['feather', 'strike'], [hit(0.38, { hits: 3, ...vs('marked', 0.15) })], { w: 4 }),
       smoke: m('Feather Smoke', ['feather', 'cast'], [self('blur', 9, 1)], { w: 3, cd: 4, on: 'self', ai: { selfLacksStatus: 'blur' } }),

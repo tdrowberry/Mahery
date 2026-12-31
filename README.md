@@ -24,7 +24,7 @@ Eleven bonds, six chapters (27 fights), a story told in 28 filmed scenes (two of
 - **You play one fighter per round**, Mahery or the companion. The other one thinks for itself; you tell it to attack, stay balanced or defend. Change who you are before either has moved, or from the next round.
 - **Every enemy shows its next move** above its head: what kind, how heavy (one to three bars), and who it is for.
 - **Damage lands in a range** (20% either way), and the game never works it out for you. An ability shows what it *usually* does; armor, shields, Weaken, marks and staggers move the real number, and the player has to read them. Tests hold the game to showing no exact figure.
-- **Four ways to win.** Hunt drops one enemy, Wound lets them bleed and then tears it open, Stone outlasts them and hits with the shield, Wind breaks what they plan. Abilities feed each other, and some can go on a friend or an enemy.
+- **Four ways to win.** Hunt drops one enemy, Wound lets them bleed and then tears it open, Stone outlasts them and hits with the shield, Wind breaks what they plan. Every animal does one ability in each path its own way, so all eleven play differently. Abilities feed each other, and some can go on a friend or an enemy.
 - **The companion runs itself.** It attacks, heals, buffs and debuffs, is better at some than others, and learns as Mahery levels. Play as the animal and its seven abilities are on the bar.
 - **They learn.** The same attack twice running does a quarter less.
 - **Footing.** The pips under an enemy. Impact knocks them out; at zero it is Staggered: it loses its turn (and any blow it was winding up) and takes 50% more damage.

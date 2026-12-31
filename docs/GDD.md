@@ -87,7 +87,7 @@ Chosen at the bond and changeable at any time. It takes effect from the next fig
 
 ## The eleven animals
 
-Source: `src/data/animals.ts`. The animal changes the starting attributes, the signature ability, how one shared ability works, the names and pictures of all of them, the companion and what it is good at, its voice, and how Mahery looks after the bond. The choice is permanent for that save.
+Source: `src/data/animals.ts`. The animal changes the starting attributes, the signature ability, how four shared abilities work, the names and pictures of all of them, the companion and what it is good at, its voice, and how Mahery looks after the bond. The choice is permanent for that save.
 
 | Animal | Plays as | Vit | Str | Ins | Spd | Signature | At rank 1 |
 |---|---|---|---|---|---|---|---|
@@ -107,7 +107,7 @@ Source: `src/data/animals.ts`. The animal changes the starting attributes, the s
 
 Source: `src/data/sharedSkills.ts`, `companionSkills.ts`, `passives.ts`, `progression.ts`, `src/engine/skills.ts`.
 
-Mahery has 18 abilities: a basic attack, four paths of four, and one signature. The 17 shared ones have the same numbers for every animal, except that each animal does one of them its own way (starred on the tree). The names below are the ones in the code. Players see each animal's own names, which are listed with the numbers in [SKILLS_AND_CLASSES.md](SKILLS_AND_CLASSES.md).
+Mahery has 18 abilities: a basic attack, four paths of four, and one signature. The 17 shared ones have the same numbers for every animal, except that each animal does four of them its own way, one in each path (starred on the tree). The names below are the ones in the code. Players see each animal's own names, which are listed with the numbers in [SKILLS_AND_CLASSES.md](SKILLS_AND_CLASSES.md).
 
 | Path | How it wins | In the order they are learned |
 |---|---|---|
