@@ -180,7 +180,7 @@ vec4 at(vec2 s){ vec2 q=s-uOff; if(q.x<.5||q.y<.5||q.x>uBox.z-.5||q.y>uBox.w-.5)
   if(uSoft<.01) return texture(uTex,uv); vec4 c=vec4(0.); float r=uSoft*9.; for(int i=0;i<8;i++){ float a=float(i)*.785; c+=texture(uTex,uv+vec2(cos(a),sin(a))*r/uSheet,uSoft*2.); } return c*.125; }
 float gau(vec2 d, vec2 r){ d/=r; return exp(-dot(d,d)); }
 void main(){
-  vec2 s=vSrc; float gap=0., lid=0., u=uHead/228.; vec2 inEye=vec2(0.); vec3 inside=vec3(.09,.025,.03);
+  vec2 s=vSrc; float gap=0., lidA=0., lash=0., lidK=0., u=uHead/228.; vec4 lidE=vec4(0.); vec2 inEye=vec2(0.); vec3 inside=vec3(.09,.025,.03);
   if(uFace>.5){
     for(int i=0;i<uPulls;i++) s-=uPull[i].zw*gau(vSrc-uPull[i].xy-uPull[i].zw*.6,i==0?uHead*vec2(.085,.06):uHead*vec2(.15,.19));
     // the mouth
@@ -206,19 +206,24 @@ void main(){
       vec2 r=q/e.zw; float R=dot(r,r);
       if(R<1.7){ s.xy-=uGaze*e.zw*vec2(.34,.3)*(1.-smoothstep(.2,1.3,R)); }
       if(abs(r.x)<1.25){ float bow=sqrt(max(0.,1.-r.x*r.x*.64)), top=-e.w*bow*1.12, low=e.w*bow*.85, edge=mix(top,low,uLids);
-        if(q.y>top-1.&&q.y<edge&&uLids>.03){ float k=(q.y-top)/max(edge-top,1.); s=vec2(mix(e.x,vSrc.x,.75),e.y+e.w*(2.15+k*.35)); lid=.1+.1*k+.75*smoothstep(edge-2.6*u,edge-.4,q.y); }
-        else inEye=vec2(1.-smoothstep(.55,1.1,R),0.); } }
+        if(uLids>.03){ // skin, soft into the brow above it and ending in one line of lashes, which is a flatter curve than the eye
+          float shut=smoothstep(.6,1.,uLids), side=1.-smoothstep(1.02,1.24,abs(r.x)); edge=mix(edge,e.w*(.62-.42*r.x*r.x),shut); float up=smoothstep(top-e.w*(.25+.5*shut),top+e.w*.1,q.y);
+          lidA=up*side*(1.-smoothstep(edge-.7,edge+.7,q.y)); lash=exp(-pow((q.y-edge+.6*u)/(1.75*u*(1.15-.6*r.x*r.x)),2.))*(1.-smoothstep(.9,1.2,abs(r.x))); lidE=e; lidK=clamp((q.y-top)/max(edge-top,1.),0.,1.); }
+        if(lidA<.5) inEye=vec2(1.-smoothstep(.55,1.1,R),0.); } }
   }
   vec4 t=at(s); if(uFace>.5&&uEyes>1&&uMouthKind<2&&uBrow>.05){ // a kind brow is a smooth one: the frown between his eyes goes
     vec2 g=vSrc-(uEye[0].xy+uEye[1].xy)*.5-vec2(0.,-uHead*.075); float ease=min(1.,uBrow*1.5)*(1.-smoothstep(.55,1.,length(g/(uHead*vec2(.062,.1))))); if(ease>.01){ vec3 near=vec3(0.); float n=0., top=0.;
       for(int i=0;i<24;i++){ float a=float(i)*2.4, d=sqrt(float(i)+.5)*uHead*.0125; vec4 c=at(s+vec2(cos(a),sin(a))*d); float l=dot(c.rgb,vec3(.33)); float w=l*l*c.a+1e-4; near+=c.rgb*w; n+=w; } near/=n; t.rgb=mix(t.rgb,max(t.rgb,near),ease*.85); } }
   if(gap>.5) t=vec4(inside,1.)*max(t.a,at(vSrc).a); float a=t.a; if(a<.004) discard;
-  vec3 c=t.rgb/a; c=mix(c,c*.22,lid*step(.13,lid)); c*=1.-min(lid,.12);
+  vec3 c=t.rgb/a;
+  if(lidA>.003){ vec3 sum=vec3(0.); float n=1e-3; vec2 m=vec2(mix(lidE.x,vSrc.x,.72),lidE.y+lidE.w*(2.05+lidK*.5)); for(int i=0;i<9;i++){ float g=float(i)*2.4, d=sqrt(float(i))*lidE.w*(uEyes>1&&uMouthKind<2?.24:.03); vec4 k=at(m+vec2(cos(g)*1.4,sin(g))*d); float w=k.a*(.15+dot(k.rgb,vec3(.33))); sum+=k.rgb/max(k.a,.01)*w; n+=w; }
+    vec3 skin=sum/n*(.8+.2*sin(lidK*2.6)); c=mix(c,skin,lidA); }
+  c*=1.-.82*lash;
   if(uAge>.01){ // twenty years: his hair goes grey in streaks, first at the temples, and there are lines round the eyes and across the brow
     vec2 m=uEyes>1?(uEye[0].xy+uEye[1].xy)*.5:uEyes>0?uEye[0].xy:vec2(-9e3); vec2 f=(vSrc-m-vec2(0.,uHead*.14))/(uHead*vec2(.32,.42)); float in_face=1.-smoothstep(.72,1.02,length(f)), y=dot(c,vec3(.3,.59,.11));
     float hair=(1.-smoothstep(.2,.36,y))*(1.-smoothstep(.07,.15,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))*(1.-in_face)*(1.-smoothstep(uChin+uHead*.55,uChin+uHead*.95,vSrc.y)), far=vSrc.x*.16/max(u,.2);
     float from=length((vSrc-m)/(uHead*vec2(.42,.62))), temple=1.-smoothstep(.95,1.9,from), feather=smoothstep(1.95,2.35,length((vSrc-m-vec2(0.,uHead*.1))/(uHead*vec2(.42,.9)))), lock=.72+.28*ln(vSrc.x*.03/max(u,.2)+ln(vSrc.y*.006/max(u,.2))*3.);
-    float lit=.14; if(uEyes<1){ temple=1.; feather=0.; lit=.26; }
+    float lit=.14; if(uEyes<1){ float off=abs(vSrc.x-uMidX)/uHead; hair=(1.-smoothstep(.36,.47,off))*(1.-smoothstep(uChin-uHead*.06,uChin+uHead*.3-off*uHead*.4,vSrc.y))*(1.-smoothstep(.3,.42,y)*smoothstep(.12,.2,c.r-c.b)); temple=1.; feather=0.; lit=.2; }
     c=mix(c,vec3(.74,.74,.76)*(lit+y*3.4),uAge*hair*lock*(.5+.45*temple)*(1.-feather));
     for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; vec2 q=(vSrc-e.xy)/e.zw; float bag=abs(q.y-1.9+q.x*q.x*.5)*e.w/u; c*=1.-.3*uAge*(1.-smoothstep(.6,2.2,bag))*(1.-smoothstep(.7,1.1,abs(q.x))); }
     if(uEyes>1) for(int i=0;i<3;i++){ vec2 q=vSrc-m; float line=abs(q.y+uHead*(.2+float(i)*.052)+sin(q.x/uHead*9.+float(i))*uHead*.006)/u; c*=1.-.24*uAge*(1.-smoothstep(.5,2.,line))*(1.-smoothstep(uHead*.1,uHead*.19,abs(q.x+float(i)*3.))); } }
@@ -233,7 +238,7 @@ void main(){
   c+=uRim*bright*smoothstep(0.,1.,edge)*(1.-.6*smoothstep(.4,1.,vSrc.y/uFig.y))*.85;
   c=mix(c,uHaze,.05);
   if(uGlowOn>.01){ float hot=smoothstep(.28,.6,raw.r-max(raw.g,raw.b)*1.15)*step(.5,uFace)*inEye.x; c+=uGlow*uGlowOn*(hot*2.4+smoothstep(.1,1.,edge)*.2); }
-  c=mix(c,uHaze*.16,uDark); if(uDark>.3&&uGlowOn>.01) c+=(raw*1.5*smoothstep(.12,.4,max(raw.r,raw.g))+uGlow*.5)*inEye.x*step(.5,uFace)*uDark*uGlowOn*(1.-lid);
+  c=mix(c,uHaze*.16,uDark); if(uDark>.3&&uGlowOn>.01) c+=(raw*1.5*smoothstep(.12,.4,max(raw.r,raw.g))+uGlow*.5)*inEye.x*step(.5,uFace)*uDark*uGlowOn*(1.-lidA);
   c=pow(max(c,0.),vec3(1.12)); if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vAt.y/uStage.y);
   o=vec4(c*a,a)*uAlpha;
 }`;

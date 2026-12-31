@@ -44,6 +44,7 @@
   "n-path": {"w":1152,"h":512,"ms":4042,"at":[0.5,0.55],"loop":true},
   "n-ridge": {"w":1152,"h":512,"ms":3083,"at":[0.55,0.5],"loop":true},
   "n-snownight": {"w":1152,"h":512,"ms":0,"at":[0.5,0.5],"still":true},
+  "n-eyes": {"w":1152,"h":512,"ms":0,"at":[0.5,0.5],"still":true},
   "n-asleep": {"w":1152,"h":512,"ms":0,"at":[0.5,0.5],"still":true},
   "n-ice": {"w":1152,"h":512,"ms":0,"at":[0.5,0.5],"still":true},
   "n-bank": {"w":1152,"h":512,"ms":3542,"at":[0.5,0.6],"loop":true},

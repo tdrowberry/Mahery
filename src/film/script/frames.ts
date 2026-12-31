@@ -29,8 +29,8 @@ export function titleReel(k: Kit, tall: boolean, enemy: Clan): Shot[] {
 export const bondShot = (k: Kit | null, tall: boolean): Shot[] => (k
   ? [film('n-grass', { via: 'dissolve', viaMs: 420, look: 'film', ms: 16000, hand: 0.3, depth: 1, from: [0.5, 0.5, 1], end: [0.5, 0.49, 0.93],
     cast: [k.mate(tall ? 0.5 : 0.34, 'near', { view: 'f', look: 1, y: 0.47, h: k.mate(0).h * 0.92, dark: 0.62, light: [0.62, 0.74, 1], glow: [0.62, 0.36, 0.06] })] })]
-  : [film(tall ? 'n-grass' : 'p13', { via: 'dissolve', viaMs: 700, look: 'filmNight', lit: 'grass', ms: 16000, hand: 0.3, depth: 1, fore: null, ...(tall ? { from: [0.5, 0.5, 1], end: [0.5, 0.49, 0.93] } : { from: [0.2, 0.74, 0.42], end: [0.2, 0.735, 0.39] }),
-    cast: [{ who: 'eyes', view: 'f', x: tall ? 0.5 : 0.2, y: tall ? 0.4 : 0.73, h: tall ? 0.1 : 0.11, face: true, light: [1.5, 1.35, 1.05], glow: [0.5, 0.28, 0.04] }] })]);
+  : [film(tall ? 'n-eyes' : 'p13', { via: 'dissolve', viaMs: 700, look: 'filmNight', lit: 'grass', ms: 16000, hand: 0.3, depth: 1, fore: null, ...(tall ? { from: [0.5, 0.5, 1], end: [0.5, 0.49, 0.93] } : { from: [0.2, 0.74, 0.42], end: [0.2, 0.735, 0.39] }),
+    cast: [{ who: 'eyes', view: 'f', x: tall ? 0.5 : 0.2, y: tall ? 0.42 : 0.73, h: tall ? 0.085 : 0.11, face: true, light: [1.5, 1.35, 1.05], glow: [0.5, 0.28, 0.04] }] })]);
 export const BOND_ACTS: Act[] = [{ do: 'cue', cue: 'breath', at: 100, v: 0.8 }];
 
 /** After a fight: the animal, where it happened. */
