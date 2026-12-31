@@ -401,7 +401,6 @@ export class Film extends Stage {
   private compose(to: Target | null) {
     const gl = this.gl, L = this.lk, S = this.scene!, shot = this.shot, c = this.lens, save = { ...c };
     // held by someone who breathes
-    if (shot && !this.calm) { const t = this.time, k = (shot.hand ?? 0.7) * c.h; c.x += (Math.sin(t * 0.47) + Math.sin(t * 1.13) * 0.4) * 0.0055 * k; c.y += (Math.sin(t * 0.61 + 1) + Math.sin(t * 1.37) * 0.35) * 0.0042 * k; }
     this.frameUp();
     // sparks were thrown in the picture; keep them with it as the camera moves on
     const [ox, oy, os] = this.spot(0, 0);

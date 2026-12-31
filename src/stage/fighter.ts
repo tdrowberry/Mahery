@@ -126,8 +126,7 @@ export class Fighter {
   hidden = false;
   /** badly wounded: he stands bent over the wound */
   hurt = false;
-  tremble = 0;
-  // springs: a push decays with a wobble instead of a stop
+  // springs: a push eases back, and does not swing past and back again
   lean = 0; leanV = 0; whip = 0; whipV = 0; squash = 1; squashV = 0; push = 0; pushV = 0;
   leanTo = 0;
   trail: { x: number; y: number; a: number }[] = [];
@@ -154,9 +153,7 @@ export class Fighter {
 
   get height() { return this.sheet.height * this.size; }
   get midY() { return this.y + this.lift - this.height * 0.55; }
-  /** how far, and which way, a bystander gives ground while two others fight */
-  yieldX = 0;
-  get cx() { return this.x + this.push + this.aside * this.yieldX; }
+  get cx() { return this.x + this.push; }
 
   anim(name: string): Anim { return this.sheet.anims[name] ?? this.sheet.anims.idle; }
 
@@ -238,10 +235,10 @@ export class Fighter {
     }
     // springs
     const spring = (v: number, vel: number, to: number, k: number, c: number) => { vel += ((to - v) * k - vel * c) * dt; return [v + vel * dt, vel] as const; };
-    [this.lean, this.leanV] = spring(this.lean, this.leanV, this.leanTo + (this.mood === 'staggered' ? Math.sin(now * 2.6 + this.seed) * 0.05 : 0), 170, 15);
-    [this.whip, this.whipV] = spring(this.whip, this.whipV, this.lean - (this.vx / Math.max(1, this.height)) * 1.5, 120, 9);
+    [this.lean, this.leanV] = spring(this.lean, this.leanV, this.leanTo + (this.mood === 'staggered' ? Math.sin(now * 2.6 + this.seed) * 0.05 : 0), 170, 24);
+    [this.whip, this.whipV] = spring(this.whip, this.whipV, this.lean - (this.vx / Math.max(1, this.height)) * 1.5, 120, 20);
     [this.squash, this.squashV] = spring(this.squash, this.squashV, 1, 260, 22);
-    [this.push, this.pushV] = spring(this.push, this.pushV, 0, 95, 15);
+    [this.push, this.pushV] = spring(this.push, this.pushV, 0, 95, 19);
     this.squash = Math.min(1.07, Math.max(0.91, this.squash));
     this.lean = Math.min(0.4, Math.max(-0.4, this.lean)); this.whip = Math.min(0.5, Math.max(-0.5, this.whip));
     this.left.k *= Math.exp(-dt * 15); if (this.left.k < 0.004) this.left.k = 0;

@@ -24,8 +24,6 @@ export interface Shot {
   /** how the picture arrives */
   /** 'glide': still on the same picture, so the camera moves over to the new framing; from anywhere else it dissolves */
   via?: 'cut' | 'dissolve' | 'black' | 'white' | 'glide'; viaMs?: number;
-  /** how unsteady the camera is held */
-  hand?: number;
   /** 1 is a memory: faded, soft at the edges, burnt with light */
   memory?: number; desat?: number;
   flip?: boolean;
