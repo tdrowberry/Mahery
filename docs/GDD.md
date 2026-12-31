@@ -252,6 +252,7 @@ Tyler settled these on 30 and 31 December 2026, and the script follows them. If 
 - **About four of Yorrun's camps were burned.**
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
 - **Mahery does not die in the dark ending.** It is left open for a second game.
+- **One animal for each Mahery.** He never uses a second animal's abilities.
 - **One ending in one save.** The choice is asked once, and that save only ever shows the ending the player chose.
 
 These were made up for the script. They were listed for Tyler, who approved the update on 31 December without commenting on them, so they can still be changed:
@@ -274,7 +275,7 @@ How the game will make money is left for later. One thing to remember then: on G
 
 ## Questions for Tyler
 
-1. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
+None are open at the moment.
 
 ## Known problems
 
