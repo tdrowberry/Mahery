@@ -50,7 +50,7 @@ for (const [name, list] of Object.entries(sheets)) {
       c = one.getContext('2d'); c.imageSmoothingQuality = 'high'; c.scale(2, 2); c.beginPath(); c.rect(0, 0, 200, 200); c.clip();
       seed = [...(name + id)].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 2147483647, 7) || 1;
       const [k, a, b] = call, draw = k === 'BOND' ? kinds.BOND : kinds[k][a];
-      if (!draw) { console.log('no picture for', id); return; }
+      if (!draw) throw new Error(`no picture for ${id}`); // rather stop than ship an empty square
       draw(b); vignette();
       g.drawImage(one, (i % COLS) * cell, Math.floor(i / COLS) * cell, cell, cell);
     });
