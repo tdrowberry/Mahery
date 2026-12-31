@@ -5,8 +5,8 @@ import { Effects, K, Particles } from './particles';
 import { Fighter, loadBody, sheetId, type Body } from './fighter';
 import { SCENES, type SceneLook } from './scenes';
 
-// The battlefield. Owns the canvas, the clock and everyone standing on it. It knows how to move,
-// light and shake things; what should happen, and when, is the director's business. The story
+// The battlefield. Owns the canvas, the clock and everyone standing on it. It knows how to move and light
+// things; what should happen, and when, is the director's business. The story
 // scenes (src/film) are filmed on a subclass of it.
 
 /** Sizes of the square canvases a body can be put together on before it goes into the picture. */
@@ -33,8 +33,6 @@ interface Pot { size: number; a: Target; b: Target; out: Target }
 /** a body put together on a pot, and where on it the body stands */
 interface Cast { pot: Pot; use: number; local: number; feet: number; tall: number; px: number }
 
-/** Move towards `to` as a heavy thing on a good damper does: no jump in speed, no overshoot. */
-const damp = (v: number, vel: number, to: number, w: number, dt: number): [number, number] => { const x = v - to, q = (vel + w * x) * dt, e = Math.exp(-w * dt); return [to + (x + q) * e, (vel - w * q) * e]; };
 
 // a breath: in quickly, out slowly, and a moment's rest
 const breathOf = (a: number) => { const k = (((a / (Math.PI * 2)) % 1) + 1) % 1, up = (v: number) => v * v * (3 - 2 * v); return k < 0.38 ? up(k / 0.38) * 2 - 1 : k < 0.9 ? 1 - up((k - 0.38) / 0.52) * 2 : -1; };
@@ -56,7 +54,6 @@ export class Stage {
   protected tasks: Task[] = [];
   protected freezeMs = 0;
   protected slow = { k: 1, ms: 0 };
-  protected cam = { x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, tx: 0, ty: 0, tz: 1, shake: 0, kick: 0, punch: 0 };
   protected signClock = 0;
   protected flash = { c: [1, 1, 1] as [number, number, number], a: 0 };
   protected desat = 0; desatTo = 0;
@@ -183,23 +180,9 @@ export class Stage {
   freeze(ms: number) { if (!this.calm) this.freezeMs = Math.max(this.freezeMs, ms); }
   slowmo(k: number, ms: number) { if (!this.calm) this.slow = { k, ms }; }
 
-  // ---------- camera ----------
+  // ---------- the picture ----------
 
-  focus(x: number, y: number, z: number) {
-    if (this.calm) return;
-    const c = this.cam;
-    // how close the lens comes, and as far to the side as it can go without looking past the edge of the picture
-    z = Math.min(1.36, 1 + (z - 1) * (this.w > this.h ? 2.2 : 1.4)); const room = (1 - 1 / z) * 0.46, keep = (v: number, m: number) => Math.max(-m, Math.min(m, v));
-    c.tx = keep((x / this.w - 0.5) * 0.7, Math.max(0.02, room)) * this.w;
-    // whoever is only watching may stand at the edge, but is not cut in half by it
-    const on = [...this.fighters.values()].filter((f) => !f.hidden && f.alpha > 0.5 && !f.spirit), span = this.w / (2 * z);
-    if (on.length) { const l = Math.min(...on.map((f) => f.homeX - f.height * 0.22)), r = Math.max(...on.map((f) => f.homeX + f.height * 0.16)); const hi = Math.max(0, l - this.w / 2 + span), lo = Math.min(0, r - this.w / 2 - span); c.tx = Math.max(lo, Math.min(hi, c.tx)); }
-    c.ty = keep((y / this.h - 0.5) * 0.6, Math.max(0.015, room * 0.9)) * this.h;
-    c.tz = z;
-  }
-  unfocus() { this.cam.tx = this.cam.ty = 0; this.cam.tz = 1; }
-  shake(n: number) { if (!this.calm) this.cam.shake = Math.min(1.3, this.cam.shake + n); }
-  punch(n: number) { if (!this.calm) { this.cam.punch = Math.max(this.cam.punch, n); this.cam.kick = Math.max(this.cam.kick, n * 0.045); } }
+  // In a fight the picture itself never moves: no shake, no zoom, no sliding after the action. Only the fighters move.
   flashScreen(c: [number, number, number], a: number) { this.flash = { c, a: this.calm ? a * 0.25 : a }; }
 
   /** Stage point to CSS pixels on the canvas. */
@@ -207,10 +190,9 @@ export class Stage {
     const z = this.zoom;
     return [(x - this.cx) * z + this.w / 2, (y - this.cy) * z + this.h / 2];
   }
-  protected get zoom() { return this.cam.z + this.cam.kick; }
-  protected sx = 0; protected sy = 0;
-  protected get cx() { return this.w / 2 + this.cam.x + this.sx; }
-  protected get cy() { return this.h / 2 + this.cam.y + this.sy; }
+  protected get zoom() { return 1; }
+  protected get cx() { return this.w / 2; }
+  protected get cy() { return this.h / 2; }
 
   // ---------- frame ----------
 
@@ -286,13 +268,7 @@ export class Stage {
     // bodies stop on a hit; the light and sparks coming off it do not
     this.particles.step(stopped ? (ms / 1000) * 0.55 : dt);
     this.fx.step(stopped ? (ms / 1000) * 0.55 : dt);
-    const c = this.cam, real = ms / 1000, rate = c.tz > 1.001 ? 13 : 6, /* quick to come in, slow to leave */ q = 1 - Math.exp(-real * 7);
-    [c.x, c.vx] = damp(c.x, c.vx, c.tx, rate, real); [c.y, c.vy] = damp(c.y, c.vy, c.ty, rate, real); [c.z, c.vz] = damp(c.z, c.vz, c.tz, rate, real);
-    c.shake = Math.max(0, c.shake - real * 2.8); c.kick *= Math.exp(-real * 9); c.punch = Math.max(0, c.punch - real * 4.5);
-    const s = c.shake * c.shake * this.h * 0.017, t = performance.now() / 1000;
-    this.sx = (Math.sin(t * 43) * 0.62 + Math.sin(t * 71 + 1) * 0.38) * s; this.sy = (Math.cos(t * 51) * 0.6 + Math.sin(t * 83) * 0.4) * s;
-    // the lens is hand held: it never quite stops moving
-    if (!this.calm) { this.sx += Math.sin(t * 0.31) * this.w * 0.0035; this.sy += Math.sin(t * 0.43 + 1) * this.h * 0.003; }
+    const real = ms / 1000, q = 1 - Math.exp(-real * 7);
     this.flash.a = Math.max(0, this.flash.a - real * 4.2);
     this.desat += (this.desatTo - this.desat) * q;
     this.dimNow += (this.dimTo - this.dimNow) * q;
@@ -622,12 +598,8 @@ export class Stage {
     this.pass('post', null, S.tex, (u) => {
       this.tex(glow, u.uBloom, 1); this.tex(rays ?? glow, u.uRays, 2);
       gl.uniform1f(u.uRayP, rays ? L.rays * (1 - this.dimNow) : 0); gl.uniform3fv(u.uSun, L.sun); gl.uniform2f(u.uPx, 1 / S.w, 1 / S.h); gl.uniform2f(u.uStage, this.w, this.h);
-      gl.uniform1f(u.uPunch, this.cam.punch); gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.time);
+      gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.time);
       gl.uniform4f(u.uFlash, ...this.flash.c, this.flash.a); gl.uniform3fv(u.uLift, L.lift); gl.uniform3fv(u.uGain, L.gain);
-      gl.uniform2f(u.uFocus, 0.5, 0.5);
-      const waves = new Float32Array(12);
-      if (!this.calm) this.fx.waves.forEach((v, i) => { const k = v.t / v.ms, [px, py] = this.project(v.x, v.y); waves.set([px / this.w, 1 - py / this.h, ease.out(k) * 0.55 * Math.min(1.3, v.p), 0.016 * v.p * (1 - k) ** 2], i * 4); });
-      gl.uniform4fv(u.uWaves, waves);
     });
     gl.activeTexture(gl.TEXTURE0);
     gl.enable(gl.BLEND);
