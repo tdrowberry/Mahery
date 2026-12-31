@@ -36,6 +36,8 @@ export interface Pose {
   gaze?: P;
   /** 1 is a smile */
   smile?: number;
+  /** an animal only: 1 is its gentle face, with the ears back and the corner of the mouth down */
+  tender?: number;
   /** how far the mouth is open when he is not speaking */
   jaw?: number;
   /** 1 is a full stride */
@@ -101,15 +103,20 @@ function mesh(rig: Rig, n: number): PartMesh {
   for (let j = 0, q = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; index.set([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx], q); q += 6; }
   return { src, bones, w: wt, index, box };
 }
+/** where the corner of an animal's mouth is on its three-quarter drawing, and then the tips of its ears */
+export const TENDER: Record<string, P[]> = {
+  bear: [[796, 426], [634, 77], [938, 90]], moose: [[173, 530]], boar: [[709, 502], [485, 79], [775, 66]], elk: [[126, 605], [356, 406], [103, 430]], platypus: [[211, 238]], mountainLion: [[189, 362], [281, 32], [54, 49]],
+  bobcat: [[171, 424], [285, 48], [57, 70]], buffalo: [[132, 623], [409, 313]], wolf: [[192, 384], [258, 42], [78, 48]],
+};
 const meshes = new WeakMap<Rig, PartMesh[]>();
 export const meshesOf = (rig: Rig) => { let m = meshes.get(rig); if (!m) { m = rig.parts.map((_, i) => mesh(rig, i)); meshes.set(rig, m); } return m; };
 
-const NUM = ['roll', 'tip', 'lean', 'head', 'brow', 'lids', 'smile', 'jaw', 'walk', 'x', 'y', 'h', 'alpha'] as const;
+const NUM = ['roll', 'tip', 'lean', 'head', 'brow', 'lids', 'smile', 'tender', 'jaw', 'walk', 'x', 'y', 'h', 'alpha'] as const;
 const VEC = ['near', 'far', 'gaze'] as const;
 export type Now = Required<Omit<Pose, 'near' | 'far' | 'gaze'>> & { near: number[]; far: number[]; gaze: number[]; x: number; y: number; h: number; alpha: number };
 /** where an actor has got to, this long into the shot */
 export function poseAt(a: Actor, ms: number): Now {
-  const now = { roll: 0, tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, jaw: 0, walk: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
+  const now = { roll: 0, tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, tender: 0, jaw: 0, walk: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
   for (const k of NUM) if (a[k] !== undefined) now[k] = a[k]!;
   for (const k of VEC) if (a[k]) now[k] = [...a[k]!];
   for (const key of a.keys ?? []) {
@@ -167,7 +174,7 @@ precision highp float;
 in vec2 vSrc; in vec2 vAt; out vec4 o; uniform sampler2D uTex;
 uniform vec4 uBox; uniform vec2 uOff, uSheet, uFig, uStage;
 uniform vec4 uEye[2]; uniform int uEyes; uniform vec4 uMouth; uniform int uMouthKind; uniform float uChin;
-uniform float uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn; uniform vec4 uTint; uniform float uAge, uMild, uKey, uMidX, uSpan;
+uniform float uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn; uniform vec4 uTint; uniform vec4 uPull[3]; uniform int uPulls; uniform float uAge, uMild, uKey, uMidX, uSpan;
 float hn(float x){ return fract(sin(x*91.7)*4375.5); } float ln(float x){ float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(hn(i),hn(i+1.),f); }
 vec4 at(vec2 s){ vec2 q=s-uOff; if(q.x<.5||q.y<.5||q.x>uBox.z-.5||q.y>uBox.w-.5) return vec4(0.); vec2 uv=(uBox.xy+q)/uSheet;
   if(uSoft<.01) return texture(uTex,uv); vec4 c=vec4(0.); float r=uSoft*9.; for(int i=0;i<8;i++){ float a=float(i)*.785; c+=texture(uTex,uv+vec2(cos(a),sin(a))*r/uSheet,uSoft*2.); } return c*.125; }
@@ -175,6 +182,7 @@ float gau(vec2 d, vec2 r){ d/=r; return exp(-dot(d,d)); }
 void main(){
   vec2 s=vSrc; float gap=0., lid=0., u=uHead/228.; vec2 inEye=vec2(0.); vec3 inside=vec3(.09,.025,.03);
   if(uFace>.5){
+    for(int i=0;i<uPulls;i++) s-=uPull[i].zw*gau(vSrc-uPull[i].xy-uPull[i].zw*.6,i==0?uHead*vec2(.085,.06):uHead*vec2(.15,.19));
     // the mouth
     if(uMouthKind==1){ // lips: everything under them goes down with the jaw
       vec2 a=uMouth.xy, b=uMouth.zw, m=(a+b)*.5; float w=length(b-a)*.5, X=(s.x-m.x)/w, line=mix(a.y,b.y,clamp((s.x-a.x)/(b.x-a.x),0.,1.));
@@ -210,8 +218,8 @@ void main(){
     vec2 m=uEyes>1?(uEye[0].xy+uEye[1].xy)*.5:uEyes>0?uEye[0].xy:vec2(-9e3); vec2 f=(vSrc-m-vec2(0.,uHead*.14))/(uHead*vec2(.32,.42)); float in_face=1.-smoothstep(.72,1.02,length(f)), y=dot(c,vec3(.3,.59,.11));
     float hair=(1.-smoothstep(.2,.36,y))*(1.-smoothstep(.07,.15,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))*(1.-in_face)*(1.-smoothstep(uChin+uHead*.55,uChin+uHead*.95,vSrc.y)), far=vSrc.x*.16/max(u,.2);
     float from=length((vSrc-m)/(uHead*vec2(.42,.62))), temple=1.-smoothstep(.95,1.9,from), feather=smoothstep(1.95,2.35,length((vSrc-m-vec2(0.,uHead*.1))/(uHead*vec2(.42,.9)))), lock=.72+.28*ln(vSrc.x*.03/max(u,.2)+ln(vSrc.y*.006/max(u,.2))*3.);
-    if(uEyes<1){ temple=.45; feather=0.; }
-    c=mix(c,vec3(.74,.74,.76)*(.14+y*3.4),uAge*hair*lock*(.5+.45*temple)*(1.-feather));
+    float lit=.14; if(uEyes<1){ temple=1.; feather=0.; lit=.26; }
+    c=mix(c,vec3(.74,.74,.76)*(lit+y*3.4),uAge*hair*lock*(.5+.45*temple)*(1.-feather));
     for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; vec2 q=(vSrc-e.xy)/e.zw; float bag=abs(q.y-1.9+q.x*q.x*.5)*e.w/u; c*=1.-.3*uAge*(1.-smoothstep(.6,2.2,bag))*(1.-smoothstep(.7,1.1,abs(q.x))); }
     if(uEyes>1) for(int i=0;i<3;i++){ vec2 q=vSrc-m; float line=abs(q.y+uHead*(.2+float(i)*.052)+sin(q.x/uHead*9.+float(i))*uHead*.006)/u; c*=1.-.24*uAge*(1.-smoothstep(.5,2.,line))*(1.-smoothstep(uHead*.1,uHead*.19,abs(q.x+float(i)*3.))); } }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c=mix(c,uTint.rgb*l*(1.15+l*.6),uTint.a*mix(1.,.42,smoothstep(.42,.82,l))); c*=uLight;

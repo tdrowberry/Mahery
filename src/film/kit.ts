@@ -81,6 +81,8 @@ export function kit(a: AnimalDef) {
   const mate = (x: number, size: Size = 'near', o: Part = {}): Actor => ({ ...face(a.id, x, size), h: SIZE[size][0] * big, y: SIZE[size][1] + (a.id === 'platypus' ? 0.2 : 0.05), ...o }); // the platypus is filmed low, so that its feet stay out of a close shot
   /** the animal beside a man who is `h` tall. */
   const beside = (x: number, h = 0.7, o: Part = {}): Actor => (bird ? double(a.id, x, h * tall, [['idle', 0, 1]], o) : stand(a.id, x, h * tall, o));
+  /** its gentle face: for grief, and for saying enough */
+  const kind: Part = { tender: 1, lids: 0.3, head: 6, brow: 0.7 };
   const meAt = (x: number, h = 0.7, o: Part = {}): Actor => stand(ME, x, h, o);
   const meDoes = (x: number, h: number, moves: NonNullable<Actor['moves']>, o: Part = {}): Actor => double(ME, x, h, moves, o);
   /** on his knees (the platypus's Mahery only ever drops into a crouch) */
@@ -88,6 +90,12 @@ export function kit(a: AnimalDef) {
   /** the animal, down and unable to stand */
   const fallen = (x: number, h = 0.7, o: Part = {}): Actor => double(a.id, x, h * tall, [['death', 5, 1]], o);
   const myHand = (x: number, y: number, kind: 'open' | 'reach' = 'open', o: Part = {}): Actor => hand(ME, x, y, kind, o);
+  /** the two of them walk away from us, into the picture */
+  const away = (clip: string, lit: PlaceId, [x0, y0, h0]: Frame, [x1, y1, h1]: Frame, o: FilmExtra & { stop?: number } = {}): Shot => {
+    const { stop = 9000, ...rest } = o, ms = 9000, part = Math.min(1, stop / ms), to = (a: number, b: number) => a + (b - a) * part, gap = (h: number) => h * (antlers ? 0.62 : 0.5);
+    return at(clip, lit, [bird ? double(a.id, x0 + gap(h0) * 1.1, h0 * tall * 1.2, [0, 1, 2, 3, 4, 5].flatMap((n): [string, number, number][] => [['special', 0, n * 1240 + 1], ['special', 1, n * 1240 + 420], ['special', 3, n * 1240 + 800]]), { look: 1, y: y0 - h0 * 0.8, shadow: 0, keys: [{ x: x1 + gap(h1) * 1.1, y: y1 - h1 * 0.8, h: h1 * tall * 1.2, at: 0, ms }] }) : stand(a.id, x0 + gap(h0), h0 * tall, { look: 1, y: y0 - 0.015, keys: [{ x: x1 + gap(h1), y: y1 - 0.01, h: h1 * tall, walk: 1, at: 0, ms }] }),
+      meAt(x0, h0, { view: 'b', y: y0, keys: [{ x: to(x0, x1), y: to(y0, y1), h: to(h0, h1), walk: 1, at: 0, ms: Math.min(stop, ms) }, ...(stop < ms ? [{ walk: 0, at: stop, ms: 250 }] : [])] })], { ms: 8600, ...rest });
+  };
   /** he goes on foot, and it goes beside him: small in the country, both of them the same way */
   const travel = (clip: string, lit: PlaceId, o: FilmExtra & { h?: number; y?: number; x?: number; far?: number; ms?: number } = {}): Shot => {
     const { h = 0.4, y = 0.95, x = 0.26, far = 0.26, ...rest } = o, ms = 7600, fly = [0, 1, 2, 3, 4, 5].flatMap((n): [string, number, number][] => [['special', 0, n * 1240 + 1], ['special', 1, n * 1240 + 420], ['special', 3, n * 1240 + 800]]), to = (from: number) => [{ x: from + far, walk: 1, at: 0, ms }];
@@ -97,6 +105,8 @@ export function kit(a: AnimalDef) {
   const loom = (place: PlaceId, him: Part = {}, o: FilmExtra & { it?: Part } = {}): Shot => { const { it, ...rest } = o; return on(place, antlers ? [me(0.52, 'mid', { look: 1, ...him })] : [me(0.64, 'mid', { look: 1, ...him }), mate(0.2, 'close', { look: 1, soft: 0.45, dark: 0.32, y: 0.62, ...it })], { end: [0.52, 0.48, 0.88], ...rest }); };
   /** past his shoulder, at the animal */
   const heard = (place: PlaceId, it: Part = {}, o: FilmExtra = {}): Shot => past(place, mate(0.62, 'near', it), o);
+  /** nobody else in the picture */
+  const alone = (place: PlaceId, it: Part = {}, o: FilmExtra = {}): Shot => on(place, [mate(antlers || bird ? 0.56 : 0.54, 'near', it)], { from: [0.52, 0.48, 0.98], end: [0.52, 0.47, 0.84], ...o });
   /** lying down beside a fire, at rest */
   const lying = (x: number, h = 0.7, o: Part = {}): Actor => double(a.id, x, h * tall, [['death', bird ? 0 : 5, 1]], o);
   /** the two of them together, he on the left and it on the right, or the other way about */
@@ -105,7 +115,7 @@ export function kit(a: AnimalDef) {
     return on(place, [mate(swap ? (antlers ? 0.2 : 0.28) : antlers ? 0.8 : 0.72, size, it), me(swap ? 0.68 : antlers ? 0.26 : 0.32, size, him)], rest);
   };
   /** side by side, its head at his shoulder */
-  const close2 = (place: PlaceId, him: Part = {}, o: FilmExtra = {}): Shot => on(place, antlers ? [me(0.66, 'mid', { look: 1, ...him }), mate(0.28, 'mid', { look: 1 })] : [me(0.62, 'near', { look: 1, ...him }), mate(bird ? 0.24 : 0.27, 'near', { look: 1, gaze: [0.4, 0] })], o);
+  const close2 = (place: PlaceId, him: Part = {}, o: FilmExtra = {}): Shot => on(place, antlers ? [me(0.66, 'mid', { look: 1, ...him }), mate(0.28, 'mid', { look: 1, ...kind })] : [me(0.62, 'near', { look: 1, ...him }), mate(bird ? 0.24 : 0.27, 'near', { look: 1, gaze: [0.4, 0.2], ...kind })], o);
   /** the back of his head, close to us; antlers that near would hide whoever is there, so then he is left out */
   const nape = (x: number, o: Part = {}): Actor[] => (antlers ? [] : [me(x, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4, ...o })]);
   /** past his shoulder, at somebody on the right */
@@ -114,7 +124,7 @@ export function kit(a: AnimalDef) {
   const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o, hot = tipped(him); return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], { ...hot, ...rest }); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, ME, antlers, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, loom, close2, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };
+  return { a, ME, antlers, call, mind, mah, me, mate, meAt, meDoes, kneels, beside, fallen, lying, travel, away, alone, kind, loom, close2, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;
 export type { ViewId };

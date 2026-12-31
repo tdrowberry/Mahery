@@ -152,12 +152,21 @@ def soften(im, sides):
     if 'r' in sides: k *= np.clip((W - 1 - x) / n, 0, 1)
     if 'b' in sides: k *= np.clip((H - 1 - y) / n, 0, 1)
     im[..., 3] = (im[..., 3] * k).astype(np.uint8); return im
+def limb(im, who, wrist, alone=False):
+    """the arm that reaches down: it bends a little and swells below the elbow, is dark along its under side, and is lost in the murk before it ends"""
+    H, W = im.shape[:2]; y, x = np.mgrid[0:H, 0:W].astype(np.float32); m = (cv2.dilate((who == 0).astype(np.uint8), np.ones((5, 5))) * (who != 1)).astype(np.float32); mine = im.astype(np.float32); mine[..., 3] *= m; rest = im.astype(np.float32); rest[..., 3] *= 1 - m
+    d = unit(V(-1, -1, 0))[:2]; n = np.array([-d[1], d[0]]); px, py = x - wrist[0], y - wrist[1]; s = (px * d[0] + py * d[1]) / S; t = px * n[0] + py * n[1]; k = np.clip((s - .75) / 1.6, 0, 1.6); off = 46 * np.sin(np.clip((s - .6) / 2.0, 0, 1) * np.pi) - 40 * k ** 2
+    wide = 1 + .16 * np.exp(-((s - 1.25) / .42) ** 2) - .10 * np.exp(-((s - 2.0) / .25) ** 2); far = np.clip((s - .5) / .25, 0, 1); mid = -20.; T = (t - off - mid) / (1 + (wide - 1) * far) + mid; dt = (T - t) * far
+    p = mine.copy(); p[..., :3] *= p[..., 3:] / 255; p = cv2.remap(p, x + dt.astype(np.float32) * n[0], y + dt.astype(np.float32) * n[1], cv2.INTER_LINEAR); a = p[..., 3:] / 255; c = p[..., :3] / np.maximum(a, .02)
+    under = np.clip((-T + 6) / 60, -1, 1) if (n[1] < 0) else np.clip((T - 6) / 60, -1, 1); c = c * (1 - .42 * np.clip(under, 0, 1) * far + .10 * np.clip(-under, 0, 1) * far)[..., None]; murk = 1 - np.clip((s - 1.5) / 1.5, 0, 1); c = c * (.45 + .55 * murk)[..., None]; a = a * np.clip(murk * 1.7, 0, 1)[..., None]
+    if alone: return np.dstack([c, a * 255]).clip(0, 255).astype(np.uint8)
+    ra = rest[..., 3:] / 255; A = a + ra * (1 - a); C = (c * a + rest[..., :3] * ra * (1 - a)) / np.maximum(A, .004); return np.dstack([C, A * 255]).clip(0, 255).astype(np.uint8)
 def save(cast, id, view, im, at, box, sides):
     px = ((at[0] - box[0]) * S, (box[3] - at[1]) * S); im, (ax, ay) = crop(soften(im, sides), px); H, W = im.shape[:2]
     cv2.imwrite(f'{CAST}{id}-{view}.webp', im, [cv2.IMWRITE_WEBP_QUALITY, 86])
     cast.setdefault(id, {})[view] = dict(h=H, w=W, face=1, neck=[round(ax), round(ay)], waist=round(ay), hip=9000, eyes=[], mouth=None, chin=round(ay + S / 2), arms=[], legs=[], head=S, parts=[[0, 0, W, H, 0, 0]], sheet=[W, H])
 def main(part):
-    cast = {} if part else {k: v for k, v in json.load(open(DATA)).items() if not k.startswith(('hand-', 'clasp-', 'hold-', 'knife-'))}
+    cast = {} if part else {k: v for k, v in json.load(open(DATA)).items() if not k.startswith(('hand-', 'clasp-', 'hold-', 'grip-', 'sunk-', 'knife-'))}
     mid = lambda R, t: (R @ V(MID, 0, 0) + t)
     seen = {}
     def geo(key, make):
@@ -187,7 +196,10 @@ def main(part):
             vic = flat(1, curl=(16, 20, 16), claws=.4, arm=1.9).move(np.stack([ax, z, np.cross(ax, z)], 1).astype(np.float32) @ rot((1, 0, 0), 35), wv)
             g = flat(0, curl=((38, 40, 42, 44), 52, 40), thumb=((.3, .08, .3), (.42, .2, .3), (.5, .32, .24)), claws=claw(w), side=34, arm=3.2).move(np.stack([p, -z, np.cross(p, -z)], 1).astype(np.float32), wg)
             return reach_of(render([g, vic], box, 0), [(wg, unit(-p * .8 + ax * .55)), (wv, -ax)])
-        save(cast, f'hold-{w}-drevik', 'f', ink(geo(('h', claw(w)), make), [w, 'drevik']), wv, box, 'lb')
+        b = geo(('h', claw(w)), make); both = ink(b, [w, 'drevik']); save(cast, f'hold-{w}-drevik', 'f', limb(both.copy(), b['who'], ((wv[0] - box[0]) * S, (box[3] - wv[1]) * S)), wv, box, 'lb')
+        mine = limb(both.copy(), b['who'], ((wv[0] - box[0]) * S, (box[3] - wv[1]) * S), True); save(cast, f'grip-{w}', 'f', mine, wv, box, 'l')
+        if w == BONDS[0]: # and the wrist, before anybody has hold of it
+            vic = geo('v', lambda: reach_of(render([flat(1, curl=(16, 20, 16), claws=.4, arm=1.9).move(np.stack([ax, z, np.cross(ax, z)], 1).astype(np.float32) @ rot((1, 0, 0), 35), wv)], box, 0), [(wv, -ax), (wv, -ax)])); save(cast, 'sunk-drevik', 'f', ink(vic, [w, 'drevik']), wv, box, 'b')
     # and a fist with a knife in it
     for w in BONDS * (part == 4):
         box = (-1.6, -1.1, 1.5, 1.2); tilt = rot((0, 0, 1), -52)

@@ -91,7 +91,7 @@ def quieter_mouth(im, src, at, ref):
 CLOTH = {'front': [(222,700),(231,696),(300,728),(400,735),(440,728),(512,695),(514,752),(480,740),(465,770),(452,840),(447,850),(437,960),(435,968),(415,960),(388,1005),(372,1036),(355,1008),(332,975),(302,972),(300,880),(285,862),(278,800),(270,760),(250,748),(218,745)],
  'left': [(208,692),(213,688),(300,718),(370,735),(410,733),(472,705),(474,725),(462,760),(460,835),(455,830),(449,860),(447,965),(430,960),(418,985),(385,1020),(355,982),(340,985),(332,960),(328,890),(318,885),(312,830),(305,780),(290,755),(250,745),(208,740)]}
 WORN = {('mahery/bear','f'): (328, 590, 1.1), ('mahery/bear','q'): (378, 590, 1.1), ('mahery/bear','b'): (323, 600, 1.06), ('mahery/moose','f'): (358, 672, 1.1), ('mahery/moose','q'): (407, 672, 1.08), ('mahery/moose','b'): (309, 680, 1.12),
- ('mahery/boar','b'): (314, 556, 1.1), ('mahery/bobcat','b'): (288, 560, 1.12), ('mahery/elk','b'): (356, 674, 1.12), ('mahery/platypus','b'): (301, 590, 1.1), ('mahery/buffalo','b'): (316, 578, 1.1)}
+ ('mahery/boar','b'): (314, 556, 1.1), ('mahery/bobcat','b'): (288, 560, 1.12), ('mahery/elk','b'): (356, 674, 1.12), ('mahery/platypus','b'): (301, 590, 1.1), ('mahery/platypus','f'): (312, 590, 1.1), ('mahery/platypus','q'): (372, 590, 1.1), ('mahery/buffalo','b'): (316, 578, 1.1)}
 def dress(im, src, view):
     if (src, view) not in WORN: return im
     x, y, k = WORN[src, view]; side = 'left' if view == 'q' else 'front'; e = cv2.imread(f'{ART}mahery/elk/{side}.png', cv2.IMREAD_UNCHANGED); H, W = im.shape[:2]
@@ -232,6 +232,7 @@ def animal(id, view, file):
 # ---- those who are in no fight: taken out of the film they were drawn in ----
 # clip, moment, box around them, what is surely them (polygon), eyes, mouth, chin, neck, head, look
 EXTRAS = {
+ 'oldflat': ('p07', 0, (270, 0, 1020, 512), [(480,20),(530,60),(700,60),(735,20),(745,200),(800,320),(870,360),(960,430),(985,505),(300,505),(330,420),(420,350),(460,200)], E((560,197,22,10),(640,197,22,10)), (558,282,655,282), 345, (600,350), 300, 0),
  'rill': ('c4d', 0, (395, 0, 1085, 512), [(520,30),(720,20),(750,190),(860,230),(985,400),(1040,505),(450,505),(480,330),(540,280)], E((568,168,20,12),(650,166,20,12)), None, 350, (650,330), 330, -1),
  'rillsad': ('c4j', 0, (555, 0, 1110, 512), [(650,60),(800,50),(830,180),(960,240),(1050,440),(1090,505),(580,505),(600,330),(690,250)], E((702,163,17,9),(767,163,17,9)), (706,236,770,240), 285, (770,270), 260, -1),
  'boy': ('p14', 0, (205, 0, 930, 512), [(480,10),(680,10),(770,180),(790,330),(890,460),(900,505),(290,505),(330,440),(380,330),(420,130)], E((523,200,24,12),(637,199,24,12)), (538,320,614,320), 382, (578,410), 380, 0),
@@ -252,12 +253,12 @@ def extra(id):
     if id == 'rillback': a[cv2.morphologyEx((im.min(2) > 222).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5))) > 0] = 0
     if id == 'boy': # the red sky is off his hair and off the side of his face
         g = im.astype(np.float32); red = np.clip((g[..., 2] / (g[..., 1] + 6) - 1.75) / .8, 0, 1)[..., None]; l = (g @ np.array([.11, .59, .3], np.float32))[..., None]; im = (g * (1 - red) + l * np.array([.62, .7, 1.0], np.float32) * .95 * red).clip(0, 255).astype(np.uint8)
-    if id != 'boy': # everybody in the present is painted; the boy is still the past
+    if id not in ('boy', 'oldflat'): # everybody in the present is painted; the boy is still the past
         im = oils(im, a); im[..., 3] = clean(im.copy(), False)[..., 3]; two = lambda p: [v * 2 if isinstance(v, (int, float)) else v for v in p]; H, W, chin, head, neck = H * 2, W * 2, chin * 2, head * 2, two(neck); eyes = [two(e) for e in eyes]; mouth = mouth and two(mouth)
         if id == 'rillback': yy = np.where(im[..., 3] > 9)[0]; im, H = im[:yy.max() + 1], int(yy.max()) + 1
         rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head); return pack(id, 'f', [im], rig)
-    im = dry(np.dstack([im, a * 255]), eyes); g = im.astype(np.int32); yy, xx = np.mgrid[0:H, 0:W]; el = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)) # no rag of sky left along the hair
-    side = (xx > 660) & (yy < 425); rag = (side & (g[..., 2] > 46) & (g[..., 2] > g[..., 0] + 12) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 34)).astype(np.uint8); b = a.copy(); b[rag > 0] = 0; b = cv2.morphologyEx(b, cv2.MORPH_OPEN, el(27)); a = np.where(side, b, cv2.morphologyEx(a, cv2.MORPH_OPEN, el(5))).astype(np.uint8)
+    im = np.dstack([im, a * 255]); im = dry(im, eyes) if id == 'boy' else im; g = im.astype(np.int32); yy, xx = np.mgrid[0:H, 0:W]; el = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n)) # no rag of sky left along the hair
+    side = (id == 'boy') & (xx > 660) & (yy < 425); rag = (side & (g[..., 2] > 46) & (g[..., 2] > g[..., 0] + 12) & (cv2.distanceTransform(a, cv2.DIST_L2, 5) < 34)).astype(np.uint8); b = a.copy(); b[rag > 0] = 0; b = cv2.morphologyEx(b, cv2.MORPH_OPEN, el(27)); a = np.where(side, b, cv2.morphologyEx(a, cv2.MORPH_OPEN, el(5))).astype(np.uint8)
     n, l, st, _ = cv2.connectedComponentsWithStats(a); a = (l == 1 + np.argmax(st[1:, 4])).astype(np.float32); big = lambda q: cv2.resize(q, (W * 2, H * 2), interpolation=cv2.INTER_CUBIC); al = np.clip((cv2.GaussianBlur(big(a), (0, 0), 4) - .52) / .22, 0, 1)
     im = np.dstack([cv2.bilateralFilter(big(im[..., :3]), 7, 18, 5), (al * 255).astype(np.uint8)]); two = lambda p: [v * 2 for v in p]; H, W, chin, head, neck, eyes, mouth = H * 2, W * 2, chin * 2, head * 2, two(neck), [two(e) for e in eyes], two(mouth)
     rig = dict(h=H, w=W, face=look, neck=list(neck), waist=H * 1.2, hip=H * 1.5, eyes=eyes, mouth=mouth, chin=chin, arms=[], legs=[], head=head)

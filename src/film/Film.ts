@@ -4,7 +4,7 @@ import { K } from '../stage/particles';
 import { FULL_VS, QUAD_VS } from '../stage/shaders';
 import { clipOf, posterUrl, Projector } from './footage';
 import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
-import { bend, blink, chatter, meshesOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, tallOf, type Actor, type Key, type Now } from './puppets';
+import { bend, blink, chatter, meshesOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
 import { Fighter } from '../stage/fighter';
 import { CHIEFS_FIRE, SCENES, type SceneLook } from '../stage/scenes';
 import type { ArtId } from '../data/types';
@@ -300,6 +300,8 @@ export class Film extends Stage {
      gl.uniform1f(u.uLow, this.low);
     gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? SKIN[a.who] ?? [1, 1, 1, 0])); gl.uniform1f(u.uAge, a.age ?? 0);
     const eyes = new Float32Array(8); rig.eyes.slice(0, 2).forEach((e, i) => eyes.set(e, i * 4)); gl.uniform4fv(u.uEye, eyes); gl.uniform1i(u.uEyes, Math.min(2, rig.eyes.length));
+    const soft = view === 'q' && now.tender > 0.01 ? TENDER[a.who] : undefined; gl.uniform1i(u.uPulls, soft?.length ?? 0); // the gentle face: one drawing, let down at the mouth and laid back at the ears
+    if (soft) { const v = new Float32Array(12), k = now.tender * rig.head; soft.forEach((p, i) => v.set(i ? [p[0], p[1], -(rig.face || 1) * k * 0.055, k * 0.075] : [p[0], p[1], 0, k * 0.032], i * 4)); gl.uniform4fv(u.uPull, v); }
     const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] !== 'h' ? 1 : a.who === 'drevik' ? 3 : 2); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
     gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow); gl.uniform1f(u.uSmile, now.smile);
     gl.uniform1f(u.uLids, Math.max(now.lids, still ? 0 : blink(t, seed))); gl.uniform1f(u.uJaw, Math.max(now.jaw, talk ? chatter(t + seed) * 0.8 : 0)); gl.uniform2f(u.uGaze, now.gaze[0] * flip, now.gaze[1]);
