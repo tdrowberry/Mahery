@@ -119,6 +119,8 @@ type EffectBody =
        * of `status` the target carries (Weaken/Bleed stack up to 3 - see STACKABLE_CAP in
        * engine/combat.ts); a status that doesn't stack just counts as 1 when present. */
       bonusVsStatus?: { status: StatusId; multiplier: number };
+      /** for a blow that hits everyone: the multiplier when only one enemy is left to take it */
+      alone?: number;
       /** number of separate hits, each for `multiplier` */
       hits?: number;
       /** extra damage against a target under this fraction of its Health */
@@ -132,7 +134,7 @@ type EffectBody =
   | { kind: 'heal'; scaling: Scaling; multiplier: number; overflow?: boolean }
   | { kind: 'restoreSpirit'; amount: number }
   /** `feeds`: this share of whatever is left when it runs out becomes Health */
-  | { kind: 'shield'; scaling: Scaling; multiplier: number; duration: number; feeds?: number }
+  | { kind: 'shield'; scaling: Scaling; multiplier: number; duration: number; feeds?: number; /** goes on top of the shield already there */ adds?: boolean }
   | {
       kind: 'status';
       status: StatusId;
@@ -141,6 +143,10 @@ type EffectBody =
       extra?: number;
       /** poison and speedDown default to the target; buffs default to the caster */
       target?: 'self' | 'target';
+      /** for one that reaches everyone: the magnitude when only one enemy is left */
+      alone?: number;
+      /** once for every hit of the blow before it that landed */
+      perHit?: boolean;
       /** scale magnitude by an attribute of the caster (used by poison and bleed) */
       scaling?: Scaling;
     }

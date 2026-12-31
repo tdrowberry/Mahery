@@ -33,16 +33,16 @@ const without = (shared: Effect[], status: StatusId) => shared.filter((e) => e.k
 
 export const OWN_ABILITIES: Record<AnimalId, [hunt: OwnAbility, wound: OwnAbility, stone: OwnAbility, wind: OwnAbility]> = {
   bear: [
-    { kind: 'weaken', text: 'A paw that heavy staggers as well as weakens.', impact: 3, cost: 6, make: (s) => s },
+    { kind: 'weaken', text: 'So heavy that it knocks three times as much Footing loose.', impact: 3, cost: 6, make: (s) => s },
     { kind: 'bloodFrenzy', text: 'He eats before the winter: far more of every blow comes back, and he leaves no opening.', make: (s, r) => s.map((e) => (e.kind === 'status' && e.status === 'frenzy' ? { ...e, magnitude: [0.45, 0.55, 0.65][r], extra: 0 } : e)) },
     { kind: 'guardStance', text: 'What nobody manages to break, he sleeps on: the shield that is left heals you.', make: (s) => s.map((e) => (e.kind === 'shield' ? { ...e, feeds: 1 } : e)) },
     { kind: 'hamstring', text: 'Hit a leg that is already slow, and it breaks.', cooldown: 1, make: (s) => [s[0], { kind: 'stunIf', status: 'speedDown' }, ...s.slice(1).map((e) => (e.kind === 'status' ? { ...e, duration: 3 } : e))] },
   ],
   moose: [
     { kind: 'powerStrike', text: 'Every pound of him: twice the Impact, and shields do not slow it.', impact: 4, make: (s) => tuned(s, { ignoreGuardPct: 1 }) },
-    { kind: 'rendingClaw', text: 'One wide sweep opens every enemy.', target: 'allEnemies', anim: 'aoe', cost: 7, cooldown: 2, make: (s, r) => blow(strike([0.55, 0.62, 0.7][r]), s) },
+    { kind: 'rendingClaw', text: 'One wide sweep opens every enemy.', target: 'allEnemies', anim: 'aoe', cost: 7, cooldown: 2, make: (s, r) => blow(strike([0.55, 0.62, 0.7][r], { alone: [0.85, 0.95, 1.05][r] }), s) },
     { kind: 'slam', text: 'A shoulder like a falling tree: it breaks a wind-up.', make: plus({ kind: 'interrupt', impact: 3 }) },
-    { kind: 'secondBreath', text: 'He stands still, and nothing moves him while he breathes.', make: (s, r) => [...s, { kind: 'shield', scaling: 'vitality', multiplier: [0.6, 0.8, 1][r], duration: 2 }] },
+    { kind: 'secondBreath', text: 'He stands still, and nothing moves him while he breathes.', make: (s, r) => [...s, { kind: 'shield', scaling: 'vitality', multiplier: [0.6, 0.8, 1][r], duration: 2, adds: true }] },
   ],
   boar: [
     { kind: 'instinctSurge', text: 'All Strength and no Instinct: more fury than anyone, no care for his own hide, and only for himself.', target: 'self', make: (_, r) => [gives('strengthUp', 3, [0.36, 0.44, 0.52][r], 'self'), gives('marked', 2, 0.1, 'self')] },
@@ -51,8 +51,8 @@ export const OWN_ABILITIES: Record<AnimalId, [hunt: OwnAbility, wound: OwnAbilit
     { kind: 'hamstring', text: 'The worse he is hurt, the harder he goes in low.', make: (s, r) => blow({ kind: 'special', key: 'rampage', params: { base: [0.8, 0.9, 1][r], bonus: [0.8, 0.95, 1.1][r] } }, s) },
   ],
   wolf: [
-    { kind: 'markPrey', text: 'The pack closes in: what he singles out cannot run.', make: plus(gives('speedDown', 2, 0.25)) },
-    { kind: 'rupture', text: 'The pack pulls together on whatever has been singled out.', make: (s) => tuned(s, { bonusVsStatus: { status: 'marked', multiplier: 0.8 } }) },
+    { kind: 'markPrey', text: 'The pack closes in: what he singles out cannot run, and stays marked a turn longer.', make: (s) => [...s.map((e) => (e.kind === 'status' ? { ...e, duration: 3 } : e)), gives('speedDown', 3, 0.25)] },
+    { kind: 'rupture', text: 'The pack pulls together on whatever has been singled out.', make: (s) => tuned(s, { bonusVsStatus: { status: 'marked', multiplier: 1 } }) },
     { kind: 'rally', text: 'Nobody in a pack is called for nothing: your companion strikes at once.', make: (s, r) => [...s, { kind: 'special', key: 'allyStrikes', params: { multiplier: [1, 1.2, 1.4][r] } }] },
     { kind: 'quickStrike', text: 'Running with the pack fills the Bond far faster.', make: (s, r) => s.map((e) => (e.kind === 'bond' ? { ...e, amount: [15, 19, 23][r] } : e)) },
   ],
@@ -84,17 +84,17 @@ export const OWN_ABILITIES: Record<AnimalId, [hunt: OwnAbility, wound: OwnAbilit
     { kind: 'powerStrike', text: 'The whole shield goes in behind the horns.', make: (s, r) => tuned(s, { spendGuardPct: [0.5, 0.6, 0.7][r] }) },
     { kind: 'bloodFrenzy', text: 'Too much of him to fall: for a moment nothing can bring him down.', make: plus(gives('undying', 1, 1, 'self')) },
     { kind: 'secondWind', text: 'He eats past full, and carries the rest on his back.', make: (s) => s.map((e) => (e.kind === 'heal' ? { ...e, overflow: true } : e)) },
-    { kind: 'hamstring', text: 'The ground shakes under all of them, and every wind-up with it.', target: 'allEnemies', anim: 'aoe', cost: 8, make: (s, r) => blow(strike([0.5, 0.57, 0.64][r]), s) },
+    { kind: 'hamstring', text: 'The ground shakes under all of them, and every wind-up with it.', target: 'allEnemies', anim: 'aoe', cost: 8, make: (s, r) => blow(strike([0.5, 0.57, 0.64][r], { alone: [0.9, 1, 1.1][r] }), s) },
   ],
   eagle: [
-    { kind: 'markPrey', text: 'From up there he can see every one of them.', target: 'allEnemies', cost: 5, make: (_, r) => [gives('marked', 2, [0.13, 0.17, 0.21][r])] },
-    { kind: 'rupture', text: 'He comes down so hard that the next one is hit as well.', make: (s, r) => [...s, { kind: 'special', key: 'splashBehind', params: { multiplier: [0.7, 0.8, 0.9][r] } }] },
+    { kind: 'markPrey', text: 'From up there he can see every one of them.', target: 'allEnemies', make: (_, r) => [{ ...gives('marked', 2, [0.14, 0.18, 0.22][r]), alone: [0.22, 0.28, 0.34][r] } as Effect] },
+    { kind: 'rupture', text: 'He comes down so hard that the next one is hit as well.', make: (s, r) => [...s, { kind: 'special', key: 'splashBehind', params: { multiplier: [0.7, 0.8, 0.9][r], alone: [0.3, 0.35, 0.4][r] } }] },
     { kind: 'guardStance', text: 'His wings are wide enough for both of you.', target: 'allAllies', cost: 7, make: (s, r) => without(s, 'thorns').map((e) => (e.kind === 'shield' ? { ...e, multiplier: [0.9, 1.1, 1.3][r] } : e)) },
     { kind: 'unmake', text: 'What the wind strips bare, he can see.', make: plus({ ...gives('marked', 2, 0.2), on: 'foe' } as Effect) },
   ],
   falcon: [
     { kind: 'weaken', text: 'A touch in passing: lighter, but he is still moving.', free: true, cooldown: 3, make: (s, r) => blow(strike([0.4, 0.46, 0.52][r]), s) },
-    { kind: 'rendingClaw', text: 'Three passes in one breath, and each one can land true.', make: (s, r) => blow(strike([0.3, 0.34, 0.38][r], { hits: 3 }), s) },
+    { kind: 'rendingClaw', text: 'Three passes in one breath, and each one that lands leaves its own cut.', make: (s, r) => blow(strike([0.28, 0.32, 0.36][r], { hits: 3 }), s).map((e) => (e.kind === 'status' ? { ...e, magnitude: [0.13, 0.15, 0.17][r], perHit: true } : e)) },
     { kind: 'secondWind', text: 'He never really lands. The rest gives breath back as well.', make: (s, r) => [...s, { kind: 'restoreSpirit', amount: [8, 10, 12][r] }] },
     { kind: 'quickStrike', text: 'The wind does the waiting for him: everything else is ready sooner.', make: plus({ kind: 'special', key: 'hasten', params: { turns: 1 } }) },
   ],

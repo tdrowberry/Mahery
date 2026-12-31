@@ -267,4 +267,23 @@ describe('what each animal does its own way', () => {
     }
     expect(landed).toBeGreaterThan(5);
   });
+  it('a blow for everyone falls harder on the last one standing', () => {
+    // the same fifty rolls each way, so only the number of enemies differs
+    const lost = (n: number) => {
+      let sum = 0;
+      for (let seed = 1; seed <= 50; seed++) {
+        const s = ready('moose', Array.from({ length: n }, () => dummy({ health: 9000 })));
+        s.rngState = seed;
+        sum += s.units.dummy_0.health - playerUseSkill(s, 'moose.rendingClaw', 'dummy_0').units.dummy_0.health;
+      }
+      return sum;
+    };
+    expect(lost(1)).toBeGreaterThan(lost(2) * 1.2);
+  });
+  it("the moose's shield goes on top of the one already up", () => {
+    const s = ready('moose');
+    s.units.mahery.statuses.push({ id: 'guard', remainingTurns: 3, magnitude: 40, stacks: 1, sourceId: 'companion', fresh: false });
+    const k = s.units.mahery.skills.find((x) => x?.effects.some((e) => e.kind === 'shield' && e.adds))!;
+    expect(getStatus(playerUseSkill(s, k.id, 'mahery').units.mahery, 'guard')!.magnitude).toBeGreaterThan(41);
+  });
 });

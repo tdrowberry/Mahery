@@ -341,7 +341,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'omenRaven', ch: 5, role: 'beast', name: 'Omen Raven', color: '#3c3a4a', art: 'beast-raven', scale: 0.55,
     description: 'Where it looks, the others strike.',
-    hp: 0.42, str: 0.7, footing: 2, speed: 19, loot: drops('speed3', 'strength2', 0.012),
+    hp: 0.42, str: 0.76, footing: 2, speed: 19, loot: drops('speed3', 'strength2', 0.012),
     moves: {
       peck: m('Peck', BITE, [hit(0.9)], { w: 2 }),
       omen: m('Ill Omen', ['skull', 'cast'], [put('marked', 2, 0.3)], { w: 4, cd: 2, ai: { targetLacksStatus: 'marked' } }),
