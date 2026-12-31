@@ -56,6 +56,7 @@ export interface Actor extends Pose {
   keys?: Key[];
   /** his mouth moves while this one speaks (see Beat.who) */
   as?: string;
+  /** only these parts of him: 0 is the body, 1 the near arm, 2 the far one. For somebody who is held on to, and stands between a man and his own arm */ only?: number[];
   /** the light on him, if it is not that of the place */
   light?: RGB; rim?: RGB; side?: number; /** eyes and edges burn in this colour */ glow?: RGB;
   /** a shape against the light */ dark?: number;
@@ -174,7 +175,7 @@ precision highp float;
 in vec2 vSrc; in vec2 vAt; out vec4 o; uniform sampler2D uTex;
 uniform vec4 uBox; uniform vec2 uOff, uSheet, uFig, uStage;
 uniform vec4 uEye[2]; uniform int uEyes; uniform vec4 uMouth; uniform int uMouthKind; uniform float uChin;
-uniform float uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn; uniform vec4 uTint; uniform vec4 uPull[3]; uniform int uPulls; uniform float uAge, uMild, uKey, uMidX, uSpan;
+uniform float uCalm, uBrow, uLids, uSmile, uJaw, uDir, uSat, uSide, uDark, uSoft, uAlpha, uLow, uHead, uFace; uniform vec2 uGaze; uniform vec3 uLight, uRim, uHaze, uGlow; uniform float uGlowOn; uniform vec4 uTint; uniform vec4 uPull[3]; uniform int uPulls; uniform float uAge, uMild, uKey, uMidX, uSpan;
 float hn(float x){ return fract(sin(x*91.7)*4375.5); } float ln(float x){ float i=floor(x), f=fract(x); f=f*f*(3.-2.*f); return mix(hn(i),hn(i+1.),f); }
 vec4 at(vec2 s){ vec2 q=s-uOff; if(q.x<.5||q.y<.5||q.x>uBox.z-.5||q.y>uBox.w-.5) return vec4(0.); vec2 uv=(uBox.xy+q)/uSheet;
   if(uSoft<.01) return texture(uTex,uv); vec4 c=vec4(0.); float r=uSoft*9.; for(int i=0;i<8;i++){ float a=float(i)*.785; c+=texture(uTex,uv+vec2(cos(a),sin(a))*r/uSheet,uSoft*2.); } return c*.125; }
@@ -186,7 +187,7 @@ void main(){
     // the mouth
     if(uMouthKind==1){ // lips: everything under them goes down with the jaw
       vec2 a=uMouth.xy, b=uMouth.zw, m=(a+b)*.5; float w=length(b-a)*.5, X=(s.x-m.x)/w, line=mix(a.y,b.y,clamp((s.x-a.x)/(b.x-a.x),0.,1.));
-      float d=uJaw*13.*sqrt(max(0.,1.-X*X*1.15)), wide=uJaw*13.*(1.-smoothstep(.9,2.3,abs(X)));
+      float d=max(0.,uJaw*13.*sqrt(max(0.,1.-X*X*1.15))-1.6), wide=uJaw*13.*(1.-smoothstep(.9,2.3,abs(X)));
       float y=s.y-line; if(y>0.&&y<d){ gap=1.; float k=y/max(d,.01); inside=mix(vec3(.5,.42,.36),inside,smoothstep(.12,.34,k)); inside=mix(inside,vec3(.32,.1,.1),smoothstep(.6,1.,k)*.8); }
       else if(y>=d){ float down=(1.-smoothstep(uChin-4.,uChin+34.,s.y)); s.y-=mix(d,wide,smoothstep(0.,26.,y))*down; }
       // its corners
@@ -212,7 +213,7 @@ void main(){
         if(lidA<.5) inEye=vec2(1.-smoothstep(.55,1.1,R),0.); } }
   }
   vec4 t=at(s); if(uFace>.5&&uEyes>1&&uMouthKind<2&&uBrow>.05){ // a kind brow is a smooth one: the frown between his eyes goes
-    vec2 g=vSrc-(uEye[0].xy+uEye[1].xy)*.5-vec2(0.,-uHead*.075); float ease=min(1.,uBrow*1.5)*(1.-smoothstep(.55,1.,length(g/(uHead*vec2(.062,.1))))); if(ease>.01){ vec3 near=vec3(0.); float n=0., top=0.;
+    vec2 g=vSrc-(uEye[0].xy+uEye[1].xy)*.5-vec2(0.,-uHead*.075); float ease=uCalm*min(1.,uBrow*1.5)*(1.-smoothstep(.55,1.,length(g/(uHead*vec2(.062,.1))))); if(ease>.01){ vec3 near=vec3(0.); float n=0., top=0.;
       for(int i=0;i<24;i++){ float a=float(i)*2.4, d=sqrt(float(i)+.5)*uHead*.0125; vec4 c=at(s+vec2(cos(a),sin(a))*d); float l=dot(c.rgb,vec3(.33)); float w=l*l*c.a+1e-4; near+=c.rgb*w; n+=w; } near/=n; t.rgb=mix(t.rgb,max(t.rgb,near),ease*.85); } }
   if(gap>.5) t=vec4(inside,1.)*max(t.a,at(vSrc).a); float a=t.a; if(a<.004) discard;
   vec3 c=t.rgb/a;
@@ -224,7 +225,7 @@ void main(){
     float hair=(1.-smoothstep(.2,.36,y))*(1.-smoothstep(.07,.15,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))*(1.-in_face)*(1.-smoothstep(uChin+uHead*.55,uChin+uHead*.95,vSrc.y)), far=vSrc.x*.16/max(u,.2);
     float from=length((vSrc-m)/(uHead*vec2(.42,.62))), temple=1.-smoothstep(.95,1.9,from), feather=smoothstep(1.95,2.35,length((vSrc-m-vec2(0.,uHead*.1))/(uHead*vec2(.42,.9)))), lock=.72+.28*ln(vSrc.x*.03/max(u,.2)+ln(vSrc.y*.006/max(u,.2))*3.);
     float lit=.14; if(uEyes<1){ float off=abs(vSrc.x-uMidX)/uHead; hair=(1.-smoothstep(.36,.47,off))*(1.-smoothstep(uChin-uHead*.06,uChin+uHead*.3-off*uHead*.4,vSrc.y))*(1.-smoothstep(.3,.42,y)*smoothstep(.12,.2,c.r-c.b)); temple=1.; feather=0.; lit=.2; }
-    c=mix(c,vec3(.74,.74,.76)*(lit+y*3.4),uAge*hair*lock*(.5+.45*temple)*(1.-feather));
+    vec3 grey=vec3(.74,.74,.76)*(lit+y*3.4); if(uEyes<1) grey=min(grey,vec3(max(.46,y*1.32))); c=mix(c,grey,uAge*hair*lock*(.5+.45*temple)*(1.-feather));
     for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; vec2 q=(vSrc-e.xy)/e.zw; float bag=abs(q.y-1.9+q.x*q.x*.5)*e.w/u; c*=1.-.3*uAge*(1.-smoothstep(.6,2.2,bag))*(1.-smoothstep(.7,1.1,abs(q.x))); }
     if(uEyes>1) for(int i=0;i<3;i++){ vec2 q=vSrc-m; float line=abs(q.y+uHead*(.2+float(i)*.052)+sin(q.x/uHead*9.+float(i))*uHead*.006)/u; c*=1.-.24*uAge*(1.-smoothstep(.5,2.,line))*(1.-smoothstep(uHead*.1,uHead*.19,abs(q.x+float(i)*3.))); } }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c=mix(c,uTint.rgb*l*(1.15+l*.6),uTint.a*mix(1.,.42,smoothstep(.42,.82,l))); c*=uLight;

@@ -120,7 +120,7 @@ export function kit(a: AnimalDef) {
     return on(place, [mate(swap ? (antlers ? 0.2 : 0.28) : antlers ? 0.8 : 0.72, size, it), me(swap ? 0.68 : antlers ? 0.26 : 0.32, size, him)], rest);
   };
   /** side by side, its head at his shoulder */
-  const close2 = (place: PlaceId, him: Part = {}, o: FilmExtra = {}): Shot => on(place, antlers ? [me(0.66, 'mid', { look: 1, ...him }), mate(0.28, 'mid', { look: 1, ...kind })] : [me(0.62, 'near', { look: 1, ...him }), mate(bird ? 0.22 : 0.23, 'near', { look: 1, gaze: [0.4, 0.2], ...kind })], o);
+  const close2 = (place: PlaceId, him: Part = {}, o: FilmExtra = {}): Shot => on(place, antlers ? [me(0.66, 'mid', { look: 1, ...him }), mate(0.28, 'mid', { look: 1, ...kind })] : [me(0.67, 'near', { look: 1, ...him }), mate(bird ? 0.18 : 0.2, 'near', { look: 1, gaze: [0.4, 0.2], ...kind })], o);
   /** the back of his head, close to us; antlers that near would hide whoever is there, so then he is left out */
   const nape = (x: number, o: Part = {}): Actor[] => (antlers ? [] : [me(x, 'close', { view: 'b', look: 1, soft: 0.7, dark: 0.4, ...o })]);
   /** past his shoulder, at somebody on the right */

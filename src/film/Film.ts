@@ -303,12 +303,12 @@ export class Film extends Stage {
     const soft = view === 'q' && now.tender > 0.01 ? TENDER[a.who] : undefined; gl.uniform1i(u.uPulls, soft?.length ?? 0); // the gentle face: one drawing, let down at the mouth and laid back at the ears
     if (soft) { const v = new Float32Array(12), k = now.tender * rig.head; soft.forEach((p, i) => v.set(i ? [p[0], p[1], -(rig.face || 1) * k * 0.055, k * 0.075] : [p[0], p[1], 0, k * (a.who === 'bear' ? 0.07 : 0.034)], i * 4)); gl.uniform4fv(u.uPull, v); }
     const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] !== 'h' ? 1 : a.who === 'drevik' ? 3 : 2); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
-    gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow * (rig.eyes.length === 1 && now.brow > 0 && a.who.startsWith('mahery') ? 1.9 : 1)); gl.uniform1f(u.uSmile, now.smile);
+    gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow * (rig.eyes.length === 1 && now.brow > 0 && a.who.startsWith('mahery') ? (a.who === 'mahery-eagle' ? 0.95 : 1.9) : 1)); gl.uniform1f(u.uSmile, now.smile); gl.uniform1f(u.uCalm, a.who === 'oldflat' ? 0 : 1);
     gl.uniform1f(u.uLids, Math.max(now.lids, still ? 0 : blink(t, seed))); gl.uniform1f(u.uJaw, Math.max(now.jaw, talk ? chatter(t + seed) * 0.8 : 0)); gl.uniform2f(u.uGaze, now.gaze[0] * flip, now.gaze[1]);
     const parts = meshesOf(rig), first = rig.face ? [2, 0, 1] : [0, 1, 2];
     gl.bindVertexArray(S.vao);
     for (const n of first) {
-      const part = parts[n]; if (!part) continue;
+      const part = parts[n]; if (!part || (a.only && !a.only.includes(n))) continue;
       const at = bend(rig, part, now, t, seed, still);
       gl.bindBuffer(gl.ARRAY_BUFFER, S.at); gl.bufferData(gl.ARRAY_BUFFER, at, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, S.src); gl.bufferData(gl.ARRAY_BUFFER, part.src, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
