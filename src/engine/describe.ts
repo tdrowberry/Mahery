@@ -43,10 +43,10 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
       if (e.drainPct) s += `, and drain ${pct(e.drainPct)} of it as Health`;
       return s;
     }
-    case 'heal': return `heal ${t} for ${pct(e.multiplier)} ${ATTR[e.scaling]}`;
-    case 'restoreSpirit': return `restore ${e.amount} Spirit`;
-    case 'shield': return `give ${t} a shield of ${pct(e.multiplier)} ${ATTR[e.scaling]} for ${turns(e.duration)}`;
-    case 'cleanse': return e.only ? `clear ${e.only.map((s) => STATUS_WORD[s] ?? s).join(' and ')}` : 'clear every negative effect';
+    case 'heal': return `heal ${t} for ${pct(e.multiplier)} ${ATTR[e.scaling]}${e.overflow ? '. What a full Health bar cannot take is added to the shield for 2 turns' : ''}`;
+    case 'restoreSpirit': return `restore ${e.amount} Spirit${target === 'friend' ? ' to whoever is healed' : ''}`;
+    case 'shield': return `give ${t} a shield of ${pct(e.multiplier)} ${ATTR[e.scaling]} for ${turns(e.duration)}${e.feeds ? `. Whatever is left of it then becomes Health` : ''}`;
+    case 'cleanse': return e.only ? `clear ${e.only.map((s) => STATUS_WORD[s] ?? s).join(' and ')}` : e.pass ? 'clear every negative effect and put it on an enemy' : 'clear every negative effect';
     case 'rupture': return `every Bleed and Poison on it does all its remaining damage at once, times ${e.multiplier}`;
     case 'purge': return 'strip its shield and buffs';
     case 'stealSpirit': return `steal ${e.amount} Spirit`;
@@ -72,7 +72,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
         case 'protect': return `stand in front of allies and take hits meant for them${over}`;
         case 'brace': return 'Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact';
         case 'thorns': return `throw ${pct(e.magnitude)} of each blow back${over}`;
-        case 'frenzy': return `your attacks heal you for ${pct(e.magnitude)} of their damage${over}, but you take ${pct(e.extra ?? 0)} more`;
+        case 'frenzy': return `your attacks heal you for ${pct(e.magnitude)} of their damage${over}${e.extra ? `, but you take ${pct(e.extra)} more` : ''}`;
         case 'undying': return `cannot fall below 1 Health${over}`;
         case 'armor': return `take ${pct(e.magnitude)} less damage${over}, until staggered`;
         case 'standTogether': return 'every single-target hit aimed at Mahery strikes the companion instead, until its next turn';
@@ -87,6 +87,8 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
         case 'rampage': return `deal ${pct(p.base ?? 1)} Strength damage, plus up to ${pct(p.bonus ?? 1.5)} more the lower your Health`;
         case 'guaranteedCrit': return `deal ${pct(p.multiplier ?? 1.2)} Strength damage, always critical`;
         case 'splashBehind': return `deal ${pct(p.multiplier ?? 0.5)} Strength damage to another enemy`;
+        case 'allyStrikes': return `your companion then strikes the Marked or most wounded enemy for ${pct(p.multiplier ?? 1)} of its Strength`;
+        case 'hasten': return `your other abilities are ready ${turns(p.turns ?? 1)} sooner`;
         default: return '';
       }
     }

@@ -225,7 +225,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'snapper', ch: 3, role: 'guardian', name: 'Broken Pack Snapper', color: '#6b7a5e', art: 'enemy-crocodile',
     description: 'Hide like river stone. It plants itself in front of the others and dares you to move it.',
-    hp: 0.96, str: 0.96, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
+    hp: 1, str: 1.1, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
     moves: {
       bulwark: m('Bulwark', ['shield', 'cast'], [self('protect', 1, 1), wall(1.3)], { w: 6, cd: 2, on: 'self', ai: { hasAllies: true, selfLacksStatus: 'protect' } }),
       bite: m('Crushing Bite', BITE, [hit(1.05)], { w: 3 }),
@@ -236,7 +236,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'strangler', ch: 3, role: 'striker', name: 'River Strangler', color: '#556b4f', art: 'enemy-crocodile',
     description: 'It does not need to be fast when the grip does not let go.',
-    hp: 1.05, str: 1.02, footing: 5, speed: 6, armor: 0.1, loot: drops('strength2', 'speed2'),
+    hp: 1.05, str: 1.06, footing: 5, speed: 6, armor: 0.1, loot: drops('strength2', 'speed2'),
     moves: {
       grip: m('Vice Grip', ['shadow', 'venom'], [hit(0.7), put('speedDown', 2, 0.35), put('weaken', 2, 0.15)], { w: 3, cd: 1, ai: { targetLacksStatus: 'speedDown' } }),
       roll: m('Death Roll', ['charge', 'charge'], [hit(0.5, { hits: 3, ...vs('speedDown', 0.35) })], { w: 3 }),
@@ -320,7 +320,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'skarrow', ch: 4, role: 'boss', name: 'Skarrow', title: 'the Unburied', color: '#5e3a34', art: 'enemy-vulture',
     description: 'Leader of the vulture tribe. To him everyone is prey that has not fallen yet, and he does not like to remember that he was ever anything else.',
-    hp: 3.75, str: 1.42, footing: 5, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
+    hp: 3.75, str: 1.47, footing: 5, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
     moves: {
       curse: m('Carrion Curse', ['skull', 'aoe'], [hit(0.4), put('rot', 3, 0.6)], { on: 'allEnemies' }),
       rake: m('Talon Rake', ['pounce', 'strike'], [hit(0.9), bleed(0.26)]),
@@ -351,7 +351,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'talon', ch: 5, role: 'striker', name: 'Broken Pack Talon', color: '#2f2f45', art: 'enemy-raven',
     description: 'Gone before you finish deciding it was really there.',
-    hp: 0.95, str: 1.06, footing: 4, speed: 17, loot: drops('speed3', 'vitality3'),
+    hp: 0.95, str: 1.13, footing: 4, speed: 17, loot: drops('speed3', 'vitality3'),
     moves: {
       flurry: m('Talon Flurry', ['feather', 'strike'], [hit(0.38, { hits: 3, ...vs('marked', 0.15) })], { w: 4 }),
       smoke: m('Feather Smoke', ['feather', 'cast'], [self('blur', 9, 1)], { w: 3, cd: 4, on: 'self', ai: { selfLacksStatus: 'blur' } }),
@@ -385,7 +385,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'corvath', ch: 5, role: 'boss', name: 'Corvath', title: 'the Unbound', color: '#1c1a2e', art: 'enemy-raven',
     description: 'Leader of the raven tribe and of the whole Broken Pack, and more raven than man. He feeds his people on other people’s wars, and Mahery’s father cost him one.',
-    hp: 3.15, str: 1.22, footing: 8, speed: 18, marks: 100, guaranteedLoot: 'strength5', loot: [{ itemId: 'strength4', chance: 0.16 }, { itemId: 'speed4', chance: 0.12 }],
+    hp: 3.15, str: 1.26, footing: 8, speed: 18, marks: 100, guaranteedLoot: 'strength5', loot: [{ itemId: 'strength4', chance: 0.16 }, { itemId: 'speed4', chance: 0.12 }],
     moves: {
       storm: m('Feather Storm', ['feather', 'aoe'], [hit(0.6), put('marked', 2, 0.25)], { on: 'allEnemies' }),
       flurry: m('Talon Flurry', ['feather', 'strike'], [hit(0.4, { hits: 3, ...vs('marked', 0.1) })]),

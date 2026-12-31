@@ -42,7 +42,7 @@ export function OwnStrip({ animal }: { animal: AnimalDef }) {
       <div className="strip-row">
         {mine.map((m, i) => <button key={m.id} className={i === at ? 'on' : ''} aria-label={m.name} aria-pressed={i === at} onClick={() => setAt(i)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') setAt(i); }}><AbilityIcon id={m.id} /></button>)}
       </div>
-      <p><b>{k.name}</b> {k.ownTouch ?? k.ranks[0].summary}</p>
+      <p><b>{k.name}</b> {k.ownTouch && <i>{k.ownTouch} </i>}{k.ranks[0].summary}</p>
     </div>
   );
 }

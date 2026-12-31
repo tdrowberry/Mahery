@@ -719,10 +719,20 @@ function applySpecial(s: BattleState, casterId: UnitId, targetId: UnitId, e: Ext
       if (r.dealt > 0) healUnit(s, caster, r.dealt * (p.drainPct ?? 0.5));
       return r;
     }
+    case 'allyStrikes': {
+      const ally = s.units[casterId === 'mahery' ? 'companion' : 'mahery'], foes = aliveEnemies(s);
+      if (!isAlive(ally) || !foes.length) return null;
+      const prey = foes.find((u) => hasStatus(u, 'marked')) ?? [...foes].sort((a, b) => a.health / a.maxHealth - b.health / b.maxHealth)[0];
+      const r = dealDamage(s, ally.id, prey.id, effectiveAttributes(ally).strength * (p.multiplier ?? 1));
+      if (r.hit) applyImpact(s, r.landedId, 1);
+      return null;
+    }
+    case 'hasten':
+      for (const id of Object.keys(caster.cooldowns)) if (id !== skill.id) caster.cooldowns[id] = Math.max(0, caster.cooldowns[id] - (p.turns ?? 1));
+      return null;
     case 'telegraph': // superseded by EnemyMove.windup
     case 'extraAction': // everything else is ready again
       for (const id of Object.keys(caster.cooldowns)) if (id !== skill.id) delete caster.cooldowns[id];
-      return null;
       return null;
   }
 }
@@ -737,13 +747,14 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
   const targets = area || skill.target === 'allAllies' ? validTargets(s, casterId, skill.target) : [primaryId];
   // If someone steps in front, everything after the hit follows it.
   const landed: Record<UnitId, UnitId> = {};
-  const missed = new Set<UnitId>();
+  const missed = new Set<UnitId>(), hit = new Set<UnitId>();
   const actual = (id: UnitId) => landed[id] ?? id;
   let anyCrit = false;
   let struck = false;
   const note = (id: UnitId, r: HitResult) => {
     landed[id] = r.landedId; struck = true;
-    if (!r.hit) missed.add(id); else missed.delete(id);
+    // One pass that lands is enough for everything that comes with it.
+    if (r.hit) { hit.add(id); missed.delete(id); } else if (!hit.has(id)) missed.add(id);
     if (r.crit) anyCrit = true;
   };
 
@@ -773,7 +784,14 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
         break;
       }
       case 'heal':
-        for (const id of area ? [casterId] : targets) healUnit(s, s.units[id], scaledValue(attrs, e.scaling, e.multiplier));
+        for (const id of area ? [casterId] : targets) {
+          const u = s.units[id], raw = scaledValue(attrs, e.scaling, e.multiplier), healed = healUnit(s, u, raw);
+          const over = e.overflow && isAlive(u) ? round(raw * (1 - (getStatus(u, 'rot')?.magnitude ?? 0))) - healed : 0;
+          if (over > 0) {
+            addStatus(s, id, casterId, 'guard', 2, guardOf(u) + over);
+            emit(s, { t: 'shield', unit: id, amount: over, guard: guardOf(u) });
+          }
+        }
         break;
       case 'restoreSpirit': {
         const u = skill.target === 'ally' || skill.target === 'friend' ? s.units[primaryId] : caster;
@@ -794,7 +812,7 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
       case 'shield':
         for (const id of area ? [casterId] : targets) {
           const amount = round(scaledValue(attrs, e.scaling, e.multiplier));
-          addStatus(s, id, casterId, 'guard', e.duration, amount);
+          addStatus(s, id, casterId, 'guard', e.duration, amount, e.feeds);
           emit(s, { t: 'shield', unit: id, amount, guard: guardOf(s.units[id]) });
           pushLog(s, 'status', `${s.units[id].name} gains a ${amount} point shield.`);
         }
@@ -816,7 +834,11 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
       case 'cleanse':
         for (const id of helpsTarget(skill.target) ? targets : [casterId]) {
           const u = s.units[id];
-          for (const st of [...u.statuses]) if (NEGATIVE_STATUSES.includes(st.id) && (!e.only || e.only.includes(st.id))) removeStatus(s, u, st.id);
+          for (const st of [...u.statuses]) if (NEGATIVE_STATUSES.includes(st.id) && (!e.only || e.only.includes(st.id))) {
+            removeStatus(s, u, st.id);
+            const foe = e.pass && st.id !== 'stun' ? aliveEnemies(s)[0] : undefined;
+            if (foe) for (let n = 0; n < (st.stacks ?? 1); n++) addStatus(s, foe.id, casterId, st.id, st.remainingTurns, st.magnitude / (st.stacks ?? 1), st.extra);
+          }
         }
         break;
       case 'rupture': {
@@ -892,6 +914,8 @@ function useSkill(s: BattleState, casterId: UnitId, skill: ActiveSkill, targetId
   caster.spirit = Math.max(0, caster.spirit - (caster.side === 'player' ? skill.spiritCost : 0));
   if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown + 1;
   caster.usedOnce[skill.id] = true;
+  // A free move is never the same blow again, whatever came before it.
+  if (caster.side === 'player' && isFree(skill)) caster.stale = false;
   if (caster.side === 'player' && !isFree(skill)) { caster.stale = caster.lastMoves[0] === skill.id; caster.lastMoves = [skill.id]; }
   const many = skill.target === 'allEnemies' || skill.target === 'allAllies';
   // A move that can go either way is played back as whichever it turned out to be.

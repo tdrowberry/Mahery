@@ -131,7 +131,7 @@ const moose: AnimalDef = {
     rally: { name: 'Herd Bugle', flavor: 'A call that says you are not standing here alone.' },
     secondBreath: { name: 'Long Exhale', flavor: 'One slow breath out. The legs steady under him.' },
     quickStrike: { name: 'Sudden Charge', flavor: 'No warning. There rarely is, with him.' },
-    rendingClaw: { name: 'Raking Hoof', flavor: 'The hoof does its own damage, same as the antlers.' },
+    rendingClaw: { name: 'Wide Rack', flavor: 'He turns his head once, slowly, and nobody is standing where they were.' },
     hamstring: { name: 'Leg Sweep', flavor: 'Take the legs. The rest follows.' },
     markPrey: { name: 'Lowered Stare', flavor: 'The head goes down. He has chosen a line, and you are on it.' },
     foulWound: { name: 'Bog Water', flavor: 'The hoof was in a swamp this morning. Now the wound is too.' },
@@ -187,7 +187,7 @@ const boar: AnimalDef = {
   personality: 'Brash, quick to anger, reckless, never backs down.',
   color: '#5a3a2a',
   art: 'boar',
-  baseStatMods: { vitality: 0, strength: 3, instinct: -1, speed: 1 },
+  baseStatMods: { vitality: 1, strength: 3, instinct: 0, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Tusk Stab', flavor: 'Short, ugly, effective.' },
     guardStance: { name: 'Bristled Hide', flavor: 'The hair on his arms stands up like wire.' },
@@ -254,7 +254,7 @@ const wolf: AnimalDef = {
   personality: "Loyal, reads people fast, restless when he's alone.",
   color: '#6e6e78',
   art: 'wolf',
-  baseStatMods: { vitality: 1, strength: 1, instinct: 1, speed: 2 },
+  baseStatMods: { vitality: 3, strength: 2, instinct: 1, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Fang Rake', flavor: 'In, bite, out. Never linger.' },
     guardStance: { name: 'Bristle Guard', flavor: 'Hackles up, weight low, ready for whatever comes.' },
@@ -522,7 +522,7 @@ const bobcat: AnimalDef = {
   personality: 'Independent, prickly, quick witted, slow to trust.',
   color: '#a5763f',
   art: 'bobcat',
-  baseStatMods: { vitality: -1, strength: 1, instinct: 1, speed: 3 },
+  baseStatMods: { vitality: 0, strength: 2, instinct: 1, speed: 3 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Rake Claw', flavor: 'Three quick lines, and the target notices later.' },
     guardStance: { name: 'Coiled Stance', flavor: 'Wound tight, ready to go any direction.' },
@@ -589,7 +589,7 @@ const buffalo: AnimalDef = {
   personality: 'Unshakeable, blunt, dependable, slow to start and hard to stop.',
   color: '#4a3526',
   art: 'buffalo',
-  baseStatMods: { vitality: 4, strength: 1, instinct: -1, speed: -2 },
+  baseStatMods: { vitality: 3, strength: 1, instinct: -1, speed: -2 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Horn Strike', flavor: 'Not fast. Does not need to be.' },
     guardStance: { name: 'Bulwark Stance', flavor: 'Become the wall the others hide behind.' },
@@ -656,7 +656,7 @@ const eagle: AnimalDef = {
   personality: 'Sharp, focused, sees the big picture, impatient with details.',
   color: '#5b4632',
   art: 'eagle',
-  baseStatMods: { vitality: -1, strength: 2, instinct: 1, speed: 1 },
+  baseStatMods: { vitality: 1, strength: 2, instinct: 1, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Eagle Claw', flavor: 'Talons first. Always talons first.' },
     guardStance: { name: 'Wing Shield', flavor: 'Wings folded forward, a wall of feather and bone.' },

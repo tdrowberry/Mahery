@@ -232,4 +232,39 @@ describe('what each animal does its own way', () => {
     const after = playerUseSkill(m, 'moose.powerStrike', 'dummy_0');
     expect(getStatus(after.units.dummy_0, 'guard')?.magnitude).toBe(40);
   });
+  it('the wolf calls and the companion strikes; the platypus passes the poison on', () => {
+    const w = playerUseSkill(ready('wolf'), 'wolf.rally', 'companion');
+    expect(w.events.some((e) => e.t === 'hit' && e.from === 'companion')).toBe(true);
+    const p = ready('platypus');
+    p.units.mahery.statuses.push({ id: 'poison', remainingTurns: 3, magnitude: 12, stacks: 2, sourceId: 'dummy_0', fresh: false });
+    const after = playerUseSkill(p, 'platypus.secondWind', 'mahery');
+    expect(on(after, 'mahery', 'poison')).toBe(false);
+    expect(getStatus(after.units.dummy_0, 'poison')).toMatchObject({ stacks: 2, magnitude: 12 });
+  });
+  it('the buffalo turns healing he has no room for into a shield, the bear turns a spare shield into Health', () => {
+    const b = playerUseSkill(ready('buffalo'), 'buffalo.secondWind', 'mahery');
+    expect(getStatus(b.units.mahery, 'guard')!.magnitude).toBeGreaterThan(10);
+    let s = ready('bear', [dummy({ moves: [strike({ target: 'self', effects: [] })] })]);
+    s.units.mahery.health = 20;
+    s = playerUseSkill(s, 'bear.guardStance', 'mahery');
+    for (let i = 0; i < 4 && on(s, 'mahery', 'guard'); i++) s = playerWait(mine(s));
+    expect(s.units.mahery.health).toBeGreaterThan(20);
+  });
+  it('the tailwind makes everything else ready a turn sooner', () => {
+    const s = ready('falcon');
+    s.units.mahery.cooldowns['falcon.powerStrike'] = 2;
+    expect(playerUseSkill(s, 'falcon.quickStrike', 'mahery').units.mahery.cooldowns['falcon.powerStrike']).toBe(1);
+  });
+  it('one landed cut out of several is enough to leave the wound', () => {
+    let landed = 0;
+    for (let seed = 1; seed < 160; seed++) {
+      const s = mine(fight({ animal: 'falcon', seed, enemies: [dummy({ health: 9000, attributes: { vitality: 10, strength: 10, instinct: 10, speed: 60 } })] }));
+      s.units.dummy_0.evasionBonus = 0.1;
+      const after = playerUseSkill(s, 'falcon.rendingClaw', 'dummy_0');
+      const hits = after.events.filter((e) => e.t === 'hit' && e.unit === 'dummy_0').length;
+      expect(on(after, 'dummy_0', 'bleed')).toBe(hits > 0);
+      if (hits > 0 && hits < 3) landed++;
+    }
+    expect(landed).toBeGreaterThan(5);
+  });
 });

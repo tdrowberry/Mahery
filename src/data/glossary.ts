@@ -3,7 +3,7 @@ import type { AnimalDef, EnemyRole, SharedKind, StatusId } from './types';
 // Short, plain explanations for everything a badge can say.
 
 export const STATUS_INFO: Record<StatusId, { good: boolean; text: (n: number) => string }> = {
-  guard: { good: true, text: (n) => `Soaks up the next ${Math.round(n)} damage.` },
+  guard: { good: true, text: (n) => `Soaks up the next ${Math.round(n)} damage. Only the larger of two shields counts.` },
   strengthUp: { good: true, text: (n) => `${pc(n)} more Strength. Boosts add up, to 60% at most.` },
   instinctUp: { good: true, text: (n) => `${pc(n)} more Instinct: stronger healing.` },
   speedUp: { good: true, text: (n) => `${pc(n)} more Speed: acts sooner, dodges and crits more.` },
