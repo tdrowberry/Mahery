@@ -124,7 +124,7 @@ export class Film extends Stage {
   private frameUp() {
     const film = this.shot && clipOf(this.shot.clip); if (!film) return;
     // behind a menu on an upright phone it keeps to the top, and the words have the dark underneath
-    const v = this.lens, { w, h } = this, tall = Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at;
+    const v = this.lens, { w, h } = this, tall = this.shot!.full ? h : Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at;
     this.low = tall / h;
     // a picture cut down to a phone's shape is cut around whoever it is about
     const k = clamp((1.7 - w / tall) / 0.5, 0, 1), x = mix(v.x, at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);

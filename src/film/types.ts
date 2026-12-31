@@ -30,6 +30,8 @@ export interface Shot {
   flip?: boolean;
   /** the camera is not level: degrees, and where it tips to by the end of the shot */ roll?: number; rollTo?: number;
   /** something dark, near the lens, along one edge of the picture (see Film.drawFore): -1 on the left, 1 on the right */
+  /** on an upright phone it fills the screen, instead of keeping to the top of it */
+  full?: boolean;
   fore?: { what: ForeId; side: -1 | 1 } | null;
 }
 /** tools/art/film-fore.py */
