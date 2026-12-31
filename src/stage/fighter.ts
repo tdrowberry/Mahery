@@ -124,6 +124,8 @@ export class Fighter {
   spirit: readonly [number, number, number] | null = null;
   mood: Mood = 'idle';
   hidden = false;
+  /** badly wounded: he stands bent over the wound */
+  hurt = false;
   tremble = 0;
   // springs: a push decays with a wobble instead of a stop
   lean = 0; leanV = 0; whip = 0; whipV = 0; squash = 1; squashV = 0; push = 0; pushV = 0;
@@ -195,10 +197,16 @@ export class Fighter {
     return Math.min(1.04, Math.max(-0.04, t * u * u * this.m0 + t * t * (3 - 2 * t) - t * t * u * this.m1));
   }
   get fourLegged() { const h = this.sheet, [, , , t] = h.poses[this.anim('idle').at]; return h.front + h.back > t * 0.85; }
-  rest() {
-    const at = this.anim('idle').at;
-    return this.run([{ to: at, ms: 150 }]);
+  /** the drawing he stands in: bent over a bad wound, braced behind a guard, or ready */
+  get stand() { const A = this.sheet.anims; return (this.hurt && A.hurt || this.signs.has('guard') && A.guard || A.idle).at; }
+  rest() { return this.run([{ to: this.stand, ms: 150 }]); }
+  /** Take up the right stance, if he is only standing there. */
+  restand() {
+    const A = this.sheet.anims, at = this.a;
+    if (this.mood === 'idle' && this.a === this.b && !this.queue.length && at !== this.stand && [A.idle, A.hurt, A.guard].some((x) => x?.at === at)) void this.run([{ to: this.stand, ms: 260 }]);
   }
+  /** The state of his body: under three tenths of his strength he is hurt. */
+  health(now: number, max: number) { this.hurt = now > 0 && now <= max * 0.3; this.restand(); }
   setMood(m: Mood) {
     if (this.mood === m) return;
     this.mood = m;
