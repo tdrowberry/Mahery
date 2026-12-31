@@ -53,6 +53,16 @@ export interface Gait { /** how many whole steps it has taken, both feet counted
   /** ground that is not level: how much lower it is this far in front of the neck, in the figure's own pixels */ ground?: (ahead: number) => number; /** and what the feet stand on there, for feet drawn at different heights */ floor?: number }
 /** how steeply it goes down there, in radians */
 const slopeOf = (g: Gait, ahead: number) => (g.ground ? Math.atan((g.ground(ahead + 40) - g.ground(ahead - 40)) / 80) : 0);
+/**
+ * How far a body has to come down for its feet, without a jolt when the next foot takes over: never less than `need` says
+ * anywhere in the cycle, and passing from one height to the next in one soft curve.
+ */
+export function eased(phase: number, need: (phase: number) => number): number {
+  const N = 24, at = (((phase % 1) + 1) % 1) * N, i = Math.floor(at), k = at - i, all = Array.from({ length: N }, (_, j) => need(j / N)), most = Math.max(...all);
+  const top = (j: number) => { let v = 0; for (let q = j - 2; q <= j + 2; q++) v = Math.max(v, all[(i + q + 2 * N) % N]); return v; };
+  const soft = (top(-1) * (1 - k) ** 3 + top(0) * (3 * k ** 3 - 6 * k * k + 4) + top(1) * (-3 * k ** 3 + 3 * k * k + 3 * k + 1) + top(2) * k ** 3) / 6;
+  return mix(soft, most, 0.5); // and the knees take half of it, as anybody's do
+}
 export const STILL: Gait = { phase: 0, stride: 0, on: 0 };
 
 // ---------------------------------------------------------------- the animals, from the side
@@ -105,10 +115,10 @@ export function beastBones(rig: Fig, p: BeastPose, t: number, seed: number): Mat
   const bob = on * Math.cos(ph * 2 + 0.6) * h * 0.007, shift = (1 - on) * Math.sin(t * 0.42 + seed) * h * 0.006, pitch = on * Math.sin(ph * 2 + 2.2) * 0.5 * RAD + p.tip * RAD;
   const mid: Pt = [belly[0], belly[1]], pair = (i: number) => { const L = legs[i] ?? legs[i ^ 2]!, O = legs[i ^ 2] ?? L; return (L[4][0] - L[0][0] + O[4][0] - O[0][0]) / 2; };
   // on a hill the body comes down as far as the legs that carry it need
-  let sink = 0; if (gait.ground) { const g = gait.ground, tilt = Math.tan(slopeOf(gait, mid[0] - neck[0][0])), here = g(mid[0] - neck[0][0]); legs.forEach((L, i) => {
-    if (!L) return; const p = (((gait.phase + ORDER[i]) % 1) + 1) % 1, s = stepOf(p, 0.64, gait.stride * 0.64, 0), q = (p - 0.64) / 0.36, load = p < 0.64 ? 1 : Math.max(1 - smooth(0, 0.3, q), smooth(0.7, 1, q)), back = spin([L[4][0] - L[3][0], L[4][1] - L[3][1]], s.tip * 0.9), long = [0, 1, 2].reduce((n, k) => n + Math.hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1]), 0) * 0.985;
-    const toe = L[0][0] + pair(i) + s.dx, gx = toe - back[0] - L[0][0], lower = here + (L[0][0] - mid[0]) * tilt, need = L[4][1] - back[1] - L[0][1] + g(toe - neck[0][0]) - lower - Math.sqrt(Math.max(0, long * long - gx * gx)); sink = Math.max(sink, Math.min(h * 0.12, need) * load);
-  }); }
+  let sink = 0; if (gait.ground) { const g = gait.ground, tilt = Math.tan(slopeOf(gait, mid[0] - neck[0][0])), here = g(mid[0] - neck[0][0]); sink = eased(gait.phase, (phase) => legs.reduce((most, L, i) => {
+    if (!L) return most; const p = (((phase + ORDER[i]) % 1) + 1) % 1, s = stepOf(p, 0.64, gait.stride * 0.64, 0), q = (p - 0.64) / 0.36, load = p < 0.64 ? 1 : Math.max(1 - smooth(0, 0.3, q), smooth(0.7, 1, q)), back = spin([L[4][0] - L[3][0], L[4][1] - L[3][1]], s.tip * 0.9), long = [0, 1, 2].reduce((n, k) => n + Math.hypot(L[k + 1][0] - L[k][0], L[k + 1][1] - L[k][1]), 0) * 0.985;
+    const toe = L[0][0] + pair(i) + s.dx, gx = toe - back[0] - L[0][0], lower = here + (L[0][0] - mid[0]) * tilt, need = L[4][1] - back[1] - L[0][1] + g(toe - neck[0][0]) - lower - Math.sqrt(Math.max(0, long * long - gx * gx)); return Math.max(most, Math.min(h * 0.12, need) * load);
+  }, 0)); }
   const root = join([1, 0, 0, 1, shift, bob + (gait.ground ? gait.ground(mid[0] - neck[0][0]) + sink : 0)], join(turnAt(mid, slopeOf(gait, mid[0] - neck[0][0])), turnAt([rig.beast.legs[0]![4][0] * 0.4 + belly[0] * 0.6, h], pitch))), pelvis = root;
   const chest = join(root, join([1, 0, 0, 1, 0, -air * h * (0.0028 + 0.0075 * p.pant)], turnAt(mid, (-0.25 * air * (1 + p.pant * 2) + on * Math.sin(ph * 2) * 0.55 + p.lean * 0.4) * RAD)));
   // a walking animal nods; a tired one lets its head hang and lifts it with each breath
@@ -156,13 +166,13 @@ export function manFeet(m: Man, gait: Gait): Foot[] {
 /** How the hips are carried: they sink until a foot on the ground can stay there, rise over each leg in turn, and standing they go from one foot to the other. */
 export function manHips(m: Man, gait: Gait, t: number, seed: number): Mat {
   const on = gait.on, ph = gait.phase * TAU, u = m.h / 1400, rest = Math.sin(t * 0.47 + seed) * 0.7 + Math.sin(t * 0.19 + seed * 2) * 0.5, dir = m.face || 1;
-  const x = (1 - on) * rest * 7 * u + (m.face ? 0 : on * Math.sin(ph) * 17 * u); let y = (on * (15 - 8 * Math.cos(ph * 2 - 2.3)) + (1 - on) * (2 + Math.abs(rest) * 1.5)) * u;
-  if (m.face && on > 0) manFeet(m, gait).forEach((f, i) => {
+  const x = (1 - on) * rest * 7 * u + (m.face ? 0 : on * Math.sin(ph) * 17 * u); const y = (on * (15 - 8 * Math.cos(ph * 2 - 2.3)) + (1 - on) * (2 + Math.abs(rest) * 1.5)) * u;
+  const low = (g: Gait) => manFeet(m, g).reduce((most, f, i) => {
     const [a, b, c, d] = m.limbs[i], long = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1])) * 0.997, back = spin([d[0] - c[0], d[1] - c[1]], f.tip * dir);
     const gx = d[0] + f.centre + f.dx * dir - back[0] - a[0] - f.inward - x, need = d[1] + (gait.ground ? f.down : 0) - f.lift - back[1] - a[1] - Math.sqrt(Math.max(0, long * long - gx * gx));
-    y = Math.max(y, Math.min(m.h * (gait.ground ? 0.1 : 0.06), need) * f.load * on);
-  });
-  return [1, 0, 0, 1, x, y];
+    return Math.max(most, Math.min(m.h * (gait.ground ? 0.1 : 0.06), need) * f.load * on);
+  }, y);
+  return [1, 0, 0, 1, x, !m.face || on <= 0 ? y : gait.ground ? eased(gait.phase, (phase) => low({ ...gait, phase })) : low(gait)];
 }
 /** thigh, shin and foot of each leg */
 export function manLegs(m: Man, hip: Mat, gait: Gait, dir: number): Mat[] {

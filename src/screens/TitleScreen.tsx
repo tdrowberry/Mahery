@@ -9,7 +9,7 @@ import { asset } from '../lib/asset';
 import { DIFFICULTY } from '../engine/combat';
 import { Portrait } from '../components/Portrait';
 import { playCue, setBeds, wakeBeds } from '../lib/score';
-import { Reel, useTall } from '../film/Reel';
+import { Reel } from '../film/Reel';
 import { titleReel } from '../film/script/frames';
 
 const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
@@ -31,7 +31,6 @@ export function TitleScreen() {
   const [confirmDelete, setConfirmDelete] = useState<SlotNumber | null>(null);
   const [, refresh] = useState(0);
   const menu = useRef<HTMLDivElement>(null);
-  const tall = useTall();
   const slots = listSlots();
   const used = slots.filter((s) => s.save), latest = [...used].sort((a, b) => +new Date(b.save!.savedAt) - +new Date(a.save!.savedAt))[0];
   const empty = slots.find((s) => !s.save);
@@ -39,7 +38,7 @@ export function TitleScreen() {
   const seenIn = (id: string) => [...used].sort((a, b) => +new Date(b.save!.savedAt) - +new Date(a.save!.savedAt)).find((s) => hasSeen(s.save!, id))?.slot;
   useEffect(() => { watching = false; }, []);
 
-  const reel = useMemo(() => titleReel(tall), [tall]);
+  const reel = useMemo(() => titleReel(), []);
 
   const raise = () => { if (raised) return; raised = true; wakeBeds(); playCue('title', 0.9); setOpen(true); };
   useEffect(() => { if (open) setBeds({ wind: 0.4, fire: 0.25 }); return () => setBeds({}); }, [open]);

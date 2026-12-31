@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BIRDS, LINE, LONG, MAN, marchAt, marchGait, marchPics, PACE, ridge, WALKERS, wingAt } from '../march';
 import { beastBones, manHips, manLegs, nearLeg, put, type Man } from '../limbs';
 import { rigOf, tallOf } from '../puppets';
+import { titleReel } from '../script/frames';
 
 // The line behind the title: it never ends, never jumps, and walks on the hill rather than over it.
 
@@ -41,6 +42,13 @@ describe('the line over the hill', () => {
       a.forEach((t, i) => { if (!t) return; const under = ridge(t[0] / mw) * mh, tall = w.actor.h * mh; expect(t[1] - under, 'nobody sinks in').toBeLessThan(tall * 0.012);
         if (planted(i, q)) { expect(under - t[1], 'a foot that is down is on the hill').toBeLessThan(tall * 0.045); expect(Math.abs(b[i]![0] - t[0]), 'and stays where it is').toBeLessThan(tall * 0.012 + 0.2); } });
     }
+  });
+  it('never moves the picture itself: only they move', () => { for (const s of titleReel()) { expect(s.to).toEqual(s.cam); expect(s.roll ?? 0).toBe(0); expect(s.rollTo ?? 0).toBe(0); } });
+  it.each(WALKERS.filter((w) => !w.bird).map((w) => [w.actor.who, w] as const))('%s is carried softly, without a jolt when a foot comes down', (_, w) => {
+    const rig = rigOf(w.actor.who, w.actor.view!)!, mh = 1000, mw = mh * WIDE, size = (w.actor.h * mh) / tallOf(rig), n = 60, neck = rig.neck as [number, number];
+    // the same sixty moments of every step, so that a quick small animal is measured like a slow large one
+    const at = Array.from({ length: n * 3 }, (_, i) => { const on = i / n, g = marchGait(w, 0.3 + (on * w.step * MAN) / WIDE, on, rig, size, mw, mh); return put(rig.beast ? beastBones(rig as never, { head: 0, tip: 0, lean: 0, roll: 0, pant: 0, gait: g }, 0, 0)[1] : manHips(rig as unknown as Man, g, 0, 0), neck)[1] / rig.h; });
+    for (let i = 2; i < at.length; i++) expect(Math.abs(at[i] - 2 * at[i - 1] + at[i - 2])).toBeLessThan(0.004);
   });
   it('beats its wings without a jump', () => {
     for (const b of Object.values(BIRDS)) { const tip = new Float32Array([b.w * 0.5, 0]); let was = wingAt(b, tip, 0, false); for (let t = 1 / 60; t < b.beat * 2; t += 1 / 60) { const now = wingAt(b, tip, t, false); expect(Math.hypot(now[0] - was[0], now[1] - was[1]) / b.h).toBeLessThan(0.12); was = now; } }

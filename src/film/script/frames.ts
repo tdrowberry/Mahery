@@ -5,8 +5,8 @@ import type { Act, Shot } from '../types';
 // Shots that stand behind menus: pieces of the film itself, framed to leave room for the words. On a
 // wide screen the words go to one side; on a phone held upright the film keeps to the top.
 
-/** Behind the title: the animals and those who are bonded to them go over the hill, one pair after the other, and never stop. */
-export const titleReel = (tall: boolean): Shot[] => [film('n-hill', { march: true, lit: 'gulch', fore: null, via: 'black', viaMs: 2200, ms: 16000, from: [0.5, 0.5, 1], end: tall ? [0.5, 0.52, 0.96] : [0.5, 0.51, 0.965] })];
+/** Behind the title: the animals and those who are bonded to them go over the hill, one pair after the other, and never stop. The picture itself never moves: only they do. */
+export const titleReel = (): Shot[] => [film('n-hill', { march: true, lit: 'gulch', fore: null, via: 'black', viaMs: 2200, ms: 16000, from: [0.5, 0.5, 1], end: [0.5, 0.5, 1] })];
 
 /** Something is there, and that is all he can see. Which animal it is, the player says; it steps out into the light in the scene after. */
 export const bondShot = (k: Kit | null, tall: boolean): Shot[] => (k
