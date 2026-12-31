@@ -42,14 +42,14 @@ void main(){
 export const FILM_POST_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;
 uniform sampler2D uTex, uBloom, uPrev;
-uniform float uRoll; uniform vec4 uMist; uniform float uMemory, uDesat, uVignette, uTime, uPrevMix, uPunch, uGrain, uStreak; uniform vec4 uFlash, uFade; uniform vec2 uStage;
+uniform float uRoll; uniform vec4 uMist; uniform float uMemory, uDesat, uVignette, uTime, uPrevMix, uGrain, uStreak; uniform vec4 uFlash, uFade; uniform vec2 uStage;
 ${HASH}
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
 void main(){
   // a camera that is not level: turned about the middle, and let in just far enough to hide the corners
   float asp=uStage.x/uStage.y, sn=sin(uRoll), cs=cos(uRoll); vec2 P=(vUv-.5)*vec2(asp,1.)/(cs+abs(sn)*max(asp,1./asp)); P=vec2(cs*P.x-sn*P.y,sn*P.x+cs*P.y)/vec2(asp,1.)+.5;
   vec2 d=P-.5; vec3 c;
-  float ca=(uPunch*.012+uMemory*.0022)*dot(d,d)*4.;
+  float ca=uMemory*.0022*dot(d,d)*4.;
   c=vec3(texture(uTex,P-d*ca).r, texture(uTex,P).g, texture(uTex,P+d*ca).b);
   vec3 b=texture(uBloom,P).rgb;
   if(uMemory>0.){ // remembered, not seen: soft at the edges, burnt with light, drained of colour

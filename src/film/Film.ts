@@ -212,7 +212,6 @@ export class Film extends Stage {
   }
   private perform(a: Act, cue: (name: string, v: number) => void) {
     switch (a.do) {
-      case 'shake': this.shake(a.v); break;
       case 'flash': this.flashScreen(a.color ?? [1, 1, 1], a.v); if (!a.color) this.bolt = a.v; break;
       case 'fade': this.fadeTo(a.v, a.ms, a.color); break;
       case 'cue': cue(a.cue, a.v ?? 1); break;
@@ -372,7 +371,7 @@ export class Film extends Stage {
   private compose(to: Target | null) {
     const gl = this.gl, L = this.lk, S = this.scene!, shot = this.shot, c = this.lens, save = { ...c };
     // held by someone who breathes
-    if (shot && !this.calm) { const t = this.time, k = (shot.hand ?? 0.7) * c.h; c.x += (Math.sin(t * 0.47) + Math.sin(t * 1.13) * 0.4) * 0.0055 * k + this.sx / this.h * c.h; c.y += (Math.sin(t * 0.61 + 1) + Math.sin(t * 1.37) * 0.35) * 0.0042 * k + (this.cam.shake ** 2) * Math.cos(t * 83) * 0.018 * c.h; }
+    if (shot && !this.calm) { const t = this.time, k = (shot.hand ?? 0.7) * c.h; c.x += (Math.sin(t * 0.47) + Math.sin(t * 1.13) * 0.4) * 0.0055 * k; c.y += (Math.sin(t * 0.61 + 1) + Math.sin(t * 1.37) * 0.35) * 0.0042 * k; }
     this.frameUp();
     // sparks were thrown in the picture; keep them with it as the camera moves on
     const [ox, oy, os] = this.spot(0, 0);
@@ -394,7 +393,7 @@ export class Film extends Stage {
       this.tex(mixing ? this.prev!.tex : glow, u.uPrev, 2);
       gl.uniform1f(u.uPrevMix, mixing ? smooth(0, 1, this.prevMix) : 0);
       gl.uniform1f(u.uMemory, shot?.memory ?? 0); gl.uniform4f(u.uMist, ...this.mist(shot));
-      { const k = this.calm || !shot ? 0 : smooth(0, shot.ms, this.shotAge), r = shot?.roll ?? 0; gl.uniform1f(u.uRoll, mix(r, shot?.rollTo ?? r, k) * Math.PI / 180); } gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uPunch, this.cam.punch); gl.uniform1f(u.uGrain, 0.026); gl.uniform1f(u.uStreak, 0.085);
+      { const k = this.calm || !shot ? 0 : smooth(0, shot.ms, this.shotAge), r = shot?.roll ?? 0; gl.uniform1f(u.uRoll, mix(r, shot?.rollTo ?? r, k) * Math.PI / 180); } gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uGrain, 0.026); gl.uniform1f(u.uStreak, 0.085);
       gl.uniform4f(u.uFlash, ...this.flash.c, this.flash.a); gl.uniform4f(u.uFade, ...this.fade.c, this.fade.a); gl.uniform2f(u.uStage, this.w, this.h);
     });
     gl.activeTexture(gl.TEXTURE0);

@@ -32,7 +32,7 @@ interface AudioSettingsState {
   sfxVolume: number;
   /** how fast fights play out */
   battleSpeed: number;
-  /** no camera shake, zoom or full-screen flashes */
+  /** no slow motion or zoom, and softer flashes */
   calmMotion: boolean;
   /** story scenes move on by themselves once a line has had time to be read */
   autoStory: boolean;
