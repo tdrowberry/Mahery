@@ -77,7 +77,7 @@ Source: `src/data/ownAbilities.ts`. Every animal changes one ability in each pat
 | --- | --- | --- | --- |
 | Bear | Bone-Deep Swipe | So heavy that it knocks three times as much Footing loose. | Deal 90% Strength damage. Weaken: 18% less Strength for 3 turns (stacks 3 times). (6 Spirit, 1 turn cooldown, 3 Impact) |
 | Moose | Full Charge | Every pound of him: twice the Impact, and shields do not slow it. | Deal 130% Strength damage, +44% per stack of Weaken, ignoring shields. (8 Spirit, 2 turn cooldown, 4 Impact) |
-| Boar | Charging Snort | All Strength and no Instinct: more fury than anyone, no care for his own hide, and only for himself. | +36% Strength for 3 turns. Mark: you take 10% more damage for 2 turns. Does not end the turn. (7 Spirit, 5 turn cooldown) |
+| Boar | Charging Snort | All Strength and no Instinct: more fury than anyone, and only for himself. | +36% Strength for 3 turns. Does not end the turn. (7 Spirit, 5 turn cooldown) |
 | Wolf | Single It Out | The pack closes in: what he singles out cannot run, and stays marked a turn longer. | Mark: the target takes 20% more damage for 3 turns. Slow: 25% less Speed and no dodging for 3 turns. Does not end the turn. (4 Spirit, 4 turn cooldown) |
 | Elk | Bugling Cry | The whole herd hears it: both of you grow stronger. | You and your ally: +16% Strength for 3 turns. +16% Instinct for 3 turns. Does not end the turn. (7 Spirit, 5 turn cooldown) |
 | Platypus | Numbing Jab | There is venom on everything he has: it poisons as well. | Deal 90% Strength damage. Weaken: 18% less Strength for 3 turns (stacks 3 times). Poison for 22% Instinct a turn over 3 turns (stacks 3 times). (5 Spirit, 1 turn cooldown, 1 Impact) |
@@ -91,15 +91,15 @@ Source: `src/data/ownAbilities.ts`. Every animal changes one ability in each pat
 
 | Animal | Ability | What is different | Rank 1 in its hands |
 | --- | --- | --- | --- |
-| Bear | Winter Hunger | He eats before the winter: far more of every blow comes back, and he leaves no opening. | Your attacks heal you for 36% of their damage for 3 turns. Does not end the turn. (6 Spirit, 6 turn cooldown) |
+| Bear | Winter Hunger | He eats before the winter: more of every blow comes back, and he leaves no opening. | Your attacks heal you for 36% of their damage for 3 turns. Does not end the turn. (6 Spirit, 6 turn cooldown) |
 | Moose | Wide Rack | One wide sweep opens every enemy. | Deal 55% Strength damage to every enemy (85% if only one is left). Bleed for 25% Strength a turn over 3 turns (stacks 3 times). (7 Spirit, 2 turn cooldown, 1 Impact) |
-| Boar | Blood Up | Rage drives his legs as well: he is far quicker while it lasts. | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. +50% Speed for 3 turns. Does not end the turn. (6 Spirit, 6 turn cooldown) |
+| Boar | Blood Up | Too angry to fall: for a moment nothing can bring him down. | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. Cannot fall below 1 Health for 1 turn. Does not end the turn. (6 Spirit, 6 turn cooldown) |
 | Wolf | Pull It Down | The pack pulls together on whatever has been singled out. | Deal 80% Strength damage, +80% if the target is Marked. Every Bleed and Poison on it does all its remaining damage at once, times 1.7. (8 Spirit, 3 turn cooldown, 1 Impact) |
 | Elk | Raking Antler | What the antlers take, he keeps: half the damage heals you. | Deal 80% Strength damage, and drain 50% of it as Health. Bleed for 25% Strength a turn over 3 turns (stacks 3 times). (5 Spirit, 1 turn cooldown, 1 Impact) |
 | Platypus | Slow Venom | Venom numbs the arm as well. | Deal 80% Strength damage. Poison for 40% Instinct a turn over 4 turns (stacks 3 times). Rot: healing is cut by 50% for 3 turns. Weaken: 14% less Strength for 3 turns (stacks 3 times). (6 Spirit, 2 turn cooldown, 1 Impact) |
 | Mountain Lion | The Long Cut | He knows exactly where to bite: the blow is always critical. | Deal 95% Strength damage, always critical. Every Bleed and Poison on it does all its remaining damage at once, times 1.7. (8 Spirit, 3 turn cooldown, 1 Impact) |
 | Bobcat | Red Lines | She never leaves a cut without marking where the next one goes. | Deal 80% Strength damage. Bleed for 25% Strength a turn over 3 turns (stacks 3 times). Mark: the target takes 12% more damage for 2 turns. (5 Spirit, 1 turn cooldown, 1 Impact) |
-| Buffalo | Red Dust | Too much of him to fall: for a moment nothing can bring him down. | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. Cannot fall below 1 Health for 1 turn. Does not end the turn. (6 Spirit, 6 turn cooldown) |
+| Buffalo | Red Dust | The herd grows thicker hide with every winter: the hunger brings a shield. | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. Give yourself a shield of 70% Vitality for 2 turns. Does not end the turn. (6 Spirit, 6 turn cooldown) |
 | Eagle | Tear Free | He comes down so hard that the next one is hit as well. | Deal 80% Strength damage. Every Bleed and Poison on it does all its remaining damage at once, times 1.7. Deal 70% Strength damage to another enemy, or 30% more to this one if it is alone. (8 Spirit, 3 turn cooldown, 1 Impact) |
 | Falcon | Raking Pass | Three passes in one breath, and each one that lands leaves its own cut. | Deal 28% Strength damage 3 times. Bleed for 13% Strength a turn over 3 turns (stacks 3 times, one stack for each hit that lands). (5 Spirit, 1 turn cooldown, 1 Impact) |
 
@@ -109,7 +109,7 @@ Source: `src/data/ownAbilities.ts`. Every animal changes one ability in each pat
 | --- | --- | --- | --- |
 | Bear | Thick Hide | What nobody manages to break, he sleeps on: the shield that is left heals you. | Give yourself or your ally a shield of 130% Vitality for 2 turns. 50% of what is left of it then becomes Health. Throw 15% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. (5 Spirit, 3 turn cooldown) |
 | Moose | Rolling Shoulder | A shoulder like a falling tree: it breaks a wind-up. | Deal 110% Strength damage, plus 70% of the shield you are holding, which is spent. +3 Impact against an enemy winding up. (5 Spirit, 2 turn cooldown, 2 Impact) |
-| Boar | Bristled Hide | Less shield, more bristle. Hitting him is a mistake. | Give yourself or your ally a shield of 110% Vitality for 2 turns. Throw 45% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. (5 Spirit, 3 turn cooldown) |
+| Boar | Bristled Hide | Less shield, more bristle. Hitting him is a mistake. | Give yourself or your ally a shield of 120% Vitality for 2 turns. Throw 45% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. (5 Spirit, 3 turn cooldown) |
 | Wolf | Pack Call | Nobody in a pack is called for nothing: your companion strikes at once. | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. Give your ally a shield of 80% Vitality for 2 turns. Your companion then strikes the Marked or most wounded enemy for 130% of its Strength. (8 Spirit, 3 turn cooldown) |
 | Elk | Rally Cry | A leader is heard the first time: the call does not end your turn. | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. Give your ally a shield of 80% Vitality for 2 turns. Does not end the turn. (8 Spirit, 4 turn cooldown) |
 | Platypus | Riverbank Rest | He takes the harm out of you and puts it into the first enemy. | Clear every negative effect and put it on the first enemy. Heal yourself or your ally for 200% Instinct. (6 Spirit, 3 turn cooldown) |
@@ -206,13 +206,13 @@ Source: `src/data/ownAbilities.ts`. Every animal changes one ability in each pat
 | --- | --- | --- | --- | --- |
 | Bear | Bear Slash | Hibernator's Resolve | For 2 turns every enemy turns on you. Take 30% less damage and throw 25% of it back. | Tank, sustain |
 | Moose | Antler Jab | Antler Charge | Deal 140% Strength damage, then 70% to another enemy behind. Hits like a falling tree: 4 Impact. | Bruiser, control |
-| Boar | Tusk Stab | Reckless Rampage | Deal 125% Strength damage, plus up to 140% more the lower your Health. | Glass cannon |
-| Wolf | Fang Rake | Pack Instinct | Deal 140% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts. | Debuff synergy |
+| Boar | Tusk Stab | Reckless Rampage | Deal 130% Strength damage, plus up to 140% more the lower your Health. Heal 30% Strength. | Reckless attacker |
+| Wolf | Fang Rake | Pack Instinct | Deal 125% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts. Your companion then strikes the Marked or most wounded enemy for 70% of its Strength. | Debuff synergy |
 | Elk | Antler Gore | Herd's Blessing | Mahery and the companion gain +25% Strength and Speed for 3 turns, and +10 Bond. Alone: +25% Instinct and a 200% Vitality shield. | Support |
 | Platypus | Bill Strike | Venom Spur | Deal 70% Strength damage, +21% per stack of Poison already there. Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns. | Control, poison |
 | Mountain Lion | Claw Swipe | Ambush Pounce | Deal 150% Strength damage. +75% in round 1; +105% against targets under 35% Health. | Burst |
-| Bobcat | Rake Claw | Shadow Stalk | Deal 120% Strength damage, always critical, and Bleed for 25% Strength a turn over 3 turns. | Crit, bleed |
-| Buffalo | Horn Strike | Unstoppable Stampede | Deal 75% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 60% Instinct. | Tank, AOE |
+| Bobcat | Rake Claw | Shadow Stalk | Deal 90% Strength damage, always critical, and Bleed for 20% Strength a turn over 3 turns. Blur: the next single hit misses. | Crit, bleed |
+| Buffalo | Horn Strike | Unstoppable Stampede | Deal 85% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 70% Instinct. | Tank, AOE |
 | Eagle | Eagle Claw | Skyfall Dive | Leap out of reach. Next turn, before you act: 220% Strength damage that ignores 50% of shields, with 4 Impact. | Delayed burst |
 | Falcon | Talon Strike | Wind Sprint | Every other ability is ready again, and you keep your turn, with +20% Speed and +10% Strength for 2 turns. | Tempo |
 
@@ -230,7 +230,7 @@ Each animal has four talents from 1 to 5 that always add up to 12, so none is si
 | Elk | Healer | 2 | 5 | 4 | 1 |
 | Platypus | Healer | 2 | 4 | 2 | 4 |
 | Mountain Lion | Attacker | 5 | 2 | 1 | 4 |
-| Bobcat | Tracker | 4 | 1 | 2 | 5 |
+| Bobcat | Tracker | 3 | 2 | 2 | 5 |
 | Buffalo | Protector | 2 | 3 | 5 | 2 |
 | Eagle | Attacker | 4 | 2 | 3 | 3 |
 | Falcon | Attacker | 4 | 3 | 4 | 1 |
@@ -249,7 +249,7 @@ Each animal has four talents from 1 to 5 that always add up to 12, so none is si
 | Eagle | Talon Tap | Hooked Beak | Pinning Grip | Wing Brush | Cry From Above | Out of the Sun | Wing Cover |
 | Falcon | Quick Jab | Folded Dive | Buzz the Eyes | Fast Check | Come On, Come On | Never Stops | Feather Screen |
 
-The signature follows the role: **Attacker**: Deal 217% Strength damage, +87% under 35% Health, ignoring 50% of shields. **Healer**: Clear every negative effect. Heal all allies for 198% Instinct. Regain 62% Instinct a turn for 3 turns. **Protector**: Give all allies a shield of 186% Vitality for 2 turns. Throw 25% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. **Tracker**: Deal 110% Strength damage. Mark: the target takes 22% more damage for 2 turns. Bleed for 27% Strength a turn over 3 turns (stacks 3 times). (Numbers move with the talents.)
+The signature follows the role: **Attacker**: Deal 210% Strength damage, +84% under 35% Health, ignoring 50% of shields. **Healer**: Clear every negative effect. Heal all allies for 180% Instinct. Regain 54% Instinct a turn for 3 turns. **Protector**: Give all allies a shield of 168% Vitality for 2 turns. Throw 24% of each blow back for 2 turns. Brace: until the next turn, a heavy attack does 30% less and jars the attacker for 3 Impact. **Tracker**: Deal 120% Strength damage. Mark: the target takes 22% more damage for 2 turns. Bleed for 26% Strength a turn over 3 turns (stacks 3 times). (Numbers move with the talents.)
 
 ## Balance
 The tests play thousands of fights. A careful player usually wins, one who presses at random usually loses to a boss, basic attacks alone never beat one, and each of the four paths can beat every boss.

@@ -34,7 +34,7 @@ const without = (shared: Effect[], status: StatusId) => shared.filter((e) => e.k
 export const OWN_ABILITIES: Record<AnimalId, [hunt: OwnAbility, wound: OwnAbility, stone: OwnAbility, wind: OwnAbility]> = {
   bear: [
     { kind: 'weaken', text: 'So heavy that it knocks three times as much Footing loose.', impact: 3, cost: 6, make: (s) => s },
-    { kind: 'bloodFrenzy', text: 'He eats before the winter: far more of every blow comes back, and he leaves no opening.', make: (s, r) => s.map((e) => (e.kind === 'status' && e.status === 'frenzy' ? { ...e, magnitude: [0.36, 0.44, 0.52][r], extra: 0 } : e)) },
+    { kind: 'bloodFrenzy', text: 'He eats before the winter: more of every blow comes back, and he leaves no opening.', make: (s, r) => s.map((e) => (e.kind === 'status' && e.status === 'frenzy' ? { ...e, magnitude: [0.36, 0.44, 0.52][r], extra: 0 } : e)) },
     { kind: 'guardStance', text: 'What nobody manages to break, he sleeps on: the shield that is left heals you.', make: (s) => s.map((e) => (e.kind === 'shield' ? { ...e, feeds: 0.5 } : e)) },
     { kind: 'hamstring', text: 'Hit a leg that is already slow, and it breaks.', cooldown: 2, make: (s) => [s[0], { kind: 'stunIf', status: 'speedDown' }, ...s.slice(1).map((e) => (e.kind === 'status' ? { ...e, duration: 3 } : e))] },
   ],
@@ -45,9 +45,9 @@ export const OWN_ABILITIES: Record<AnimalId, [hunt: OwnAbility, wound: OwnAbilit
     { kind: 'secondBreath', text: 'Nothing moves him while he breathes: it brings a shield.', make: (s, r) => [...s, { kind: 'shield', scaling: 'vitality', multiplier: [0.6, 0.8, 1][r], duration: 2, adds: true }] },
   ],
   boar: [
-    { kind: 'instinctSurge', text: 'All Strength and no Instinct: more fury than anyone, no care for his own hide, and only for himself.', target: 'self', make: (_, r) => [gives('strengthUp', 3, [0.36, 0.44, 0.52][r], 'self'), gives('marked', 2, 0.1, 'self')] },
-    { kind: 'bloodFrenzy', text: 'Rage drives his legs as well: he is far quicker while it lasts.', make: plus(gives('speedUp', 3, 0.5, 'self')) },
-    { kind: 'guardStance', text: 'Less shield, more bristle. Hitting him is a mistake.', make: (s, r) => s.map((e) => (e.kind === 'shield' ? { ...e, multiplier: [1.1, 1.3, 1.5][r] } : e.kind === 'status' && e.status === 'thorns' ? { ...e, magnitude: [0.45, 0.55, 0.65][r] } : e)) },
+    { kind: 'instinctSurge', text: 'All Strength and no Instinct: more fury than anyone, and only for himself.', target: 'self', make: (_, r) => [gives('strengthUp', 3, [0.36, 0.44, 0.52][r], 'self')] },
+    { kind: 'bloodFrenzy', text: 'Too angry to fall: for a moment nothing can bring him down.', make: plus(gives('undying', 1, 1, 'self')) },
+    { kind: 'guardStance', text: 'Less shield, more bristle. Hitting him is a mistake.', make: (s, r) => s.map((e) => (e.kind === 'shield' ? { ...e, multiplier: [1.2, 1.45, 1.7][r] } : e.kind === 'status' && e.status === 'thorns' ? { ...e, magnitude: [0.45, 0.55, 0.65][r] } : e)) },
     { kind: 'hamstring', text: 'The worse he is hurt, the harder he goes in low.', make: (s, r) => blow({ kind: 'special', key: 'rampage', params: { base: [0.95, 1.05, 1.15][r], bonus: [0.9, 1.05, 1.2][r] } }, s) },
   ],
   wolf: [
@@ -82,7 +82,7 @@ export const OWN_ABILITIES: Record<AnimalId, [hunt: OwnAbility, wound: OwnAbilit
   ],
   buffalo: [
     { kind: 'powerStrike', text: 'The whole shield goes in behind the horns.', make: (s, r) => tuned(s, { spendGuardPct: [0.35, 0.45, 0.55][r] }) },
-    { kind: 'bloodFrenzy', text: 'Too much of him to fall: for a moment nothing can bring him down.', make: plus(gives('undying', 1, 1, 'self')) },
+    { kind: 'bloodFrenzy', text: 'The herd grows thicker hide with every winter: the hunger brings a shield.', make: (s, r) => [...s, { kind: 'shield', scaling: 'vitality', multiplier: [0.7, 0.85, 1][r], duration: 2 }] },
     { kind: 'secondWind', text: 'He eats past full: healing he has no room for becomes a shield.', make: (s) => s.map((e) => (e.kind === 'heal' ? { ...e, overflow: true } : e)) },
     { kind: 'hamstring', text: 'The ground shakes under all of them, and every wind-up with it.', target: 'allEnemies', anim: 'aoe', cost: 8, make: (s, r) => blow(strike([0.5, 0.57, 0.64][r], { alone: [0.9, 1, 1.1][r] }), s) },
   ],

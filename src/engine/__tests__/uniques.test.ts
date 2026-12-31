@@ -49,10 +49,22 @@ describe('signature moves', () => {
   it('Wolf: more for every condition on the target', () => {
     const withStacks = (n: number) => {
       const s = ready('wolf');
+      s.units.companion.health = 0; // his own blow, without the companion's that follows it
       if (n) s.units[FOE].statuses.push({ id: 'weaken', remainingTurns: 3, magnitude: 0.1, stacks: n, sourceId: 'mahery', fresh: false });
       return lost(s, cast(s, 'wolf'), FOE);
     };
     expect(withStacks(3)).toBeGreaterThan(withStacks(0) * 1.5);
+  });
+  it('Wolf: the companion strikes right after him', () => {
+    const s = ready('wolf');
+    expect(cast(s, 'wolf').events.some((e) => e.t === 'hit' && e.from === 'companion')).toBe(true);
+  });
+  it('Boar: heals himself, never the one he hits', () => {
+    const s = ready('boar');
+    s.units.mahery.health = 20;
+    const after = cast(s, 'boar');
+    expect(after.units.mahery.health).toBeGreaterThan(20);
+    expect(after.events.some((e) => e.t === 'heal' && e.unit === FOE)).toBe(false);
   });
   it('Elk: lifts both fighters, or shields Mahery when he is alone', () => {
     const both = cast(ready('elk'), 'elk');

@@ -33,8 +33,8 @@ export const companionRankAt = (level: number) => COMPANION_RANK_LEVELS.filter((
 
 export const COMPANION_KINDS: CompanionKind[] = ['nudge', 'bite', 'harry', 'nuzzle', 'rallyCry', 'signature', 'stand'];
 
-/** 1 to 5 becomes 76% to 124% of the usual strength. */
-const lean = (n: number) => 0.64 + n * 0.12;
+/** 1 to 5 becomes 80% to 120% of the usual strength. */
+const lean = (n: number) => 0.7 + n * 0.1;
 const two = (n: number) => Math.round(n * 100) / 100;
 
 type Look = Pick<SkillDef, 'icon' | 'anim' | 'target'>;
@@ -71,19 +71,19 @@ export function companionMove(animal: AnimalDef, kind: CompanionKind): Look & { 
     ] }));
     case 'signature': switch (animal.companionRole) {
       case 'striker': return make({ icon: 'pounce', anim: 'charge', target: 'enemy' }, 3, (r) => ({ cost: 11, cd: 4, effects: [
-        { kind: 'damage', scaling: 'strength', multiplier: two([1.75, 1.95, 2.15][r] * atk), ignoreGuardPct: 0.5, execute: { belowPct: 0.35, bonus: 0.4 } },
+        { kind: 'damage', scaling: 'strength', multiplier: two([1.75, 2.2, 2.65][r] * atk), ignoreGuardPct: 0.5, execute: { belowPct: 0.35, bonus: 0.4 } },
       ] }));
       case 'mender': return make({ icon: 'blessing', anim: 'cast', target: 'allAllies' }, undefined, (r) => ({ cost: 11, cd: 5, effects: [
-        { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: two([1.6, 2, 2.4][r] * heal) },
-        { kind: 'status', status: 'regen', duration: 3, magnitude: two([0.5, 0.6, 0.7][r] * heal), scaling: 'instinct', target: 'target' },
+        { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: two([1.5, 1.85, 2.2][r] * heal) },
+        { kind: 'status', status: 'regen', duration: 3, magnitude: two([0.45, 0.55, 0.65][r] * heal), scaling: 'instinct', target: 'target' },
       ] }));
       case 'guardian': return make({ icon: 'resolve', anim: 'cast', target: 'allAllies' }, undefined, (r) => ({ cost: 11, cd: 5, effects: [
-        { kind: 'shield', scaling: 'vitality', multiplier: two([1.5, 1.8, 2.1][r] * up), duration: 2 },
+        { kind: 'shield', scaling: 'vitality', multiplier: two([1.4, 1.55, 1.7][r] * up), duration: 2 },
         { kind: 'status', status: 'thorns', duration: 2, magnitude: two([0.2, 0.25, 0.3][r] * up), target: 'target' },
         { kind: 'status', status: 'brace', duration: 1, magnitude: 1, target: 'target' },
       ] }));
       case 'tracker': return make({ icon: 'pack', anim: 'charge', target: 'enemy' }, 2, (r) => ({ cost: 10, cd: 4, effects: [
-        { kind: 'damage', scaling: 'strength', multiplier: two([1.1, 1.2, 1.3][r] * atk) },
+        { kind: 'damage', scaling: 'strength', multiplier: two([1.2, 1.5, 1.8][r] * atk) },
         { kind: 'status', status: 'marked', duration: 2, magnitude: two([0.2, 0.25, 0.3][r] * down), target: 'target' },
         { kind: 'status', status: 'bleed', duration: 3, magnitude: two([0.24, 0.28, 0.32][r] * down), scaling: 'strength', target: 'target' },
       ] }));

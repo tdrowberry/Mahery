@@ -786,7 +786,7 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
         break;
       }
       case 'heal':
-        for (const id of area ? [casterId] : targets) {
+        for (const id of area || s.units[primaryId].side !== caster.side ? [casterId] : targets) {
           const u = s.units[id], raw = scaledValue(attrs, e.scaling, e.multiplier), healed = healUnit(s, u, raw);
           const over = e.overflow && isAlive(u) ? round(raw * (1 - (getStatus(u, 'rot')?.magnitude ?? 0))) - healed : 0;
           if (over > 0) {
