@@ -611,9 +611,10 @@ function addStatus(s: BattleState, ownerId: UnitId, sourceId: UnitId, id: Status
     existing.remainingTurns = Math.max(existing.remainingTurns, duration);
     if (id === 'guard') existing.magnitude = Math.max(existing.magnitude, magnitude);
     else if (cap) {
-      const per = existing.magnitude / (existing.stacks ?? 1);
-      existing.stacks = Math.min((existing.stacks ?? 1) + 1, cap);
-      existing.magnitude = Math.max(per, magnitude) * existing.stacks;
+      // every stack counts for what it is; at the cap a stronger one takes the place of an average one
+      const had = existing.stacks ?? 1;
+      if (had < cap) { existing.stacks = had + 1; existing.magnitude += magnitude; }
+      else existing.magnitude = Math.max(existing.magnitude, existing.magnitude * (cap - 1) / cap + magnitude);
       if (id === 'weaken') existing.magnitude = Math.min(0.6, existing.magnitude);
     } else if (ADDS_UP.includes(id) && owner.side === 'player') existing.magnitude = Math.max(existing.magnitude, Math.min(ADDS_UP_TO, existing.magnitude + magnitude));
     else existing.magnitude = Math.max(existing.magnitude, magnitude);
@@ -723,6 +724,7 @@ function applySpecial(s: BattleState, casterId: UnitId, targetId: UnitId, e: Ext
       const ally = s.units[casterId === 'mahery' ? 'companion' : 'mahery'], foes = aliveEnemies(s);
       if (!isAlive(ally) || !foes.length) return null;
       const prey = foes.find((u) => hasStatus(u, 'marked')) ?? [...foes].sort((a, b) => a.health / a.maxHealth - b.health / b.maxHealth)[0];
+      ally.stale = false;
       const r = dealDamage(s, ally.id, prey.id, effectiveAttributes(ally).strength * (p.multiplier ?? 1));
       if (r.hit) applyImpact(s, r.landedId, 1);
       return null;

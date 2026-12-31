@@ -455,7 +455,7 @@ const mountainLion: AnimalDef = {
   personality: 'Patient, solitary, calculating, strikes only when sure.',
   color: '#b08a4a',
   art: 'mountainLion',
-  baseStatMods: { vitality: -1, strength: 2, instinct: 0, speed: 2 },
+  baseStatMods: { vitality: 0, strength: 2, instinct: 0, speed: 2 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Claw Swipe', flavor: 'Fast, low, aimed at the tendons.' },
     guardStance: { name: 'Low Crouch', flavor: 'Belly to the ground. Nothing to hit.' },
@@ -522,7 +522,7 @@ const bobcat: AnimalDef = {
   personality: 'Independent, prickly, quick witted, slow to trust.',
   color: '#a5763f',
   art: 'bobcat',
-  baseStatMods: { vitality: 0, strength: 2, instinct: 1, speed: 3 },
+  baseStatMods: { vitality: 1, strength: 3, instinct: 1, speed: 3 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Rake Claw', flavor: 'Three quick lines, and the target notices later.' },
     guardStance: { name: 'Coiled Stance', flavor: 'Wound tight, ready to go any direction.' },

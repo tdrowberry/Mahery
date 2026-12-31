@@ -130,7 +130,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'sessik', ch: 1, role: 'boss', name: 'Sessik', title: 'the Coiled', color: '#2f6b4f', art: 'enemy-snake',
     description: 'Leader of the snake tribe. He robs everyone who walks this road, and he enjoys it.',
-    hp: 4.1, str: 1.28, footing: 7, speed: 9, marks: 30, guaranteedLoot: 'guard3', loot: [{ itemId: 'guard2', chance: 0.16 }, { itemId: 'speed2', chance: 0.12 }],
+    hp: 4.1, str: 1.32, footing: 7, speed: 9, marks: 30, guaranteedLoot: 'guard3', loot: [{ itemId: 'guard2', chance: 0.16 }, { itemId: 'speed2', chance: 0.12 }],
     moves: {
       spit: m('Venom Spit', VENOM, [hit(0.5), poison(0.3)]),
       fang: m('Fang Strike', BITE, [hit(1, vs('poison', 0.15))]),
@@ -277,7 +277,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'carrionBird', ch: 4, role: 'beast', name: 'Carrion Bird', color: '#8a6d4a', art: 'beast-vulture', scale: 0.62,
     description: 'It only lands when it thinks you are finished.',
-    hp: 0.42, str: 0.7, footing: 2, speed: 14, loot: drops('speed2', 'instinct2', 0.012),
+    hp: 0.42, str: 0.76, footing: 2, speed: 14, loot: drops('speed2', 'instinct2', 0.012),
     moves: {
       peck: m('Peck', BITE, [hit(0.95, { execute: { belowPct: 0.4, bonus: 0.6 } })], { w: 3 }),
       tear: m('Tear Open', ['slash', 'charge'], [hit(0.6), bleed(0.26)], { w: 2, cd: 1 }),
@@ -320,7 +320,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'skarrow', ch: 4, role: 'boss', name: 'Skarrow', title: 'the Unburied', color: '#5e3a34', art: 'enemy-vulture',
     description: 'Leader of the vulture tribe. To him everyone is prey that has not fallen yet, and he does not like to remember that he was ever anything else.',
-    hp: 3.75, str: 1.47, footing: 5, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
+    hp: 3.75, str: 1.51, footing: 5, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
     moves: {
       curse: m('Carrion Curse', ['skull', 'aoe'], [hit(0.4), put('rot', 3, 0.6)], { on: 'allEnemies' }),
       rake: m('Talon Rake', ['pounce', 'strike'], [hit(0.9), bleed(0.26)]),
@@ -437,7 +437,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'yorrun', ch: 6, role: 'boss', name: 'Yorrun', title: 'the Old Chief', color: '#6e2620', art: 'oldChief', scale: 1.25,
     description: 'Chief for longer than Mahery has been alive. The gods never forbade his bond, but his wolf was killed when he was young, and he has been alone since. He killed Mahery’s father for sparing an enemy.',
-    hp: 3.3, str: 1.13, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
+    hp: 3.3, str: 1.17, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
     moves: {
       bite: m('Direwolf Bite', BITE, [hit(0.9), bleed(0.22)]),
       mercy: m('No Mercy', ['skull', 'aoe'], [hit(0.45), put('weaken', 3, 0.18), put('rot', 3, 0.5)], { on: 'allEnemies' }),

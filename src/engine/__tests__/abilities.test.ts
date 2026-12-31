@@ -130,14 +130,13 @@ describe('abilities that can be used more than one way', () => {
     }
   });
   it('boosts from two abilities add up, to 60% at most', () => {
-    let s = mine(fight({ solo: true, animal: 'boar', enemies: [dummy({ health: 9000 })] }));
-    s.units.mahery.spirit = 99;
-    s = playerUseSkill(s, 'boar.instinctSurge', 'mahery');
-    const one = getStatus(s.units.mahery, 'strengthUp')!.magnitude;
-    s = playerUseSkill(s, 'boar.bloodFrenzy', 'mahery');
-    const both = getStatus(s.units.mahery, 'strengthUp')!.magnitude;
-    expect(both).toBeGreaterThan(one);
-    expect(both).toBeLessThanOrEqual(0.6);
+    const after = (already: number) => {
+      const s = mine(fight({ solo: true, animal: 'boar', enemies: [dummy({ health: 9000 })] }));
+      if (already) give(s, 'mahery', 'strengthUp', already);
+      return getStatus(playerUseSkill(s, 'boar.instinctSurge', 'mahery').units.mahery, 'strengthUp')!.magnitude;
+    };
+    expect(after(0.1)).toBeCloseTo(after(0) + 0.1);
+    expect(after(0.5)).toBeCloseTo(0.6);
   });
   it('a slam spends the shield and hits harder for it', () => {
     const bare = typically(mine(fight()), 'bear.slam', FOE), s = give(mine(fight()), 'mahery', 'guard', 40);
@@ -285,5 +284,13 @@ describe('what each animal does its own way', () => {
     s.units.mahery.statuses.push({ id: 'guard', remainingTurns: 3, magnitude: 40, stacks: 1, sourceId: 'companion', fresh: false });
     const k = s.units.mahery.skills.find((x) => x?.effects.some((e) => e.kind === 'shield' && e.adds))!;
     expect(getStatus(playerUseSkill(s, k.id, 'mahery').units.mahery, 'guard')!.magnitude).toBeGreaterThan(41);
+  });
+  it('a weak dose of poison adds only itself to a strong one', () => {
+    const s = ready('platypus');
+    s.units.dummy_0.statuses.push({ id: 'poison', remainingTurns: 3, magnitude: 100, stacks: 1, sourceId: 'mahery', fresh: false });
+    const after = getStatus(playerUseSkill(s, 'platypus.weaken', 'dummy_0').units.dummy_0, 'poison')!;
+    expect(after.stacks).toBe(2);
+    expect(after.magnitude).toBeGreaterThan(100);
+    expect(after.magnitude).toBeLessThan(125);
   });
 });
