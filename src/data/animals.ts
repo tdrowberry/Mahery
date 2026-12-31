@@ -69,7 +69,6 @@ const bear: AnimalDef = {
     stand: { name: 'Body Block', flavor: 'He puts himself between you and whatever is coming.' },
     signature: { name: "Guardian's Embrace", flavor: 'He plants himself over you and refuses to let anything through.' },
   },
-  ownTouch: { kind: 'guardStance', text: 'The hide closes over: it also mends you a little each turn.', add: [{ kind: 'status', status: 'regen', duration: 2, magnitude: 0.4, target: 'target', scaling: 'instinct' }] },
   uniqueSkill: unique('bear', {
     name: "Hibernator's Resolve",
     flavor: 'Dig in. For two turns, almost nothing gets through, and what does comes back.',
@@ -132,7 +131,7 @@ const moose: AnimalDef = {
     rally: { name: 'Herd Bugle', flavor: 'A call that says you are not standing here alone.' },
     secondBreath: { name: 'Long Exhale', flavor: 'One slow breath out. The legs steady under him.' },
     quickStrike: { name: 'Sudden Charge', flavor: 'No warning. There rarely is, with him.' },
-    rendingClaw: { name: 'Raking Hoof', flavor: 'The hoof does its own damage, same as the antlers.' },
+    rendingClaw: { name: 'Wide Rack', flavor: 'He turns his head once, slowly, and nobody is standing where they were.' },
     hamstring: { name: 'Leg Sweep', flavor: 'Take the legs. The rest follows.' },
     markPrey: { name: 'Lowered Stare', flavor: 'The head goes down. He has chosen a line, and you are on it.' },
     foulWound: { name: 'Bog Water', flavor: 'The hoof was in a swamp this morning. Now the wound is too.' },
@@ -152,7 +151,6 @@ const moose: AnimalDef = {
     stand: { name: 'Stand Between', flavor: 'He plants himself in the way. Nothing gets past.' },
     signature: { name: "Herd's Wall", flavor: 'He puts the whole weight of himself between you and the world.' },
   },
-  ownTouch: { kind: 'slam', text: 'A shoulder like a falling tree: it breaks a wind-up.', add: [{ kind: 'interrupt', impact: 3 }] },
   uniqueSkill: unique('moose', {
     name: 'Antler Charge',
     flavor: 'Close the gap. Hit the one in front and whoever is fool enough to stand behind.',
@@ -189,7 +187,7 @@ const boar: AnimalDef = {
   personality: 'Brash, quick to anger, reckless, never backs down.',
   color: '#5a3a2a',
   art: 'boar',
-  baseStatMods: { vitality: 0, strength: 3, instinct: -1, speed: 1 },
+  baseStatMods: { vitality: 1, strength: 3, instinct: 0, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Tusk Stab', flavor: 'Short, ugly, effective.' },
     guardStance: { name: 'Bristled Hide', flavor: 'The hair on his arms stands up like wire.' },
@@ -220,7 +218,6 @@ const boar: AnimalDef = {
     stand: { name: 'Body in the Way', flavor: 'He steps in front without being asked.' },
     signature: { name: 'No Way Back', flavor: 'He puts his head down and leaves himself no way to stop.' },
   },
-  ownTouch: { kind: 'bloodFrenzy', text: 'Rage feeds rage: he hits harder while it lasts.', add: [{ kind: 'status', status: 'strengthUp', duration: 3, magnitude: 0.2, target: 'self' }] },
   uniqueSkill: unique('boar', {
     name: 'Reckless Rampage',
     flavor: 'The worse it looks, the harder he hits.',
@@ -257,7 +254,7 @@ const wolf: AnimalDef = {
   personality: "Loyal, reads people fast, restless when he's alone.",
   color: '#6e6e78',
   art: 'wolf',
-  baseStatMods: { vitality: 1, strength: 1, instinct: 1, speed: 2 },
+  baseStatMods: { vitality: 4, strength: 4, instinct: 1, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Fang Rake', flavor: 'In, bite, out. Never linger.' },
     guardStance: { name: 'Bristle Guard', flavor: 'Hackles up, weight low, ready for whatever comes.' },
@@ -288,7 +285,6 @@ const wolf: AnimalDef = {
     stand: { name: 'Between You and It', flavor: 'He steps into the gap without being told to.' },
     signature: { name: 'The Pack Is Two', flavor: 'One holds, one bites. It has always worked with two.' },
   },
-  ownTouch: { kind: 'markPrey', text: 'The pack closes in: what he singles out cannot run.', add: [{ kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.25, target: 'target' }] },
   uniqueSkill: unique('wolf', {
     name: 'Pack Instinct',
     flavor: 'Every weakness on the target is another wolf at its throat.',
@@ -356,7 +352,6 @@ const elk: AnimalDef = {
     stand: { name: 'Herd Shield', flavor: 'He stands between you and it, like the whole herd stood there.' },
     signature: { name: 'Herd of Two', flavor: 'As far as he is concerned, a herd of two is still a herd. He leads it like one.' },
   },
-  ownTouch: { kind: 'rally', text: 'A leader is heard: whoever he calls comes back stronger.', add: [{ kind: 'status', status: 'strengthUp', duration: 3, magnitude: 0.25, target: 'target' }] },
   uniqueSkill: unique('elk', {
     name: "Herd's Blessing",
     flavor: 'The herd is the two of you. Lend strength to both. Alone, gather it inward instead.',
@@ -424,7 +419,6 @@ const platypus: AnimalDef = {
     stand: { name: 'Slippery Cover', flavor: 'He gets between you and trouble, loose and hard to pin down.' },
     signature: { name: 'Underestimated', flavor: 'Calm, venomous, and entirely too relaxed about saving your life.' },
   },
-  ownTouch: { kind: 'foulWound', text: 'Venom numbs the arm as well.', add: [{ kind: 'status', status: 'weaken', duration: 3, magnitude: 0.14, target: 'target' }] },
   uniqueSkill: unique('platypus', {
     name: 'Venom Spur',
     flavor: 'A quick jab from the heel spur. The venom does the slow work.',
@@ -432,11 +426,11 @@ const platypus: AnimalDef = {
     anim: 'venom',
     target: 'enemy',
     ranks: [
-      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 70% Strength damage, +30% per stack of Poison already there. Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.7, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.6, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 75% Strength damage, +30% per stack of Poison already there. Poison for 70% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.75, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.7, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 80% Strength damage, +30% per stack of Poison already there. Poison for 80% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.8, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.8, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 85% Strength damage, +30% per stack of Poison already there. Poison for 90% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 3 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.85, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.9, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.3, target: 'target' }] },
-      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 90% Strength damage, +30% per stack of Poison already there. Poison for 100% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 3 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.9, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 1, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 70% Strength damage, +21% per stack of Poison already there. Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.7, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.6, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 75% Strength damage, +22% per stack of Poison already there. Poison for 70% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.75, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.7, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 80% Strength damage, +24% per stack of Poison already there. Poison for 80% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.8, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.8, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 2, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 85% Strength damage, +26% per stack of Poison already there. Poison for 90% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 3 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.85, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 0.9, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.3, target: 'target' }] },
+      { spiritCost: 8, cooldown: 3, impact: 1, summary: "Deal 90% Strength damage, +27% per stack of Poison already there. Poison for 100% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 3 turns.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.9, bonusVsStatus: { status: 'poison', multiplier: 0.3 } }, { kind: 'status', status: 'poison', duration: 4, magnitude: 1, scaling: 'instinct', target: 'target' }, { kind: 'status', status: 'speedDown', duration: 3, magnitude: 0.3, target: 'target' }] },
     ],
   }),
   voice: voice({
@@ -461,7 +455,7 @@ const mountainLion: AnimalDef = {
   personality: 'Patient, solitary, calculating, strikes only when sure.',
   color: '#b08a4a',
   art: 'mountainLion',
-  baseStatMods: { vitality: -1, strength: 2, instinct: 0, speed: 2 },
+  baseStatMods: { vitality: 0, strength: 2, instinct: 0, speed: 2 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Claw Swipe', flavor: 'Fast, low, aimed at the tendons.' },
     guardStance: { name: 'Low Crouch', flavor: 'Belly to the ground. Nothing to hit.' },
@@ -492,7 +486,6 @@ const mountainLion: AnimalDef = {
     stand: { name: 'Between the Lines', flavor: 'He puts himself in the one spot that matters.' },
     signature: { name: 'The Wait Is Over', flavor: 'He was sure a while ago. He was only being polite.' },
   },
-  ownTouch: { kind: 'powerStrike', text: 'He saves it for the end of the hunt.', execute: { belowPct: 0.4, bonus: 0.4 } },
   uniqueSkill: unique('mountainLion', {
     name: 'Ambush Pounce',
     flavor: 'Devastating as an opener. Later, it finishes what is already wounded.',
@@ -500,11 +493,11 @@ const mountainLion: AnimalDef = {
     anim: 'charge',
     target: 'enemy',
     ranks: [
-      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 150% Strength damage. +50% in round 1; +70% against targets under 35% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.5, openingBonus: 0.5, executeThreshold: 0.35, executeBonus: 0.7 } }] },
-      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 165% Strength damage. +55% in round 1; +77% against targets under 38% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.65, openingBonus: 0.55, executeThreshold: 0.38, executeBonus: 0.77 } }] },
-      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 180% Strength damage. +60% in round 1; +85% against targets under 40% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.8, openingBonus: 0.6, executeThreshold: 0.4, executeBonus: 0.85 } }] },
-      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 195% Strength damage. +65% in round 1; +93% against targets under 42% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.95, openingBonus: 0.65, executeThreshold: 0.42, executeBonus: 0.93 } }] },
-      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 210% Strength damage. +70% in round 1; +100% against targets under 45% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 2.1, openingBonus: 0.7, executeThreshold: 0.45, executeBonus: 1 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 150% Strength damage. +75% in round 1; +105% against targets under 35% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.5, openingBonus: 0.5, executeThreshold: 0.35, executeBonus: 0.7 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 165% Strength damage. +91% in round 1; +127% against targets under 38% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.65, openingBonus: 0.55, executeThreshold: 0.38, executeBonus: 0.77 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 180% Strength damage. +108% in round 1; +153% against targets under 40% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.8, openingBonus: 0.6, executeThreshold: 0.4, executeBonus: 0.85 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 195% Strength damage. +127% in round 1; +181% against targets under 42% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 1.95, openingBonus: 0.65, executeThreshold: 0.42, executeBonus: 0.93 } }] },
+      { spiritCost: 9, cooldown: 4, impact: 2, summary: "Deal 210% Strength damage. +147% in round 1; +210% against targets under 45% Health.", effects: [{ kind: 'special', key: 'ambush', params: { multiplier: 2.1, openingBonus: 0.7, executeThreshold: 0.45, executeBonus: 1 } }] },
     ],
   }),
   voice: voice({
@@ -529,7 +522,7 @@ const bobcat: AnimalDef = {
   personality: 'Independent, prickly, quick witted, slow to trust.',
   color: '#a5763f',
   art: 'bobcat',
-  baseStatMods: { vitality: -1, strength: 1, instinct: 1, speed: 3 },
+  baseStatMods: { vitality: 1, strength: 3, instinct: 1, speed: 3 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Rake Claw', flavor: 'Three quick lines, and the target notices later.' },
     guardStance: { name: 'Coiled Stance', flavor: 'Wound tight, ready to go any direction.' },
@@ -560,7 +553,6 @@ const bobcat: AnimalDef = {
     stand: { name: 'Reluctant Cover', flavor: 'She steps in front like it is an inconvenience. It is not.' },
     signature: { name: 'Nowhere to Hide', flavor: 'She shows you exactly where to hit it. She sounds bored about it.' },
   },
-  ownTouch: { kind: 'rendingClaw', text: 'She never leaves a cut without marking where the next one goes.', add: [{ kind: 'status', status: 'marked', duration: 2, magnitude: 0.12, target: 'target' }] },
   uniqueSkill: unique('bobcat', {
     name: 'Shadow Stalk',
     flavor: 'Come from nowhere. The strike always finds the soft spot, and it keeps bleeding.',
@@ -597,7 +589,7 @@ const buffalo: AnimalDef = {
   personality: 'Unshakeable, blunt, dependable, slow to start and hard to stop.',
   color: '#4a3526',
   art: 'buffalo',
-  baseStatMods: { vitality: 4, strength: 1, instinct: -1, speed: -2 },
+  baseStatMods: { vitality: 3, strength: 1, instinct: -1, speed: -2 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Horn Strike', flavor: 'Not fast. Does not need to be.' },
     guardStance: { name: 'Bulwark Stance', flavor: 'Become the wall the others hide behind.' },
@@ -628,7 +620,6 @@ const buffalo: AnimalDef = {
     stand: { name: 'Bulwark', flavor: 'He becomes the wall you hide behind.' },
     signature: { name: 'Immovable', flavor: 'Slow to start. Impossible to stop. Impossible to move, too, once he decides to stay.' },
   },
-  ownTouch: { kind: 'secondWind', text: 'He eats, and nothing moves him.', add: [{ kind: 'shield', scaling: 'vitality', multiplier: 0.7, duration: 2 }] },
   uniqueSkill: unique('buffalo', {
     name: 'Unstoppable Stampede',
     flavor: 'Everything in front of him goes down. Everything on him shakes off.',
@@ -665,7 +656,7 @@ const eagle: AnimalDef = {
   personality: 'Sharp, focused, sees the big picture, impatient with details.',
   color: '#5b4632',
   art: 'eagle',
-  baseStatMods: { vitality: -1, strength: 2, instinct: 1, speed: 1 },
+  baseStatMods: { vitality: 1, strength: 2, instinct: 1, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Eagle Claw', flavor: 'Talons first. Always talons first.' },
     guardStance: { name: 'Wing Shield', flavor: 'Wings folded forward, a wall of feather and bone.' },
@@ -696,7 +687,6 @@ const eagle: AnimalDef = {
     stand: { name: 'Wing Cover', flavor: 'Wings spread wide, a wall of feather and bone, over you this time.' },
     signature: { name: 'Out of the Sun', flavor: 'You look up, and there is only light. Then there is him.' },
   },
-  ownTouch: { kind: 'unmake', text: 'What the wind strips bare, he can see.', add: [{ kind: 'status', status: 'marked', duration: 2, magnitude: 0.2, target: 'target', on: 'foe' }] },
   uniqueSkill: unique('eagle', {
     name: 'Skyfall Dive',
     flavor: 'Leap up out of reach. At the start of your next turn, come down hard.',
@@ -764,7 +754,6 @@ const falcon: AnimalDef = {
     stand: { name: 'Feather Screen', flavor: 'Too fast to hit cleanly. He makes sure you are covered too.' },
     signature: { name: 'Never Stops', flavor: 'He was already turning for the next pass before the first one landed.' },
   },
-  ownTouch: { kind: 'quickStrike', text: 'Speed is the weapon.', add: [{ kind: 'status', status: 'strengthUp', duration: 3, magnitude: 0.25, target: 'self' }] },
   uniqueSkill: unique('falcon', {
     name: 'Wind Sprint',
     flavor: 'Momentum. Everything you just did, you can do again.',

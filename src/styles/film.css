@@ -97,3 +97,11 @@
 /* a small screen stands the words on the picture, so they bring their own shade */
 @media (max-height: 500px) { .film-words p { padding: 4px 26px; background: radial-gradient(closest-side, rgba(8, 6, 5, .74) 55%, transparent); } }
 .companion-strip .move-kind { font: 600 11.5px/1 var(--font-body, Inter, sans-serif); color: var(--t); border: 1px solid var(--t); border-radius: 5px; padding: 2px 6px; margin: 0 4px; white-space: nowrap; }
+.companion-strip h3 { margin: 0 0 7px; font: 600 14px var(--font-body); color: #e6d3b0; }
+.own-list { display: none; list-style: none; margin: 0; padding: 0; }
+@media (max-aspect-ratio: 9/10) {
+  .own-strip .strip-row, .own-strip > p { display: none; }
+  .own-list { display: grid; gap: 10px; }
+  .own-list li { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; font-size: 13.5px; line-height: 1.35; }
+  .own-list li > :first-child { width: 40px; height: 40px; }
+}

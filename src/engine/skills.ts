@@ -1,6 +1,7 @@
 import type { ActiveSkill, AnimalDef, CompanionKind, RankDef, SharedKind, SkillDef } from '../data/types';
 import { SHARED_KINDS, SHARED_SKILLS } from '../data/sharedSkills';
 import { COMPANION_KINDS, COMPANION_LEARNS, companionMove, companionRankAt, talentOf } from '../data/companionSkills';
+import { OWN_ABILITIES } from '../data/ownAbilities';
 import { describe } from './describe';
 import { MAX_RANK } from '../data/progression';
 
@@ -9,15 +10,17 @@ export const companionSkillId = (animalId: string, kind: CompanionKind) => `${an
 
 const fillAnimal = (skillId: string, animalId: string) => skillId.replace('{animal}', animalId);
 
-/** The shared ranks, or this animal's own version of them. */
-function inItsHands(animal: AnimalDef, kind: SharedKind, t: (typeof SHARED_SKILLS)[SharedKind]): Pick<SkillDef, 'ranks' | 'ownTouch'> {
-  const own = animal.ownTouch;
-  if (own.kind !== kind) return { ranks: t.ranks };
+/** The shared ability, or this animal's own version of it. */
+function inItsHands(animal: AnimalDef, kind: SharedKind): Pick<SkillDef, 'ranks' | 'ownTouch' | 'target' | 'anim'> {
+  const { ranks, target: usual, anim } = SHARED_SKILLS[kind];
+  const own = OWN_ABILITIES[animal.id].find((o) => o.kind === kind);
+  if (!own) return { ranks, target: usual, anim };
+  const target = own.target ?? usual;
   return {
-    ownTouch: own.text,
-    ranks: t.ranks.map((r) => {
-      const effects = [...r.effects.map((e) => (own.execute && e.kind === 'damage' ? { ...e, execute: own.execute } : e)), ...(own.add ?? [])];
-      return { ...r, effects, summary: describe(effects, t.target, { free: r.free }) };
+    ownTouch: own.text, target, anim: own.anim ?? anim,
+    ranks: ranks.map((shared, r) => {
+      const effects = own.make(shared.effects, r as 0 | 1 | 2), free = own.free ?? shared.free;
+      return { effects, free, impact: own.impact ?? shared.impact, spiritCost: own.cost ?? shared.spiritCost, cooldown: own.cooldown ?? shared.cooldown, summary: describe(effects, target, { free }) };
     }),
   };
 }
@@ -32,11 +35,9 @@ export function getAnimalSkills(animal: AnimalDef): SkillDef[] {
       name: flavor.name,
       flavor: flavor.flavor,
       icon: t.icon,
-      anim: t.anim,
       kind: 'shared',
       sharedKind: kind,
-      target: t.target,
-      ...inItsHands(animal, kind, t),
+      ...inItsHands(animal, kind),
       requires: t.requires?.map((r) => ({ ...r, skillId: fillAnimal(r.skillId, animal.id) })),
       minLevel: t.minLevel,
     };

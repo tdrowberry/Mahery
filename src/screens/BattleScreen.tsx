@@ -35,8 +35,8 @@ const nextStep = (k: ActiveSkill, partner: string | null) =>
     : k.target === 'friend' && partner ? `Press again to use it on yourself, or tap ${partner}.` : 'Press again to use it.';
 
 /** What a move usually does. What it will do to *this* target, today, is for the player to judge. */
-function usually(u: Unit, k: ActiveSkill | 'bond'): string {
-  const n = usual(u, k);
+function usually(u: Unit, k: ActiveSkill | 'bond', lastOne: boolean): string {
+  const n = usual(u, k, lastOne);
   return [n.high > 0 && `Usually ${n.low}–${n.high}${n.hits > 1 ? ` each, ${n.hits} times` : ''}`, n.heal > 0 && `Heals about ${n.heal}`, n.shield > 0 && `Shields about ${n.shield}`].filter(Boolean).join(' · ');
 }
 
@@ -250,7 +250,7 @@ function Fight() {
       <div className="dock" ref={dock}>
         <div className="dock-info" aria-live="polite">
           {info ? (
-            <><b>{info.name}</b><span className="meta">{[info.spiritCost ? `${info.spiritCost} Spirit` : 'Free', info.cooldown && `${info.cooldown} turn cooldown`, isAttack(info) && info.impact && `${info.impact} Impact`, info.free && 'keeps your turn'].filter(Boolean).map((x) => String(x).replace(/ /g, '\u00a0')).join(' · ')}</span>{actor && usually(actor, info) && <span className="usual">{usually(actor, info)}</span>}<p>{info.summary}</p>
+            <><b>{info.name}</b><span className="meta">{[info.spiritCost ? `${info.spiritCost} Spirit` : 'Free', info.cooldown && `${info.cooldown} turn cooldown`, isAttack(info) && info.impact && `${info.impact} Impact`, info.free && 'keeps your turn'].filter(Boolean).map((x) => String(x).replace(/ /g, '\u00a0')).join(' · ')}</span>{actor && usually(actor, info, foes.length === 1) && <span className="usual">{usually(actor, info, foes.length === 1)}</span>}<p>{info.summary}</p>
               {problemWith(info.id) ? <em className="why">{problemWith(info.id)}</em> : armed && <em>{nextStep(info, partner.health > 0 ? partner.name : null)}</em>}{actor && isAttack(info) && actor.lastMoves[0] === info.id && <em className="why">They have just seen this one. It will do less.</em>}</>
           ) : looking === BOND ? (
             <><b>Bond Strike</b><span className="meta">Uses the whole Bond gauge</span><p>Mahery and {b.units.companion.name} strike together for 220% Strength each, ignoring half of any shield, with 6 Impact between them.</p>{bondProblem ? <em className="why">{bondProblem}</em> : armed && <em>Choose who to hit.</em>}</>

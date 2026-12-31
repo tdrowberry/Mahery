@@ -135,7 +135,7 @@ export function simulateFight(encounterId: string, animalId: AnimalId, player: P
 }
 
 /** Every fight gets luck of its own, or results for different animals would rise and fall together. */
-export const seedFor = (animalId: AnimalId, run: number) => Math.imul((run + 1) * 97 + [...animalId].reduce((n, c) => n * 31 + c.charCodeAt(0), 7), 0x9e3779b1) >>> 0;
+export const seedFor = (animalId: AnimalId, run: number) => Math.imul((run + 1) * 97 + [...animalId].reduce((n, c) => Math.imul(n, 31) + c.charCodeAt(0), 7), 0x9e3779b1) >>> 0;
 
 export function winRate(encounterId: string, animalId: AnimalId, player: Player, runs: number, opts: { level?: number; difficulty?: Difficulty; build?: Build } = {}) {
   let wins = 0, rounds = 0, health = 0;

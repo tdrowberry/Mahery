@@ -3,7 +3,7 @@ import { ANIMAL_ORDER } from '../../data/animals';
 import { ENCOUNTERS } from '../../data/encounters';
 import { getEnemy } from '../../data/enemies';
 import { viewIntent } from '../ai';
-import { advance, createBattle, hasStatus, intentTarget, isBattleOver, isStaggered, playerUseSkill, usual, validTargets, type BattleState } from '../combat';
+import { advance, aliveEnemies, createBattle, hasStatus, intentTarget, isBattleOver, isStaggered, playerUseSkill, usual, validTargets, type BattleState } from '../combat';
 import { createRng } from '../rng';
 import { STAGE_LEVEL, takeTurn, typicalSetup } from '../simulate';
 import { fight, flat, lost, until } from './helpers';
@@ -53,7 +53,7 @@ describe('the usual band of a move', () => {
       s.units[who].spirit = 99;
       for (const k of s.units[who].skills) {
         if (!k || (k.target !== 'enemy' && k.target !== 'allEnemies') || k.effects.some(depends)) continue;
-        const [to] = validTargets(s, who, k.target, k), band = usual(s.units[who], k);
+        const [to] = validTargets(s, who, k.target, k), band = usual(s.units[who], k, aliveEnemies(s).length === 1);
         if (band.high === 0) continue;
         const after = playerUseSkill(s, k.id, to);
         const other = after.log.slice(s.log.length).filter((l) => /takes \d+ (bleed|poison) damage/.test(l.text)).reduce((n, l) => n + Number(/takes (\d+)/.exec(l.text)![1]), 0);

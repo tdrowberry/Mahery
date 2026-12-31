@@ -151,7 +151,7 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
   rupture: {
     sharedKind: 'rupture', icon: 'pounce', anim: 'strike', target: 'enemy', requires: requiresOf('rupture'),
     ranks: ranks3('enemy', 1, (r) => ({ cost: 8, cd: 3, effects: [
-      { kind: 'damage', scaling: 'strength', multiplier: [0.8, 0.9, 1][r] }, { kind: 'rupture', multiplier: [1.5, 1.75, 2][r] },
+      { kind: 'damage', scaling: 'strength', multiplier: [0.8, 0.9, 1][r] }, { kind: 'rupture', multiplier: [1.7, 2, 2.3][r] },
     ] })),
   },
   slam: {

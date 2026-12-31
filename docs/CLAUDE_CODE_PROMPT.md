@@ -22,7 +22,7 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 
 | To change | Go to |
 |---|---|
-| Ability numbers | `src/data/sharedSkills.ts`, `companionSkills.ts`; signatures, and the one shared ability each animal does its own way, in `animals.ts` |
+| Ability numbers | `src/data/sharedSkills.ts`, `companionSkills.ts`; the four each animal does its own way in `ownAbilities.ts`; signatures in `animals.ts` |
 | What each companion is good at | `companionTalents` and `companionRole` in `src/data/animals.ts` |
 | Ability pictures | `tools/art/icons/`, painted by `node tools/art/ability-icons.mjs` |
 | Animals: names, flavor, battle lines | `src/data/animals.ts` |
@@ -44,7 +44,7 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 
 **Rules that keep the game whole**
 - Put new numbers and story text in the files above, not in a screen. The few screens listed above are the only story exceptions.
-- Shared abilities use one set of numbers for all 11 animals. Change the template, not one animal. Each animal does exactly one of them its own way (`ownTouch`), and no two animals share the same one.
+- Shared abilities use one set of numbers for all 11 animals. Change the template, not one animal. Each animal does exactly four of them its own way, one in each path (`src/data/ownAbilities.ts`), and no two animals change the same ability the same way.
 - The player never picks the companion's abilities. Its four talents must add up to 12.
 - Every ability, enemy moves included, needs its own picture. Draw it in `tools/art/icons/` first, and add a new enemy to `CHAPTERS` in `tools/art/ability-icons.mjs`. Then run that tool with `node` (it needs Playwright) and check that it printed no "no picture for" line, because the tests do not catch an empty picture.
 - If you change an ability, update its tables in `docs/SKILLS_AND_CLASSES.md`.

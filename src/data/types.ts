@@ -106,6 +106,8 @@ export type SpecialKey =
   | 'ambush'           // bonus damage in round 1, execute bonus on wounded targets (params.multiplier, openingBonus, executeThreshold, executeBonus)
   | 'guaranteedCrit'   // damage that always crits (params.multiplier)
   | 'skyfall'          // leap now, strike at the start of your next turn (params.multiplier, ignoreGuardPct)
+  | 'allyStrikes'      // the companion strikes a marked enemy, or the most wounded, at once (params.multiplier)
+  | 'hasten'           // the caster's other abilities are ready sooner (params.turns)
   | 'extraAction'      // the caster acts again this turn
   | 'lifesteal'        // deal damage to the target and heal the caster by a fraction of it (params.multiplier, drainPct)
   | 'telegraph';       // wind up now, strike at the start of the caster's next turn for bonus damage - unless staggered first (params.multiplier, ignoreGuardPct, breakThresholdPct)
@@ -117,6 +119,8 @@ type EffectBody =
        * of `status` the target carries (Weaken/Bleed stack up to 3 - see STACKABLE_CAP in
        * engine/combat.ts); a status that doesn't stack just counts as 1 when present. */
       bonusVsStatus?: { status: StatusId; multiplier: number };
+      /** for a blow that hits everyone: the multiplier when only one enemy is left to take it */
+      alone?: number;
       /** number of separate hits, each for `multiplier` */
       hits?: number;
       /** extra damage against a target under this fraction of its Health */
@@ -126,9 +130,11 @@ type EffectBody =
       /** spend the caster's own shield: this share of it is added to the blow */
       spendGuardPct?: number;
     }
-  | { kind: 'heal'; scaling: Scaling; multiplier: number }
+  /** `overflow`: what a full Health bar cannot take is added to the shield instead */
+  | { kind: 'heal'; scaling: Scaling; multiplier: number; overflow?: boolean }
   | { kind: 'restoreSpirit'; amount: number }
-  | { kind: 'shield'; scaling: Scaling; multiplier: number; duration: number }
+  /** `feeds`: this share of whatever is left when it runs out becomes Health */
+  | { kind: 'shield'; scaling: Scaling; multiplier: number; duration: number; feeds?: number; /** goes on top of the shield already there */ adds?: boolean }
   | {
       kind: 'status';
       status: StatusId;
@@ -137,10 +143,14 @@ type EffectBody =
       extra?: number;
       /** poison and speedDown default to the target; buffs default to the caster */
       target?: 'self' | 'target';
+      /** for one that reaches everyone: the magnitude when only one enemy is left */
+      alone?: number;
+      /** once for every hit of the blow before it that landed */
+      perHit?: boolean;
       /** scale magnitude by an attribute of the caster (used by poison and bleed) */
       scaling?: Scaling;
     }
-  | { kind: 'cleanse'; only?: StatusId[] } // remove negative statuses (all of them, or just these)
+  | { kind: 'cleanse'; only?: StatusId[]; /** what is cleared lands on an enemy */ pass?: boolean } // remove negative statuses (all of them, or just these)
   /** every Bleed and Poison on the target does all of its remaining damage at once, times this */
   | { kind: 'rupture'; multiplier: number }
   | { kind: 'purge' }                       // strip shields and buffs from the target
@@ -245,8 +255,6 @@ export interface AnimalDef {
   baseStatMods: Attributes;
   sharedSkillFlavor: Record<SharedKind, { name: string; flavor: string }>;
   uniqueSkill: SkillDef;
-  /** One of the shared abilities does a little more in this animal's hands. */
-  ownTouch: { kind: SharedKind; text: string; add?: Effect[]; execute?: { belowPct: number; bonus: number } };
   /** This animal's names for the moves every companion has. */
   companionSkillFlavor: Record<CompanionKind, { name: string; flavor: string }>;
   companionRole: CompanionRole;
