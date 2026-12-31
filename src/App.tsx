@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { fillPhoneScreen } from './lib/fullScreen';
+import { keepNewest } from './lib/newest';
 import { sfx } from './lib/sfx';
 import { useGame, type Screen } from './state/gameStore';
 import { useTerms } from './state/termsStore';
@@ -54,6 +55,10 @@ export default function App() {
     document.addEventListener('click', fillPhoneScreen, true);
     return () => { document.removeEventListener('click', click, true); document.removeEventListener('click', fillPhoneScreen, true); };
   }, []);
+  useEffect(() => keepNewest((back) => {
+    const { screen, dialogue, pendingSlot } = useGame.getState();
+    return !dialogue && pendingSlot === null && (screen === 'title' || (back && screen === 'hub'));
+  }), []);
   // Nothing but the acceptance screen mounts until the terms are accepted - not even the music.
   if (!termsAccepted) {
     return (

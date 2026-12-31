@@ -248,7 +248,7 @@ export const BACKDROP_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uTex, uMap, uDrift; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft, uRise;
-uniform vec3 uMist, uSun; uniform vec2 uSunAt; uniform float uShafts, uWind;
+uniform vec3 uMist, uSun; uniform vec2 uSunAt; uniform float uShafts;
 uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // where each light stands on the ground, 0..1, and its reach
 ${NOISE}
 vec3 paint(vec2 q, float blur){
@@ -266,10 +266,6 @@ void main(){
   if (aspect>tex) p.y *= tex/aspect; else p.x *= aspect/tex;
   vec2 q = p+vec2(.5,.5+uRise);
   vec3 map = texture(uMap, q).rgb; vec4 drift = texture(uDrift, vec2(vUv.x, 1.-vUv.y));
-  // a breath of wind through grass and leaves: a ripple finer than a pixel or two, never the ground itself sliding
-  float dry = 1.-map.b;
-  q.x += sin(q.y*190.+q.x*60.+uTime*2.1)*uWind*.00022*near*dry;
-  q.y += sin(q.x*46.+uTime*1.7)*uWind*.0005*near*dry;
   // water runs towards us and bends what it shows
   float flow = 0.;
   if (map.b>.02) { vec2 w=vec2(q.x*62., q.y*150.); flow=fbm(w+vec2(uTime*.35,-uTime*1.15))-.5; q += vec2(flow*.0045, flow*.006)*map.b; }
