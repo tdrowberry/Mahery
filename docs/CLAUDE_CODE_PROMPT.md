@@ -30,11 +30,12 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 | Levels, points, gems, prices | `src/data/progression.ts`, `gems.ts` |
 | Combat rules and difficulty | `src/engine/combat.ts` |
 | Story lines and shots | `src/film/script/` |
-| Story lines that depend on the animal | `src/data/roadVoices.ts`, `fireVoices.ts`; the prologue and chapter 1 in `animals.ts` |
+| Story lines that depend on the animal | `src/data/roadVoices.ts`, `fireVoices.ts`, `whyVoices.ts`; the prologue and chapter 1 in `animals.ts` |
 | Words on the final choice, and the ending's note on the map | `src/screens/EndingScreen.tsx`, `HubScreen.tsx` |
 | Words on the title and bond screens | `src/screens/TitleScreen.tsx`, `BondScreen.tsx` |
 | Tutorial and battle tips | `src/data/guideSteps.ts`, `glossary.ts` |
 | List of film clips | `src/data/footage.json` |
+| The film's actors, and how a shot is written | `src/film/puppets.ts`, `kit.ts`; their pictures in `public/art/cast` |
 | The light and picture of each place in the film | `src/film/looks.ts` |
 | Screens | `src/screens/`, `src/battle/`, `src/styles/` |
 | Saves | `src/state/saveFormat.ts` |
@@ -44,13 +45,14 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 - Shared abilities use one set of numbers for all 11 animals. Change the template, not one animal.
 - Never show the exact damage a move will do before it is used. Showing the usual range is fine.
 - An enemy must do what its badge says it will do.
-- An ordinary bond leaves a person half human. The gods forbid some bonds, whose hunger leaves a person more animal than human. In this story only the Broken Pack carry those.
+- An ordinary bond leaves a person half human. A good animal can say "enough", even if the person does not listen. The gods forbid the kinds that never say it and eat the person, the face first. In this story only the Broken Pack carry those.
 - "Decided by Tyler" in `docs/GDD.md` wins over the script where the two differ.
 - The bond is for life. Mahery is an ordinary boy before it and half animal in every picture after it.
-- A story line must be under 215 characters, and every clip needs its `.mp4` and its first frame as `.webp`.
+- A story line must be under 215 characters. A moving clip needs its `.mp4` and its first frame as `.webp`; a still one needs only the `.webp`. Every actor needs its picture in `public/art/cast`.
+- In the film Mahery stands on the left and whoever is against him on the right.
 - A new folder in `public/` only ships if it is added to `SHIPPED` in `vite.config.ts`.
 - Old saves must keep working. If the save shape changes, raise `SAVE_VERSION` and extend `migrate()`.
-- After `npm run art`, run `python3 tools/art/old-chief.py`, or Yorrun loses his fighter art.
+- After `npm run art`, run `python3 tools/art/old-chief.py`, or Yorrun loses his fighter art, and `python3 tools/art/loincloth.py` once, for the half-bear and half-moose Mahery.
 - Do not weaken or skip a test to make it pass.
 
 **Check your work**

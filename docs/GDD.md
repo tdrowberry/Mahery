@@ -164,31 +164,36 @@ Source: `src/data/encounters.ts`, `enemies.ts`. Every boss follows a set order o
 
 Enemies have roles. Strikers, poisoners, menders, guardians, trappers and thieves each have their own color. Beasts and the Broken Pack's leaders keep their natural colors, as does Yorrun. The rest of chapter 6 is tinted red. At most four enemies stand at once, counting those called in mid-fight.
 
-Yorrun is bonded to a direwolf. His fighter art is the half-wolf Mahery repainted with white hair and gray fur. He is fought at his fire, at night. His clan are drawn as wolf people whatever animal the player chose, and the spirits he calls in are wolves. The clan are tinted red; Yorrun is not.
+Yorrun's bond is with a direwolf, which was killed when he was young. His fighter art is the half-wolf Mahery repainted with white hair and gray fur. He is fought at his fire, at night. His clan are drawn as wolf people whatever animal the player chose, and the spirits he calls in are wolves. The clan are tinted red; Yorrun is not.
 
 ## Story
 
-Source: `src/film/script/`, with the animal's lines in `src/data/animals.ts`, `roadVoices.ts` and `fireVoices.ts`. This follows the rewritten script of 30 December 2026 ([pull request 4](https://github.com/tdrowberry/Mahery/pull/4)).
+Source: `src/film/script/`, with the animal's lines in `src/data/animals.ts`, `roadVoices.ts`, `fireVoices.ts` and `whyVoices.ts`. This follows the script as remade on 31 December 2026. The fuller account is "The story as it is filmed" in [STORY_AND_WORLD.md](STORY_AND_WORLD.md).
 
-- **The world.** Bonds between people and animals are common and for life, and whole tribes have grown up around one animal. A bond leaves half of a person human. The gods have **forbidden** the kinds that do not. Whoever carries one is eaten up by the animal's hunger until there is more animal than human. The script names snake, spider, scorpion, crocodile, alligator, vulture and raven, and says there are more. The five Mahery meets are snake, spider, crocodile, vulture and raven. A forbidden bond shows as an animal's head or body, while Mahery keeps his human face and form.
-- **The night.** Mahery is sixteen. His father Orren, bonded to a wolf like most of the clan, beats an enemy warrior from another good tribe, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out. Yorrun is bonded to a great wolf, and his clan follows it.
-- **The bond.** Three nights later an animal that has followed Mahery makes an ordinary bond with him. He is half that animal from then on. He swears to go back and kill Yorrun.
-- **The road.** Seven years later he starts home. The only road is held by the Broken Pack, five tribes with forbidden bonds. Each has an evil leader, and Corvath of the ravens leads them all. He beats all five, finds a person still in each one, and lets them live.
-- **The turns.** Rill, a guide he feeds, sells him to the Pack in chapter four. Mahery nearly beats Skarrow to death, sees that the hunger that had hold of him was his own and not his bond's, and shares his food with him. In chapter five Corvath, who watched from a tree that night, tells him why Orren let the man go: he had a boy asleep in the camp and wanted the war to stop before it reached him. It worked, and the man's tribe stopped fighting. Corvath's ravens feed on other people's wars, so he burned nine of Yorrun's camps and left that tribe's spears there. Yorrun blamed the man Orren had spared.
-- **The end.** Mahery tells Yorrun that Corvath burned the camps. Yorrun says that it changes nothing, that the gods forbade the five leaders' bonds, and that nothing is left in them but hunger. Mahery answers that there was a person in every one of them, and that he is still looking for the one in Yorrun. Yorrun ends on his knees, with his own son watching as Mahery once did.
+- **The world.** Sometimes a person and an animal are both ready for each other. Both feel it, and it draws them together. The bond is for life, and it leaves half of the person human. What hurts one, both feel, and losing the animal is like losing a wife or a husband.
+- **The rule of the bond is "enough".** A good animal lends its strength, goes without what it lends, and can say "enough". The person can refuse to listen. The gods have **forbidden** the kinds that never say it: they eat the person, and the face goes first. The five Mahery meets are snake, spider, crocodile, vulture and raven.
+- **The night.** Mahery is sixteen. His father Orren, bonded to a wolf like most of the clan, beats a warrior from another good tribe, sees an honorable man, and lets him go. Chief Yorrun, Orren's best friend, kills him for it in front of Mahery and drives Mahery out. The fire drowns the end of Orren's last words: "Do not hate him for this, Mahery. He is..."
+- **The bond.** Something follows Mahery into the grass, and on the third night it bonds with him. He is half that animal from then on. He swears to go back and kill Yorrun.
+- **The road.** Seven years later he starts home. The only road is held by the Broken Pack, five tribes with forbidden bonds. Each has an evil leader, and Corvath of the ravens leads them all. Mahery beats all five and lets them live.
+- **Sessik** is let go out of contempt, and asks why a chief who never spared anyone left Mahery breathing. **Vethra** ties his people up so they cannot leave, and Mahery tears his webs down. **Drevik** drowned his own brothers and is still hungry, and Mahery pulls him out of the river. On the way Mahery remembers that Yorrun taught him to swim, and that somebody had killed Yorrun's wolf when he was young.
+- **The turn.** In chapter four Rill, a guide Mahery feeds, sells him to the Pack. Mahery has **Skarrow** beaten, his animal says "enough", and he does not stop. The animal goes silent. Mahery gives Skarrow half of the food he has left, and only then hears it again.
+- **Why Orren did it.** In chapter five the animal says why it chose Mahery. **Corvath**, who watched from a tree that night, says why Orren let the man go: he had a boy asleep in the camp and wanted the war to stop before it reached him. It worked, and two tribes put down their spears. Corvath's ravens feed on other people's wars, so he burned four of Yorrun's camps and left the other tribe's spears there. He also paid Rill, after Sessik brought him Mahery's name.
+- **The end.** The five leaders follow Mahery to the ridge above his home, to see whether he can stop. Yorrun says that his own father once spared a man, who came back and killed his wolf. Nobody has been able to say "enough" to him since. Beaten and on his knees, with his son watching, he admits that he could not bring himself to kill Mahery as a boy, and gives him the end of Orren's sentence: "He is only afraid."
 
 | Choice | What happens |
 |---|---|
-| Kill him | The clan kneels to Mahery out of fear, he takes Yorrun's place as chief, and the people he spared walk away. Twenty years later Yorrun's son comes to his fire. Mahery says the son did not kill him and that the rest is another story. The card reads "To be continued". |
-| Banish him | Yorrun walks out as Mahery once did. The clan kneels to Mahery, and he tells them to get up: he will lead them, but nobody kneels. Yorrun's son grows up at his fire and has never had to kill anyone. The card reads "It stops here". |
+| Kill him | The animal goes silent for good. The clan kneels out of fear, and Mahery takes Yorrun's place at the fire. Twenty years later Yorrun's son comes to him. Mahery puts his knife down and holds out his hand, and what the son did with it is "another story". The card reads "To be continued". |
+| Banish him | Mahery holds out his hand and Yorrun takes it. He says something to his son that Mahery does not hear, and walks out at first light. The clan kneels, and Mahery tells them to get up: he will lead them, but nobody kneels. The son sits down beside him, and grows up never having to kill anyone. The card reads "It stops here". |
 
-Both endings close with a run of cards saying what became of the main characters. A player who leaves before choosing is asked again when they continue that save.
+Both endings close with cards saying what became of people: eight after mercy, three after the killing. A player who leaves before choosing is asked again when they continue that save.
 
 ### How it is told
 
 - A scene is a list of beats: a line or a silence, the clip it plays over, and the sound and camera with it.
 - Each chapter opens and closes with a full scene. Between fights there is a moment at most.
-- Close shots of Mahery after the bond are drawn once for each animal. From chapter one on, most close shots of him and the animal are cut-outs placed in the country the scene is in. In wide shots the player's own Mahery is placed over the clip.
+- From the bond on, Mahery, his animal and most of the people he meets are jointed figures cut from the same sheets the fights are drawn from, so they look the same from shot to shot. Most of the prologue and the memories, and Yorrun's son, are drawn into the clips instead. They breathe, blink, talk, walk and reach in front of painted places. Falls and blows use the fight sheets themselves.
+- The past is a flat cartoon. From the bond on, everything is painted.
+- Mahery is always on the left and whoever is against him on the right. A tall phone follows whoever is speaking.
 - Scenes play by themselves, or wait for the player on every line if that is switched off. They can be paused or skipped.
 - **Scenes** on the title screen replays anything already seen.
 
@@ -208,12 +213,12 @@ Both endings close with a run of cards saying what became of the main characters
 | Results | XP, levels, Marks and gems won |
 | Ending | Kill or banish, each looked at before it is confirmed |
 
-A new character gets a short guided tutorial that can be skipped, or shown again from Settings. After that, one-time tips explain things in fights as they first come up. Fights can be played by touch, mouse or keyboard, and have a log. Settings also holds music and effects volume, battle speed (1×, 1.5×, 2×), calm motion, difficulty and the terms.
+A new character gets a short guided tutorial that can be skipped, or shown again from Settings. After that, one-time tips explain things in fights as they first come up. Fights can be played by touch, mouse or keyboard, and have a log. Settings also holds music and effects volume, battle speed (1×, 1.5×, 2×), calm motion, whether scenes play by themselves, difficulty and the terms.
 
 ## Art and sound
 
-- Fighters, portraits and backdrops are real drawings, built from the source art by `npm run art`. Yorrun's fighter and the fire he is fought at have their own tools; run `python3 tools/art/old-chief.py` again after `npm run art`, or he turns into a half-bear Mahery. No placeholder shapes are left, though Yorrun and his clan are still made from the half-wolf Mahery.
-- The story is short animated clips in `public/art/movie`, each with its first frame as a still. A browser without WebGL2 gets a simpler version without the camera moves and effects.
+- Fighters, portraits and backdrops are real drawings, built from the source art by `npm run art`. Yorrun's fighter and the fire he is fought at have their own tools; run `python3 tools/art/old-chief.py` again after `npm run art`, or he turns into a half-bear Mahery. `python3 tools/art/loincloth.py` also has to be run once after it, for the half-bear and half-moose Mahery. No placeholder shapes are left, though Yorrun and his clan are still made from the half-wolf Mahery.
+- The story's places, nearly all of the prologue and a number of later shots are clips and pictures in `public/art/movie`, and its actors are in `public/art/cast`. A browser without WebGL2 gets a simpler version, where the actors stand still and there are no camera moves or effects.
 - Music is recorded tracks in `public/audio`. Sound effects, ambience and story cues are made in code.
 - The game goes silent when it is off screen, and full screen on phones. On an iPhone that needs opening from the Home Screen.
 
@@ -229,30 +234,38 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 - Changing animal, a second bond, or mixing two animals' abilities
 - Joining a new tribe before going home, which was in the first plan
-- Cloud saves. Settings shows a Google Play sign-in button that is switched off and marked as coming soon.
+- Cloud saves. Progress is kept on the device.
 - Online play, accounts, adverts or purchases
 
 ## Decided by Tyler
 
-Tyler settled these on 30 December 2026. The script in pull request 4 follows them. If anything else in the game or these docs disagrees, these win.
+Tyler settled these on 30 and 31 December 2026, and the script follows them. If anything else in the game or these docs disagrees, these win.
 
+- **A bond forms** when the person and the animal are both ready and feel drawn to each other. Losing the animal is like losing a husband or wife.
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
 - **The gods forbid them.** Those who carry one are consumed by hunger and animal desires, which take over their humanity.
 - **A forbidden bond shows in the face**, which looks more like the animal's. People with good bonds mostly keep a human face and form.
 - **The five leaders lead forbidden tribes.** They were never part of the normal bond tribes. They are evil bond leaders.
 - **Yorrun and his clan are a wolf tribe**, and Mahery's father Orren was bonded to a wolf.
-- **The man Orren spares is from another good tribe**, not an evil one. He and Corvath are two different men.
+- **The man Orren spares is from another good tribe**, not an evil one. He and Corvath are two different men. Mahery meets him in the second game, so what became of him is left open.
+- **A man who had been spared killed Yorrun's wolf**, and only the wolf, not Yorrun's family.
+- **About four of Yorrun's camps were burned.**
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
 - **Mahery does not die in the dark ending.** It is left open for a second game.
 
+These were made up for the script. They were listed for Tyler, who approved the update on 31 December without commenting on them, so they can still be changed:
+
+- Orren's mercy ended the war, and Corvath burned the camps and left the other tribe's spears there to restart it.
+- Letting Sessik go is what led to Rill being hired.
+- Orren's wolf lay down beside him and died too.
+- Yorrun says something to his son that Mahery does not hear.
+
 ## Questions for Tyler
 
-1. **Did Orren's mercy end the war, and did Corvath try to restart it?** The spared man's tribe laying down its spears, and Corvath burning the camps and framing them, were made up for the script.
-2. **Should one save be able to see both endings?** At present the choice comes once per save.
-3. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
-4. **How will the game be sold?** The code has no price, purchase or demo. The terms expect it on Google Play and say there are no adverts.
+1. **Should one save be able to see both endings?** At present the choice comes once per save.
+2. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
+3. **What will the game cost?** It is meant to be paid for, on Google Play and without adverts. The price has to be set before the first public release, because a free app there can never become a paid one ([PLAY_STORE.md](PLAY_STORE.md)). Nothing in the code depends on it.
 
 ## Known problems
 
-- **Some characters change between drawings.** Vethra, Skarrow, Corvath, Drevik, Yorrun's shirt and the half-platypus Mahery do not match from one picture to the next. They need new pictures.
 - **Yorrun, his warriors and his elders share the half-wolf Mahery's drawing** in fights, repainted or tinted. A player who chose the wolf fights copies of himself (`tools/art/old-chief.py`, and `STAND_IN` in `src/stage/fighter.ts`).
