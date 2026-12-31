@@ -390,7 +390,8 @@ export class Stage {
     gl.uniform1f(u.uTime, this.time + f.seed); gl.uniform1f(u.uLoose, still || this.calm ? 0 : 1);
     gl.uniform1f(u.uBreath, still ? 0 : breathOf(this.time * rate + f.seed));
     gl.uniform1f(u.uSway, still ? 0 : (Math.sin(this.time * 0.9 + f.seed * 1.7) * 0.7 + Math.sin(this.time * 0.37 + f.seed) * 0.5) * 0.014);
-    gl.uniform1f(u.uLean, (f.lean + shiver) * flip); gl.uniform1f(u.uWhip, (f.whip + shiver) * flip);
+    const four = B.sheet.front + B.sheet.back > height * 0.85 ? 0.4 : 1, lean = Math.max(-0.26, Math.min(0.26, f.lean * four)); // an animal on four legs hardly tips
+    gl.uniform1f(u.uLean, (lean + shiver) * flip); gl.uniform1f(u.uWhip, Math.max(-0.1, Math.min(0.1, (f.whip - f.lean) * 0.5)) * four * flip);
     gl.uniform1f(u.uSquash, f.squash);
     gl.viewport(0, 0, px, px);
     gl.disable(gl.BLEND);
@@ -491,7 +492,7 @@ export class Stage {
     }
     const u = this.use('fighter');
     bind(u);
-    gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uSeed, f.seed); gl.uniform1f(u.uLit, f.dim);
+    gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uSeed, f.seed); gl.uniform1f(u.uLit, f.dim * (1 - 0.42 * f.aside));
     gl.uniform1f(u.uGrain, (d.px * d.tall) / 640);
     gl.uniform4fv(u.uTint, f.tint);
     gl.uniform3fv(u.uAmbient, L.ambient); gl.uniform3fv(u.uRim, L.rim); gl.uniform3fv(u.uRimB, L.rimBack);

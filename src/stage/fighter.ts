@@ -20,12 +20,15 @@ export const sheetId = (art: ArtId): string => (SHEETS[art] ? art : STAND_IN[art
 export const sheetOf = (art: ArtId): Sheet => SHEETS[sheetId(art)];
 
 export interface Mesh { offset: number; nx: number; ny: number }
-export interface Body { sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; turn: (a: number, b: number, c: number) => number }
+export interface Body { sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; /** see `give` in buildVerts */ give: Map<number, number>; turn: (a: number, b: number, c: number) => number }
 
 const key = (a: number, b: number) => a * 100 + b;
 
+/** how much of its own size any piece of a drawing may be pulled by */
+export const GIVE = 0.11;
+
 /** Interleaved (rest, bend) positions for every link, in eighths of an atlas pixel. */
-function buildVerts(sheet: Sheet, bend: Int16Array) {
+export function buildVerts(sheet: Sheet, bend: Int16Array) {
   const links = new Map<number, Mesh>();
   const rest: Mesh[] = [];
   let total = 0;
@@ -48,6 +51,14 @@ function buildVerts(sheet: Sheet, bend: Int16Array) {
   const far = new Map<number, number>(), size = new Map<number, number>();
   const each = (m: Mesh, f: (k: number) => void) => { for (let i = 0; i < m.nx * m.ny; i++) f(m.offset / 2 + i * 4); };
   for (const [k, m] of links) { let s = 0, n = 0; each(m, (o) => { const d = Math.hypot(out[o + 2], out[o + 3]) / 8; s += d; if (d > 0.5) n++; }); far.set(k, s / Math.max(1, n)); size.set(k, s); }
+  // How far a drawing may be bent towards the next one before it stops being that animal. Small changes melt all
+  // the way over; for a big one the drawing gives a little, the next one takes its place, and settles.
+  const give = new Map<number, number>();
+  for (const [k, m] of links) {
+    const s: number[] = [], at = (c: number, j: number) => m.offset / 2 + (j * m.nx + c) * 4;
+    for (let j = 1; j < m.ny; j++) for (let c = 1; c < m.nx; c++) { const o = at(c, j), l = at(c - 1, j), u = at(c, j - 1); s.push(Math.max(Math.hypot(out[o + 2] - out[l + 2], out[o + 3] - out[l + 3]), Math.hypot(out[o + 2] - out[u + 2], out[o + 3] - out[u + 3])) / 8 / sheet.cell); }
+    s.sort((x, y) => x - y); give.set(k, Math.min(1, GIVE / Math.max(0.001, s[Math.floor(s.length * 0.92)] ?? 0)));
+  }
   const known = new Map<number, number>();
   const turn = (a: number, b: number, c: number) => {
     const id = (a * 100 + b) * 100 + c, had = known.get(id);
@@ -59,7 +70,7 @@ function buildVerts(sheet: Sheet, bend: Int16Array) {
     known.set(id, v);
     return v;
   };
-  return { out, links, rest, far, turn };
+  return { out, links, rest, far, turn, give };
 }
 
 export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: number): Promise<Body> {
@@ -70,11 +81,11 @@ export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: n
   ]);
   const tex = imageTexture(gl, img, true);
   img.close();
-  const { out, links, rest, far, turn } = buildVerts(sheet, new Int16Array(bin));
+  const { out, links, rest, far, turn, give } = buildVerts(sheet, new Int16Array(bin));
   const verts = gl.createBuffer()!;
   gl.bindBuffer(gl.ARRAY_BUFFER, verts);
   gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW);
-  return { sheet, tex, verts, links, rest, far, turn };
+  return { sheet, tex, verts, links, rest, far, turn, give };
 }
 
 export type Sign = 'poison' | 'bleed' | 'regen' | 'blur' | 'guard' | 'rot' | 'marked' | 'strong';
@@ -94,6 +105,8 @@ export class Fighter {
   face = 1;
   /** drawn over the others, while the blow is his */
   front = false;
+  /** 1 while others fight and he only watches */
+  aside = 0; asideTo = 0;
   alpha = 1; dissolve = 0; dim = 1;
   flash: [number, number, number, number] = [1, 1, 1, 0];
   glow: [number, number, number, number] = [1, 1, 1, 0];
@@ -225,6 +238,7 @@ export class Fighter {
     const nx = this.cx, ny = this.y + this.lift;
     if (dt > 0) { const s = 1 / 60 / dt, e = Math.min(1, dt * 40); this.vx += ((Number.isNaN(this.px) ? 0 : (nx - this.px) * s) - this.vx) * e; this.vy += ((Number.isNaN(this.px) ? 0 : (ny - this.py) * s) - this.vy) * e; }
     this.px = nx; this.py = ny;
+    this.aside += (this.asideTo - this.aside) * Math.min(1, real * 9);
     this.flash[3] = Math.max(0, this.flash[3] - real * 6);
     for (let i = 0; i < 4; i++) this.glow[i] += (this.glowTo[i] - this.glow[i]) * Math.min(1, dt * 7);
     const q = Math.min(1, real * 11), m = this.mark;
@@ -240,9 +254,9 @@ export class Fighter {
     const L = this.body;
     if (!L) return null;
     const ab = L.links.get(key(this.a, this.b)), ba = L.links.get(key(this.b, this.a));
-    const e = this.a === this.b ? 0 : this.bend(), mix = Math.min(1, Math.max(0, (e - 0.2) / 0.6));
-    const left = this.left.k > 0 ? L.links.get(key(this.a, this.left.to)) ?? null : null, leftK = this.left.k;
-    if (ab && ba) return { a: ab, b: ba, ta: e, tb: 1 - e, mix, left, leftK };
+    const e = this.a === this.b ? 0 : this.bend(), ga = L.give.get(key(this.a, this.b)) ?? 1, gb = L.give.get(key(this.b, this.a)) ?? 1, wide = 0.1 + 0.5 * Math.min(1, ga * 1.4, gb * 1.4), mix = Math.min(1, Math.max(0, (e - 0.5) / wide + 0.5));
+    const left = this.left.k > 0 ? L.links.get(key(this.a, this.left.to)) ?? null : null, leftK = Math.min(this.left.k, L.give.get(key(this.a, this.left.to)) ?? 1);
+    if (ab && ba) return { a: ab, b: ba, ta: Math.min(e, ga), tb: Math.min(1 - e, gb), mix, left, leftK };
     return { a: L.rest[this.a], b: L.rest[this.b], ta: 0, tb: 0, mix: Math.min(1, e * 1.6), left, leftK };
   }
 }

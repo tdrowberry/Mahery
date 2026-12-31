@@ -218,6 +218,7 @@ export class Director {
     // dash
     const x0 = f.x, y0 = f.y, far = Math.abs(gx - x0) > f.height * 0.25;
     f.leanTo = dir * 0.17; f.trailOn = true; f.front = true;
+    if (!all) this.aside(f, mark);
     sfx.whoosh(this.pan(f), heavy ? 1.3 : 1);
     if (far) fx.dust(x0, y0, dir, heavy ? 10 : 6);
     if (step) void this.stepIn(step, dir);
@@ -251,7 +252,7 @@ export class Director {
     s.unfocus();
     void f.rest();
     await s.tween(far ? 310 : 140, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
-    f.front = false; f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
+    f.front = false; this.aside(); f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
     if (far) fx.dust(f.x, f.y, -dir, 3);
     await s.wait(90);
   }
@@ -286,10 +287,12 @@ export class Director {
     await s.wait(70);
     // the companion goes straight through, and turns as he springs back
     void two.clip(wing, [[Math.max(3, two.anim(wing).hit), 40]]);
+    void one.clip(lead, [[Math.max(3, one.anim(lead).hit), 170], [Math.min(5, one.anim(lead).hit + 1), 130], [5, 190]]);
     const x0 = two.x, far = Math.min(s.w * 0.95, t.homeX + t.height * 0.55);
     void s.tween(150, (k) => { two.x = x0 + (far - x0) * k; }, ease.out);
     const next = bDid.find((e) => e.t === 'hit') as { unit: string } | undefined, second = next && this.f(next.unit);
     if (second && second !== t) s.focus(second.x, second.midY, 1.12);
+    this.aside(one, two, t, ...(second ? [second] : []));
     await s.wait(150);
     await this.land(bDid, two, 1, { clip: '', way: 'melee', color: C.white, mark: 'slash' }, true, state);
     fx.shock(t.x, t.y, C.bond, 1.5); fx.embers(t.x, t.y, t.height, 26, C.bond);
@@ -300,9 +303,13 @@ export class Director {
     const back = [one, two].map((f) => [f.x, f.y]);
     two.face = -1;
     await s.tween(330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (i ? 0.45 : 0.1); }));
+    this.aside();
     for (const f of [one, two]) { f.front = false; f.lift = 0; f.face = 1; f.squashV -= 1.4; fx.dust(f.x, f.y, 1, 3); }
     await s.wait(120);
   }
+
+  /** While two of them are at it, the rest stand back in the shade. */
+  private aside(...busy: Fighter[]) { for (const f of this.s.fighters.values()) f.asideTo = busy.length && !busy.includes(f) ? 1 : 0; }
 
   private async stepIn(r: { from: string; to: string }, dir: number) {
     const from = this.f(r.from), to = this.f(r.to), s = this.s;

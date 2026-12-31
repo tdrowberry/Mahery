@@ -29,9 +29,10 @@ void main(){
   p.x += p.x*uBreath*.022*chest;
   p.y -= uBreath*uH*.0055*smoothstep(.45,.75,h);
   p.x += uBreath*uH*.003*smoothstep(.55,.95,h);
-  // the head and shoulders follow the hips a moment late
-  float lean = mix(uLean, uWhip, smoothstep(.45,1.05,h));
-  p.x += lean*pow(h,1.35)*uH;
+  // he tips over his feet as one solid body, and from the hips up he follows a moment late: never sheared, or a face smears
+  float tip = uLean*smoothstep(0.,.4,h), c = cos(tip), s = sin(tip);
+  p = vec2(p.x*c-p.y*s, p.x*s+p.y*c);
+  p.x += uWhip*max(0.,h-.42)*uH;
   // standing, the weight goes over from foot to foot: the hips move and the feet do not
   p.x += uSway*uH*smoothstep(.0,.5,h)*(1.-.35*smoothstep(.6,1.,h));
   p.y += abs(uSway)*uH*.22*smoothstep(.05,.45,h);
