@@ -2,14 +2,14 @@ import { STANCES, type AnimalId, type Attributes, type Difficulty, type Stance }
 import { getAnimal } from '../data/animals';
 import { NECKLACE_SLOTS } from '../data/gems';
 import {
-  ACTION_BAR_SLOTS, BASE_ATTRIBUTES, STARTING_ABILITY_POINTS, STARTING_ATTRIBUTE_POINTS,
+  ACTION_BAR_SLOTS, ATTRIBUTE_POINTS_PER_LEVEL, BASE_ATTRIBUTES, STARTING_ABILITY_POINTS, STARTING_ATTRIBUTE_POINTS,
 } from '../data/progression';
 import { sharedSkillId } from '../engine/skills';
 
 // Save file format. Bump SAVE_VERSION and extend migrate() when the shape changes.
 // Battle state is never saved.
 
-export const SAVE_VERSION = 6 as const;
+export const SAVE_VERSION = 7 as const;
 export const SAVE_SLOTS = [1, 2, 3] as const;
 export type SlotNumber = (typeof SAVE_SLOTS)[number];
 
@@ -141,7 +141,12 @@ export interface SaveFileV6 extends Omit<SaveFileV5, 'version' | 'companion'> {
   version: 6;
 }
 
-export type SaveFile = SaveFileV6;
+/** same shape; the animals' starting attributes were evened out */
+export interface SaveFileV7 extends Omit<SaveFileV6, 'version'> {
+  version: 7;
+}
+
+export type SaveFile = SaveFileV7;
 
 export const slotKey = (slot: SlotNumber) => `mahery.save.${slot}`;
 
@@ -175,6 +180,37 @@ export function createNewSave(animalId: AnimalId): SaveFile {
     inventory: { items: [], necklace: Array(NECKLACE_SLOTS).fill(null) },
     settings: { difficulty: 'hunter', stance: 'balanced' },
   };
+}
+
+const ATTRS = ['vitality', 'strength', 'instinct', 'speed'] as const;
+
+/** What each animal used to add to the starting attributes, for saves begun before they were evened out (version 7). */
+const USED_TO_START: Record<AnimalId, number[][]> = {
+  bear: [[3, 2, 0, -2]],
+  moose: [[3, 2, -1, -1]],
+  boar: [[0, 3, -1, 1], [1, 3, 0, 1]],
+  wolf: [[1, 1, 1, 2], [4, 4, 1, 1]],
+  elk: [[1, 1, 2, 0]],
+  platypus: [[1, 0, 3, 1]],
+  mountainLion: [[-1, 2, 0, 2], [0, 2, 0, 2]],
+  bobcat: [[-1, 1, 1, 3], [1, 3, 1, 3]],
+  buffalo: [[4, 1, -1, -2], [3, 1, -1, -2]],
+  eagle: [[-1, 2, 1, 1], [1, 2, 1, 1]],
+  falcon: [[0, 1, 1, 4]],
+};
+
+/**
+ * Give an older save its animal's new start and leave the points the player spent where they put them.
+ * If it can't be told which points those were, they are all handed back to spend again.
+ */
+function restart(animalId: AnimalId, m: SaveFileV6['mahery']): Pick<SaveFileV6['mahery'], 'attributes' | 'attributePoints'> {
+  const now = getAnimal(animalId).baseStatMods;
+  const earned = STARTING_ATTRIBUTE_POINTS + (m.level - 1) * ATTRIBUTE_POINTS_PER_LEVEL;
+  const spent = [...(USED_TO_START[animalId] ?? []), ATTRS.map((k) => now[k])]
+    .map((old) => ATTRS.map((k, i) => m.attributes[k] - BASE_ATTRIBUTES[k] - old[i]))
+    .find((s) => s.every((n) => n >= 0) && s.reduce((a, b) => a + b, 0) === earned - m.attributePoints);
+  const attributes = Object.fromEntries(ATTRS.map((k, i) => [k, BASE_ATTRIBUTES[k] + now[k] + (spent?.[i] ?? 0)])) as unknown as Attributes;
+  return { attributes, attributePoints: spent ? m.attributePoints : earned };
 }
 
 /** Upgrade any older save shape to the current one. Returns null for garbage. */
@@ -243,6 +279,11 @@ export function migrate(raw: unknown): SaveFile | null {
     }
     case 6: {
       const s = raw as SaveFileV6;
+      if (!s.mahery?.attributes || !s.animalId) return null;
+      return migrate({ ...s, version: 7, mahery: { ...s.mahery, ...restart(s.animalId, s.mahery) } });
+    }
+    case 7: {
+      const s = raw as SaveFileV7;
       s.settings ??= { difficulty: 'hunter', stance: 'balanced' };
       // the player used to be able to direct both fighters at once
       if (!STANCES.includes(s.settings.stance)) s.settings.stance = 'balanced';

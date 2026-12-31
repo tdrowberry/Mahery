@@ -264,7 +264,7 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 ## Technology
 
 - React, TypeScript, Vite and Zustand. Battles and film are drawn with WebGL2. Android uses Capacitor.
-- There is no server. Saves live on the device, in a versioned format (now version 6) that upgrades older saves.
+- There is no server. Saves live on the device, in a versioned format (now version 7) that upgrades older saves.
 - Combat is plain functions with seeded luck, so a fight can be replayed exactly and tested.
 - Game data sits apart from the screens, in `src/data`.
 - `npm test` checks combat rules, saves, content and every scene for all eleven animals. It also plays every story fight with simulated players, and fails if a careful player stops doing better than a careless one after the first lessons.
