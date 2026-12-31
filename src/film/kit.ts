@@ -80,7 +80,7 @@ export function kit(a: AnimalDef) {
   /** the animal, close */
   const mate = (x: number, size: Size = 'near', o: Part = {}): Actor => ({ ...face(a.id, x, size), h: SIZE[size][0] * big, y: SIZE[size][1] + (a.id === 'platypus' ? 0.2 : 0.05), ...o }); // the platypus is filmed low, so that its feet stay out of a close shot
   /** the animal beside a man who is `h` tall. */
-  const beside = (x: number, h = 0.7, o: Part = {}): Actor => (bird ? double(a.id, x, h * tall, [['idle', 0, 1]], o) : stand(a.id, x, h * tall, o));
+  const beside = (x: number, h = 0.7, o: Part = {}): Actor => (bird ? double(a.id, x, h * tall, [['idle', 0, 1]], o) : stand(a.id, x, h * tall, { view: 's', ...o }));
   /** its gentle face: for grief, and for saying enough */
   const kind: Part = { tender: 1, lids: 0.3, head: 6, brow: 0.7 };
   const meAt = (x: number, h = 0.7, o: Part = {}): Actor => stand(ME, x, h, o);
@@ -93,18 +93,18 @@ export function kit(a: AnimalDef) {
   /** the two of them walk away from us, into the picture */
   const away = (clip: string, lit: PlaceId, [x0, y0, h0]: Frame, [x1, y1, h1]: Frame, o: FilmExtra & { stop?: number } = {}): Shot => {
     const { stop = 9000, ...rest } = o, ms = 9000, part = Math.min(1, stop / ms), to = (a: number, b: number) => a + (b - a) * part, gap = (h: number) => h * (antlers ? 0.62 : 0.5);
-    return at(clip, lit, [bird ? double(a.id, x0 + gap(h0) * 1.1, h0 * tall * 1.2, [0, 1, 2, 3, 4, 5].flatMap((n): [string, number, number][] => [['special', 0, n * 1240 + 1], ['special', 1, n * 1240 + 420], ['special', 3, n * 1240 + 800]]), { look: 1, y: y0 - h0 * 0.8, shadow: 0, keys: [{ x: x1 + gap(h1) * 1.1, y: y1 - h1 * 0.8, h: h1 * tall * 1.2, at: 0, ms }] }) : stand(a.id, x0 + gap(h0), h0 * tall, { look: 1, y: y0 - 0.015, keys: [{ x: x1 + gap(h1), y: y1 - 0.01, h: h1 * tall, walk: 1, at: 0, ms }] }),
+    return at(clip, lit, [bird ? double(a.id, x0 + gap(h0) * 1.1, h0 * tall * 1.2, [0, 1, 2, 3, 4, 5].flatMap((n): [string, number, number][] => [['special', 0, n * 1240 + 1], ['special', 1, n * 1240 + 420], ['special', 3, n * 1240 + 800]]), { look: 1, y: y0 - h0 * 0.8, shadow: 0, keys: [{ x: x1 + gap(h1) * 1.1, y: y1 - h1 * 0.8, h: h1 * tall * 1.2, at: 0, ms }] }) : stand(a.id, x0 + gap(h0), h0 * tall, { view: 's', look: 1, y: y0 - 0.015, keys: [{ x: x1 + gap(h1), y: y1 - 0.01, h: h1 * tall, walk: 1, at: 0, ms }] }),
       meAt(x0, h0, { view: 'b', y: y0, keys: [{ x: to(x0, x1), y: to(y0, y1), h: to(h0, h1), walk: 1, at: 0, ms: Math.min(stop, ms) }, ...(stop < ms ? [{ walk: 0, at: stop, ms: 250 }] : [])] })], { ms: 8600, ...rest });
   };
   /** out over open snow, with a bank of it between us and their feet */
   const cross = (clip: string, lit: PlaceId, [x0, y0, h0]: Frame, [x1, y1, h1]: Frame, o: FilmExtra = {}): Shot => {
-    const steps = (dx: number, k: number, lead: number): Partial<Actor>[] => Array.from({ length: 16 }, (_, i) => { const p = (i + 1) / 16, h = h0 + (h1 - h0) * p; return { x: x0 + (x1 - x0) * p + dx * h, y: y0 + (y1 - y0) * p - (i % 2 ? 0.009 : 0), h: h * k, roll: (i % 2 ? 0.7 : -0.7) * lead, at: i * 520, ms: 520 }; }) as Partial<Actor>[], gap = antlers ? 0.66 : 0.54;
-    return at(clip, lit, [{ ...beside(x0 + gap * h0, h0, { look: 1, y: y0, shadow: 0 }), keys: steps(gap, tall, 0.8) } as Actor, meAt(x0, h0, { view: 'b', y: y0, shadow: 0, keys: steps(0, 1, 1) as Actor['keys'] }), { who: 'fore-bank', view: 'f', x: 0.5, y: 0.955, h: 0.29, face: true, look: 1 }], { ms: 8600, fore: null, ...o });
+    const go = (dx: number, k: number): Actor['keys'] => [{ x: x1 + dx * h1, y: y1, h: h1 * k, walk: 1, at: 0, ms: 8800 }], gap = antlers ? 0.66 : 0.54;
+    return at(clip, lit, [{ ...beside(x0 + gap * h0, h0, { look: 1, y: y0, shadow: 0 }), keys: bird ? [{ x: x1 + gap * h1, y: y1, h: h1 * tall, at: 0, ms: 8800 }] : go(gap, tall) } as Actor, meAt(x0, h0, { view: 'b', y: y0, shadow: 0, keys: go(0, 1) }), { who: 'fore-bank', view: 'f', x: 0.5, y: 0.955, h: 0.29, face: true, look: 1 }], { ms: 8600, fore: null, ...o });
   };
   /** he goes on foot, and it goes beside him: small in the country, both of them the same way */
   const travel = (clip: string, lit: PlaceId, o: FilmExtra & { h?: number; y?: number; x?: number; far?: number; ms?: number } = {}): Shot => {
     const { h = 0.4, y = 0.95, x = 0.26, far = 0.26, ...rest } = o, ms = 7600, fly = [0, 1, 2, 3, 4, 5].flatMap((n): [string, number, number][] => [['special', 0, n * 1240 + 1], ['special', 1, n * 1240 + 420], ['special', 3, n * 1240 + 800]]), to = (from: number) => [{ x: from + far, walk: 1, at: 0, ms }];
-    return at(clip, lit, [bird ? double(a.id, x + 0.15, h * tall * 1.2, fly, { look: 1, y: y - h * 0.8, shadow: 0, keys: [{ x: x + 0.17 + far, at: 0, ms }] }) : stand(a.id, x + 0.17, h * tall, { look: 1, y: y - 0.02, keys: to(x + 0.17) }), meAt(x, h, { look: 1, y, keys: to(x) })], { ms: ms + 600, ...rest });
+    return at(clip, lit, [bird ? double(a.id, x + 0.15, h * tall * 1.2, fly, { look: 1, y: y - h * 0.8, shadow: 0, keys: [{ x: x + 0.17 + far, at: 0, ms }] }) : stand(a.id, x + 0.17, h * tall, { view: 's', look: 1, y: Math.min(y - 0.02, 1 + h * tall * 0.42), keys: to(x + 0.17) }), meAt(x, h, { look: 1, y, keys: to(x) })], { ms: ms + 600, ...rest });
   };
   /** the animal large and dark at our shoulder, and him beyond it */
   const loom = (place: PlaceId, him: Part = {}, o: FilmExtra & { it?: Part } = {}): Shot => { const { it, ...rest } = o; return on(place, antlers ? [me(0.52, 'mid', { look: 1, ...him })] : [me(0.64, 'mid', { look: 1, ...him }), mate(0.2, 'close', { look: 1, soft: 0.45, dark: 0.32, y: 0.62, ...it })], { end: [0.52, 0.48, 0.88], ...rest }); };

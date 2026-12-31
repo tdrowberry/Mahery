@@ -20,12 +20,15 @@ export const sheetId = (art: ArtId): string => (SHEETS[art] ? art : STAND_IN[art
 export const sheetOf = (art: ArtId): Sheet => SHEETS[sheetId(art)];
 
 export interface Mesh { offset: number; nx: number; ny: number }
-export interface Body { sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; turn: (a: number, b: number, c: number) => number }
+export interface Body { sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; /** see `give` in buildVerts */ give: Map<number, number>; turn: (a: number, b: number, c: number) => number }
 
 const key = (a: number, b: number) => a * 100 + b;
 
+/** how much of its own size any piece of a drawing may be pulled by */
+export const GIVE = 0.11;
+
 /** Interleaved (rest, bend) positions for every link, in eighths of an atlas pixel. */
-function buildVerts(sheet: Sheet, bend: Int16Array) {
+export function buildVerts(sheet: Sheet, bend: Int16Array) {
   const links = new Map<number, Mesh>();
   const rest: Mesh[] = [];
   let total = 0;
@@ -48,6 +51,14 @@ function buildVerts(sheet: Sheet, bend: Int16Array) {
   const far = new Map<number, number>(), size = new Map<number, number>();
   const each = (m: Mesh, f: (k: number) => void) => { for (let i = 0; i < m.nx * m.ny; i++) f(m.offset / 2 + i * 4); };
   for (const [k, m] of links) { let s = 0, n = 0; each(m, (o) => { const d = Math.hypot(out[o + 2], out[o + 3]) / 8; s += d; if (d > 0.5) n++; }); far.set(k, s / Math.max(1, n)); size.set(k, s); }
+  // How far a drawing may be bent towards the next one before it stops being that animal. Small changes melt all
+  // the way over; for a big one the drawing gives a little, the next one takes its place, and settles.
+  const give = new Map<number, number>();
+  for (const [k, m] of links) {
+    const s: number[] = [], at = (c: number, j: number) => m.offset / 2 + (j * m.nx + c) * 4;
+    for (let j = 1; j < m.ny; j++) for (let c = 1; c < m.nx; c++) { const o = at(c, j), l = at(c - 1, j), u = at(c, j - 1); s.push(Math.max(Math.hypot(out[o + 2] - out[l + 2], out[o + 3] - out[l + 3]), Math.hypot(out[o + 2] - out[u + 2], out[o + 3] - out[u + 3])) / 8 / sheet.cell); }
+    s.sort((x, y) => x - y); give.set(k, Math.min(1, GIVE / Math.max(0.001, s[Math.floor(s.length * 0.92)] ?? 0)));
+  }
   const known = new Map<number, number>();
   const turn = (a: number, b: number, c: number) => {
     const id = (a * 100 + b) * 100 + c, had = known.get(id);
@@ -59,7 +70,7 @@ function buildVerts(sheet: Sheet, bend: Int16Array) {
     known.set(id, v);
     return v;
   };
-  return { out, links, rest, far, turn };
+  return { out, links, rest, far, turn, give };
 }
 
 export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: number): Promise<Body> {
@@ -70,11 +81,11 @@ export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: n
   ]);
   const tex = imageTexture(gl, img, true);
   img.close();
-  const { out, links, rest, far, turn } = buildVerts(sheet, new Int16Array(bin));
+  const { out, links, rest, far, turn, give } = buildVerts(sheet, new Int16Array(bin));
   const verts = gl.createBuffer()!;
   gl.bindBuffer(gl.ARRAY_BUFFER, verts);
   gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW);
-  return { sheet, tex, verts, links, rest, far, turn };
+  return { sheet, tex, verts, links, rest, far, turn, give };
 }
 
 export type Sign = 'poison' | 'bleed' | 'regen' | 'blur' | 'guard' | 'rot' | 'marked' | 'strong';
@@ -92,6 +103,10 @@ export class Fighter {
   size = 1;
   /** 1 faces right */
   face = 1;
+  /** drawn over the others, while the blow is his */
+  front = false;
+  /** 1 while others fight and he only watches */
+  aside = 0; asideTo = 0;
   alpha = 1; dissolve = 0; dim = 1;
   flash: [number, number, number, number] = [1, 1, 1, 0];
   glow: [number, number, number, number] = [1, 1, 1, 0];
@@ -109,6 +124,8 @@ export class Fighter {
   spirit: readonly [number, number, number] | null = null;
   mood: Mood = 'idle';
   hidden = false;
+  /** badly wounded: he stands bent over the wound */
+  hurt = false;
   tremble = 0;
   // springs: a push decays with a wobble instead of a stop
   lean = 0; leanV = 0; whip = 0; whipV = 0; squash = 1; squashV = 0; push = 0; pushV = 0;
@@ -131,15 +148,15 @@ export class Fighter {
 
   constructor(readonly id: string, readonly art: ArtId, readonly side: 'player' | 'enemy') {
     this.sheet = sheetOf(art);
-    this.t = Math.random();
-    const i = Math.floor(Math.random() * 6);
-    this.a = this.sheet.anims.idle.at + i; this.b = this.sheet.anims.idle.at + ((i + 1) % 6);
+    this.a = this.b = this.sheet.anims.idle.at;
     this.face = side === 'player' ? 1 : -1;
   }
 
   get height() { return this.sheet.height * this.size; }
   get midY() { return this.y + this.lift - this.height * 0.55; }
-  get cx() { return this.x + this.push; }
+  /** how far, and which way, a bystander gives ground while two others fight */
+  yieldX = 0;
+  get cx() { return this.x + this.push + this.aside * this.yieldX; }
 
   anim(name: string): Anim { return this.sheet.anims[name] ?? this.sheet.anims.idle; }
 
@@ -179,10 +196,17 @@ export class Fighter {
     const t = Math.min(1, Math.max(0, this.t)), u = 1 - t;
     return Math.min(1.04, Math.max(-0.04, t * u * u * this.m0 + t * t * (3 - 2 * t) - t * t * u * this.m1));
   }
-  rest() {
-    const at = this.anim('idle').at;
-    return this.run([{ to: at, ms: 150 }]);
+  get fourLegged() { const h = this.sheet, [, , , t] = h.poses[this.anim('idle').at]; return h.front + h.back > t * 0.85; }
+  /** the drawing he stands in: bent over a bad wound, braced behind a guard, or ready */
+  get stand() { const A = this.sheet.anims; return (this.hurt && A.hurt || this.signs.has('guard') && A.guard || A.idle).at; }
+  rest() { return this.run([{ to: this.stand, ms: 150 }]); }
+  /** Take up the right stance, if he is only standing there. */
+  restand() {
+    const A = this.sheet.anims, at = this.a;
+    if (this.mood === 'idle' && this.a === this.b && !this.queue.length && at !== this.stand && [A.idle, A.hurt, A.guard].some((x) => x?.at === at)) void this.run([{ to: this.stand, ms: 260 }]);
   }
+  /** The state of his body: under three tenths of his strength he is hurt. */
+  health(now: number, max: number) { this.hurt = now > 0 && now <= max * 0.3; this.restand(); }
   setMood(m: Mood) {
     if (this.mood === m) return;
     this.mood = m;
@@ -194,7 +218,7 @@ export class Fighter {
   hitFrom(dir: number, power: number) {
     this.leanV += dir * 2.8 * power; // lean is in screen space: positive tips to the right
     this.pushV += dir * 620 * power;
-    this.squashV -= 2.2 * power;
+    this.squashV -= 0.9 * power;
   }
 
   step(dt: number, now: number, real = dt) {
@@ -206,12 +230,9 @@ export class Fighter {
         this.t = 1;
         if (this.queue.length) { this.next(); this.left.k = 0; this.t = Math.min(0.99, over / this.stepMs); continue; }
         if (this.done) { const d = this.done; this.done = null; d(); }
-        if (this.mood === 'idle' && !this.queue.length) {
-          const at = this.anim('idle').at;
-          const from = this.b >= at && this.b < at + 6 ? this.b : at;
-          this.a = this.b; this.b = this.b === from ? at + ((from - at + 1) % 6) : at;
-          this.stepMs = IDLE_MS; this.t = Math.min(0.99, over / IDLE_MS); this.m0 = this.m1 = 1; this.left.k = 0;
-        }
+        // Standing, a fighter holds one drawing: the breath, the weight and the air move it (BODY_VS).
+        // Going round its six standing drawings made the head and the body change size as it stood there.
+        if (!this.queue.length) { this.a = this.b; this.t = 0; this.m0 = this.m1 = 0; }
         break;
       }
     }
@@ -219,15 +240,16 @@ export class Fighter {
     const spring = (v: number, vel: number, to: number, k: number, c: number) => { vel += ((to - v) * k - vel * c) * dt; return [v + vel * dt, vel] as const; };
     [this.lean, this.leanV] = spring(this.lean, this.leanV, this.leanTo + (this.mood === 'staggered' ? Math.sin(now * 2.6 + this.seed) * 0.05 : 0), 170, 15);
     [this.whip, this.whipV] = spring(this.whip, this.whipV, this.lean - (this.vx / Math.max(1, this.height)) * 1.5, 120, 9);
-    [this.squash, this.squashV] = spring(this.squash, this.squashV, 1, 260, 17);
+    [this.squash, this.squashV] = spring(this.squash, this.squashV, 1, 260, 22);
     [this.push, this.pushV] = spring(this.push, this.pushV, 0, 95, 15);
-    this.squash = Math.min(1.35, Math.max(0.68, this.squash));
+    this.squash = Math.min(1.07, Math.max(0.91, this.squash));
     this.lean = Math.min(0.4, Math.max(-0.4, this.lean)); this.whip = Math.min(0.5, Math.max(-0.5, this.whip));
     this.left.k *= Math.exp(-dt * 15); if (this.left.k < 0.004) this.left.k = 0;
     // pixels per sixtieth of a second, eased a little so that one long frame does not smear the picture
     const nx = this.cx, ny = this.y + this.lift;
     if (dt > 0) { const s = 1 / 60 / dt, e = Math.min(1, dt * 40); this.vx += ((Number.isNaN(this.px) ? 0 : (nx - this.px) * s) - this.vx) * e; this.vy += ((Number.isNaN(this.px) ? 0 : (ny - this.py) * s) - this.vy) * e; }
     this.px = nx; this.py = ny;
+    this.aside += (this.asideTo - this.aside) * Math.min(1, real * 9);
     this.flash[3] = Math.max(0, this.flash[3] - real * 6);
     for (let i = 0; i < 4; i++) this.glow[i] += (this.glowTo[i] - this.glow[i]) * Math.min(1, dt * 7);
     const q = Math.min(1, real * 11), m = this.mark;
@@ -243,9 +265,9 @@ export class Fighter {
     const L = this.body;
     if (!L) return null;
     const ab = L.links.get(key(this.a, this.b)), ba = L.links.get(key(this.b, this.a));
-    const e = this.a === this.b ? 0 : this.bend(), mix = Math.min(1, Math.max(0, (e - 0.2) / 0.6));
-    const left = this.left.k > 0 ? L.links.get(key(this.a, this.left.to)) ?? null : null, leftK = this.left.k;
-    if (ab && ba) return { a: ab, b: ba, ta: e, tb: 1 - e, mix, left, leftK };
+    const e = this.a === this.b ? 0 : this.bend(), ga = L.give.get(key(this.a, this.b)) ?? 1, gb = L.give.get(key(this.b, this.a)) ?? 1, wide = 0.1 + 0.5 * Math.min(1, ga * 1.4, gb * 1.4), mix = Math.min(1, Math.max(0, (e - 0.5) / wide + 0.5));
+    const left = this.left.k > 0 ? L.links.get(key(this.a, this.left.to)) ?? null : null, leftK = Math.min(this.left.k, L.give.get(key(this.a, this.left.to)) ?? 1);
+    if (ab && ba) return { a: ab, b: ba, ta: Math.min(e, ga), tb: Math.min(1 - e, gb), mix, left, leftK };
     return { a: L.rest[this.a], b: L.rest[this.b], ta: 0, tb: 0, mix: Math.min(1, e * 1.6), left, leftK };
   }
 }

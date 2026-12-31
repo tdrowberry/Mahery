@@ -33,8 +33,7 @@ button { font: inherit; color: inherit; cursor: pointer; } button:disabled { cur
 .page { position: relative; min-height: 100vh; min-height: 100dvh; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; animation: page-in .28s ease-out; }
 @keyframes page-in { from { opacity: 0; } }
 .camp { padding-bottom: calc(78px + env(safe-area-inset-bottom)); align-items: center; }
-.still { display: block; max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom; transform-origin: 50% 100%; animation: figure-breathe 3.6s ease-in-out var(--delay, 0s) infinite; filter: var(--paint, brightness(1)) drop-shadow(0 8px 12px rgba(0, 0, 0, .55)); } .portrait img { filter: var(--paint, none); }
-@keyframes figure-breathe { 50% { transform: scale(1.008, 1.018); } }
+.still { display: block; max-width: 100%; max-height: 100%; object-fit: contain; object-position: bottom; transform-origin: 50% 100%; filter: var(--paint, brightness(1)) drop-shadow(0 8px 12px rgba(0, 0, 0, .55)); } .portrait img { filter: var(--paint, none); }
 .figure { position: relative; display: grid; place-items: end center; }
 
 /* ---------- pieces ---------- */
@@ -161,7 +160,7 @@ button { font: inherit; color: inherit; cursor: pointer; } button:disabled { cur
   .hero-card { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: 190px 1fr 1fr; gap: 4px 22px; } .hero-figures { grid-row: 1 / 5; min-height: 200px; } .hero-card h2, .hero-card .sub { text-align: left; margin: 0; } .hero-card .pick { grid-column: 3; grid-row: 1 / 4; } .hero-card .hunt { grid-column: 3; grid-row: 4; } .stats { grid-row: 3 / 5; }
   .results { align-items: center; grid-template-columns: minmax(0, 1fr) 340px 34px; gap: 0; } .results-card { padding: 13px 18px; gap: 8px; } .results-card h1 { font-size: 23px; margin-top: -7px; } .results-card .xp .faint, .spoil i { display: none; } .level-up { padding: 7px 13px; } .level-up b { font-size: 17px; } .level-up span { font-size: 12.5px; } .spoils { grid-template-columns: 1fr 1fr; gap: 6px; } .spoil .gem-face, .mark-coin { width: 32px !important; height: 32px !important; font-size: 15px; } .new-road { font-size: 14px; } .btn-big { min-height: 42px; padding: 8px 24px; font-size: 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .ember { display: none; } .still, .scenery img, .camp-node.next .dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ember { display: none; } .scenery img, .camp-node.next .dot { animation: none; } }
 
 /* The tutorial for a new character: one thing lit, everything else dimmed (Guide.tsx moves it). */
 .guide { position: fixed; inset: 0; z-index: 50; pointer-events: none; animation: fade .3s both; }

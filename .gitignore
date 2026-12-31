@@ -28,3 +28,4 @@ keystore.properties
 /*.mp3
 /*.mp4
 *.tsbuildinfo
+__pycache__/

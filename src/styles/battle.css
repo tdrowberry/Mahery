@@ -186,7 +186,7 @@
   .hud-top { padding-bottom: 8px; } .plate { width: min(100%, 230px); gap: 6px; } .plate.enemy { width: min(100%, 200px); } .plate.enemy { position: relative; } .plate.enemy .plate-foot { position: absolute; right: calc(100% + 5px); top: 10px; } .plate.enemy .plate-foot .pips { display: none; } .plate.enemy .statuses { flex-wrap: nowrap; } .plate.enemy .portrait { width: 28px !important; height: 28px !important; } .plate.enemy .bar.hp { height: 11px; } .plate.enemy .bar .num { font-size: 9px; } .plate.enemy .plate-name { font-size: 11px; line-height: 1.1; } .plate.enemy .role { display: none; } .plate .portrait { width: 36px !important; height: 36px !important; } .bar { height: 13px; } .bar.sp { height: 8px; } .bar .num { font-size: 10px; } .bar.sp .num { display: none; } .boss .bar { height: 15px; }
   .plates { gap: 3px; } .status { width: 17px; height: 17px; font-size: 11px; } .order .later, .order-gap { display: none; }
   .dock { padding-top: 6px; gap: 3px; } .dock-info { min-height: 0; font-size: 11.5px; } .dock-info .quiet { display: none; } .dock-info b { font-size: 13px; } .command { position: absolute; left: 6px; bottom: 6px; flex-wrap: nowrap; align-items: flex-end; gap: 3px; } .stance { flex-direction: column; align-items: stretch; gap: 2px; } .stance span { display: none; } .stance button { padding: 4px 5px; min-height: 26px; font-size: 10.5px; line-height: 1.05; max-width: 66px; white-space: normal; } .stance button i { display: block; margin: 0; }
-  .slot-name { display: none; } .coach { left: 50%; top: 62px; padding: 9px 13px; font-size: 12.5px; } .callout { top: 28%; }
+  .slot-name { display: none; } .coach { left: 50%; top: 62px; padding: 9px 13px; font-size: 12.5px; } .callout { top: 19%; padding-top: 3px; padding-bottom: 4px; }
 }
 @media (max-width: 720px) and (min-height: 521px) {
   .fight { --slot: min(48px, 13vw); }
@@ -196,5 +196,6 @@
   .bond-orb { width: 56px; height: 56px; } .dock-side { grid-template-columns: repeat(5, 36px); } .side-btn { height: 36px; } .side-btn.wide { grid-column: auto; width: 60px; } .dock-side { grid-template-columns: 60px repeat(4, 36px); }
   .command { gap: 7px 14px; } .stance button { padding: 7px 13px; font-size: 13px; } .stance span { margin-right: 3px; }
   .moves-ring { --r: 78px; } .ring-btn { width: 48px; height: 48px; margin: -24px; font-size: 25px; } .coach { left: 50%; top: 164px; }
+  .callout { top: 25%; }
 }
 @media (prefers-reduced-motion: reduce) { .tag.acting::after, .intent-heavy, .bond-orb.full, .plate.danger .portrait { animation: none; } }
