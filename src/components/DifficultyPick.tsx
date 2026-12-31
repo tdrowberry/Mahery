@@ -9,7 +9,7 @@ export function DifficultyPick({ value, onPick }: { value: Difficulty; onPick: (
       <div className="pick-row">
         {ORDER.map((d) => (
           <button key={d} role="radio" aria-checked={value === d} className={value === d ? 'on' : ''} onClick={() => onPick(d)} data-testid={`difficulty-${d}`}>
-            {DIFFICULTY[d].label}
+            {DIFFICULTY[d].label} <small>({DIFFICULTY[d].plain})</small>
           </button>
         ))}
       </div>

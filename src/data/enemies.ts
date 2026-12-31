@@ -225,7 +225,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'snapper', ch: 3, role: 'guardian', name: 'Broken Pack Snapper', color: '#6b7a5e', art: 'enemy-crocodile',
     description: 'Hide like river stone. It plants itself in front of the others and dares you to move it.',
-    hp: 1, str: 1.1, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
+    hp: 1, str: 1.16, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
     moves: {
       bulwark: m('Bulwark', ['shield', 'cast'], [self('protect', 1, 1), wall(1.3)], { w: 6, cd: 2, on: 'self', ai: { hasAllies: true, selfLacksStatus: 'protect' } }),
       bite: m('Crushing Bite', BITE, [hit(1.05)], { w: 3 }),
@@ -236,7 +236,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'strangler', ch: 3, role: 'striker', name: 'River Strangler', color: '#556b4f', art: 'enemy-crocodile',
     description: 'It does not need to be fast when the grip does not let go.',
-    hp: 1.05, str: 1.06, footing: 5, speed: 6, armor: 0.1, loot: drops('strength2', 'speed2'),
+    hp: 1.05, str: 1.1, footing: 5, speed: 6, armor: 0.1, loot: drops('strength2', 'speed2'),
     moves: {
       grip: m('Vice Grip', ['shadow', 'venom'], [hit(0.7), put('speedDown', 2, 0.35), put('weaken', 2, 0.15)], { w: 3, cd: 1, ai: { targetLacksStatus: 'speedDown' } }),
       roll: m('Death Roll', ['charge', 'charge'], [hit(0.5, { hits: 3, ...vs('speedDown', 0.35) })], { w: 3 }),
@@ -277,7 +277,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'carrionBird', ch: 4, role: 'beast', name: 'Carrion Bird', color: '#8a6d4a', art: 'beast-vulture', scale: 0.62,
     description: 'It only lands when it thinks you are finished.',
-    hp: 0.42, str: 0.76, footing: 2, speed: 14, loot: drops('speed2', 'instinct2', 0.012),
+    hp: 0.42, str: 0.86, footing: 2, speed: 14, loot: drops('speed2', 'instinct2', 0.012),
     moves: {
       peck: m('Peck', BITE, [hit(0.95, { execute: { belowPct: 0.4, bonus: 0.6 } })], { w: 3 }),
       tear: m('Tear Open', ['slash', 'charge'], [hit(0.6), bleed(0.26)], { w: 2, cd: 1 }),

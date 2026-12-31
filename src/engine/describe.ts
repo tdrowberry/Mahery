@@ -45,7 +45,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
     }
     case 'heal': return `heal ${t} for ${pct(e.multiplier)} ${ATTR[e.scaling]}${e.overflow ? '. What a full Health bar cannot take is added to the shield for 2 turns' : ''}`;
     case 'restoreSpirit': return `restore ${e.amount} Spirit${target === 'friend' ? ' to whoever is healed' : ''}`;
-    case 'shield': return `give ${t} a shield of ${pct(e.multiplier)} ${ATTR[e.scaling]} for ${turns(e.duration)}${e.adds ? ', on top of the one already up' : ''}${e.feeds ? `. Whatever is left of it then becomes Health` : ''}`;
+    case 'shield': return `give ${t} a shield of ${pct(e.multiplier)} ${ATTR[e.scaling]} for ${turns(e.duration)}${e.adds ? ', on top of the one already up' : ''}${e.feeds ? `. ${e.feeds < 1 ? `${pct(e.feeds)} of what` : 'Whatever'} is left of it then becomes Health` : ''}`;
     case 'cleanse': return e.only ? `clear ${e.only.map((s) => STATUS_WORD[s] ?? s).join(' and ')}` : e.pass ? 'clear every negative effect and put it on the first enemy' : 'clear every negative effect';
     case 'rupture': return `every Bleed and Poison on it does all its remaining damage at once, times ${e.multiplier}`;
     case 'purge': return 'strip its shield and buffs';

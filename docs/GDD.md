@@ -81,9 +81,9 @@ Chosen at the bond and changeable at any time. It takes effect from the next fig
 
 | Name | Enemy Health | Enemy damage | Enemy Footing |
 |---|---|---|---|
-| Wanderer | 76% | 68% | 1 less, never below 2 |
-| Hunter (the intended fight) | 112% | 118% | as designed |
-| Heroic | 126% | 132% | 1 more, except beasts |
+| Wanderer (easy) | 76% | 68% | 1 less, never below 2 |
+| Hunter (normal, the intended fight) | 112% | 118% | as designed |
+| Heroic (hard) | 126% | 132% | 1 more, except beasts |
 
 ## The eleven animals
 
@@ -306,6 +306,7 @@ These were made up for the script. They were listed for Tyler, who approved the 
 - Yorrun says something to his son that Mahery does not hear.
 
 How the game will make money is left for later. One thing to remember then: on Google Play, a free app can never become a paid one ([PLAY_STORE.md](PLAY_STORE.md)).
+- **All eleven animals are equally strong.** The choice is about how you like to fight. How hard the game is comes from the difficulty, which says (easy), (normal) or (hard) under its name.
 
 ## Questions for Tyler
 
