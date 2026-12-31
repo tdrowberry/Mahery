@@ -1,12 +1,26 @@
 import type { ActiveSkill, AnimalDef, CompanionKind, RankDef, SharedKind, SkillDef } from '../data/types';
 import { SHARED_KINDS, SHARED_SKILLS } from '../data/sharedSkills';
 import { COMPANION_KINDS, COMPANION_LEARNS, companionMove, companionRankAt, talentOf } from '../data/companionSkills';
+import { describe } from './describe';
 import { MAX_RANK } from '../data/progression';
 
 export const sharedSkillId = (animalId: string, kind: SharedKind) => `${animalId}.${kind}`;
 export const companionSkillId = (animalId: string, kind: CompanionKind) => `${animalId}.companion.${kind}`;
 
 const fillAnimal = (skillId: string, animalId: string) => skillId.replace('{animal}', animalId);
+
+/** The shared ranks, or this animal's own version of them. */
+function inItsHands(animal: AnimalDef, kind: SharedKind, t: (typeof SHARED_SKILLS)[SharedKind]): Pick<SkillDef, 'ranks' | 'ownTouch'> {
+  const own = animal.ownTouch;
+  if (own.kind !== kind) return { ranks: t.ranks };
+  return {
+    ownTouch: own.text,
+    ranks: t.ranks.map((r) => {
+      const effects = [...r.effects.map((e) => (own.execute && e.kind === 'damage' ? { ...e, execute: own.execute } : e)), ...(own.add ?? [])];
+      return { ...r, effects, summary: describe(effects, t.target, { free: r.free }) };
+    }),
+  };
+}
 
 /** Build the animal's 18 abilities: 17 shared (template + flavor) and 1 unique. */
 export function getAnimalSkills(animal: AnimalDef): SkillDef[] {
@@ -22,7 +36,7 @@ export function getAnimalSkills(animal: AnimalDef): SkillDef[] {
       kind: 'shared',
       sharedKind: kind,
       target: t.target,
-      ranks: t.ranks,
+      ...inItsHands(animal, kind, t),
       requires: t.requires?.map((r) => ({ ...r, skillId: fillAnimal(r.skillId, animal.id) })),
       minLevel: t.minLevel,
     };

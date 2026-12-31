@@ -4,7 +4,8 @@ import { resolveEncounter, useGame } from '../state/gameStore';
 import { useUiStore } from '../state/uiStore';
 import { BATTLE_SPEEDS, useAudioSettings } from '../state/audioStore';
 import { useBattleView } from '../state/battleView';
-import { ROLE_INFO, TIPS } from '../data/glossary';
+import { getAnimal } from '../data/animals';
+import { inWordsOf, ROLE_INFO, TIPS } from '../data/glossary';
 import type { ActiveSkill, Stance } from '../data/types';
 import {
   aliveEnemies, BOND_FULL, canBondStrike, canSwapNow, checkSkillUsable, DIFFICULTY, hasStatus, isPartyId, needsTargetPick, turnOrder, usual, validTargets,
@@ -48,6 +49,7 @@ export function BattleScreen() {
 function Fight() {
   const battle = useGame((s) => s.battle);
   const roaming = useGame((s) => s.roamingEncounter);
+  const animalId = useGame((s) => s.save?.animalId ?? 'bear');
   const flags = useGame((s) => s.save?.story.flags);
   const { battleUseSkill, battleBond, battleWait, battleSetStance, battlePlayAs, retryBattle, leaveBattle, finishBattle, seeTip, setDifficulty } = useGame.getState();
   const openSettings = useUiStore((s) => s.openSettings);
@@ -298,7 +300,7 @@ function Fight() {
         </div>
       </div>
 
-      {tip && <div className="coach" key={tip}><b>{TIPS[tip].title}</b><p>{TIPS[tip].text}</p><button onClick={() => { sfx.tick(); seeTip(tip); }} data-testid="tip-ok">Got it</button></div>}
+      {tip && <div className="coach" key={tip}><b>{TIPS[tip].title}</b><p>{inWordsOf(getAnimal(animalId), TIPS[tip].text)}</p><button onClick={() => { sfx.tick(); seeTip(tip); }} data-testid="tip-ok">Got it</button></div>}
       {showLog && <div className="log-drawer"><CombatLog entries={b.log} /></div>}
 
       {over && battle && (
@@ -309,7 +311,7 @@ function Fight() {
               <><p>{enc.name}, won in {b.round} {b.round === 1 ? 'round' : 'rounds'}.</p><button className="btn btn-primary" onClick={finishBattle} data-testid="continue-btn" autoFocus>Continue</button></>
             ) : (
               <>
-                <p>{advice(b)}</p>
+                <p>{inWordsOf(getAnimal(animalId), advice(b))}</p>
                 <div className="verdict-row"><button className="btn btn-primary" onClick={retryBattle} data-testid="retry-btn" autoFocus>Try again</button><button className="btn" onClick={leaveBattle}>Back to camp</button></div>
                 {b.difficulty !== 'story' && <button className="linkish" onClick={() => { setDifficulty(b.difficulty === 'heroic' ? 'hunter' : 'story'); retryBattle(); }}>Try again on {DIFFICULTY[b.difficulty === 'heroic' ? 'hunter' : 'story'].label}</button>}
               </>
@@ -352,8 +354,8 @@ function advice(b: BattleState): string {
   if (foes.some((u) => u.role === 'mender') && foes.length > 1) return 'Their mender was still standing. Bring it down first, or stagger it on the turn it means to heal.';
   if (b.bond >= BOND_FULL) return 'The Bond was full when you fell. A Bond Strike can stagger almost anything and end a fight early.';
   if (foes.some((u) => u.role === 'guardian') && foes.length > 1) return 'The guardian soaked up your attacks. Break its Footing to strip its armor and get at the others.';
-  if ((m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2) return 'Poison did much of the work. Second Wind clears every stack at once.';
-  if (b.units.companion.health <= 0) return 'You were fighting alone. Rally can bring your companion back, and shields keep it from falling at all.';
+  if ((m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2) return 'Poison did much of the work. {secondWind} clears every stack at once.';
+  if (b.units.companion.health <= 0) return 'You were fighting alone. {rally} can bring your companion back, and shields keep it from falling at all.';
   if (foes.some((u) => u.isBoss)) return 'Leaders repeat a pattern. Save your hardest hits to break them on the turn they wind up.';
   return 'Watch the badges above them. Stagger, brace against or redirect the biggest hit each round, and take the rest.';
 }

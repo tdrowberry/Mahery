@@ -195,7 +195,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'vethra', ch: 2, role: 'boss', name: 'Vethra', title: 'the Weaver', color: '#2e2440', art: 'enemy-spider',
     description: 'Leader of the spider tribe in the webbed forest. Nobody who comes to him is allowed to leave.',
-    hp: 3.7, str: 1.1, footing: 6, speed: 10, marks: 50, guaranteedLoot: 'speed4', loot: [{ itemId: 'speed3', chance: 0.14 }, { itemId: 'instinct3', chance: 0.1 }],
+    hp: 3.7, str: 1.14, footing: 6, speed: 10, marks: 50, guaranteedLoot: 'speed4', loot: [{ itemId: 'speed3', chance: 0.14 }, { itemId: 'instinct3', chance: 0.1 }],
     moves: {
       cast: m('Cast the Net', ['web', 'aoe'], [hit(0.45), put('speedDown', 2, 0.3)], { on: 'allEnemies' }),
       bind: m('Closing Web', ['web', 'cast'], [hit(0.7), { kind: 'stunIf', status: 'speedDown' }]),
@@ -215,7 +215,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'mudjaw', ch: 3, role: 'beast', name: 'Mudjaw', color: '#6d6440', art: 'beast-crocodile', scale: 0.72,
     description: 'You see the eyes first. That is already too late.',
-    hp: 0.62, str: 0.87, footing: 3, speed: 5, loot: drops('vitality2', 'guard1', 0.012),
+    hp: 0.66, str: 0.98, footing: 3, speed: 5, loot: drops('vitality2', 'guard1', 0.012),
     moves: {
       snap: m('Snap', BITE, [hit(1)], { w: 3 }),
       lunge: m('River Lunge', HEAVY, [hit(2.1)], { w: 3, cd: 3, windup: true }),
@@ -225,7 +225,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'snapper', ch: 3, role: 'guardian', name: 'Broken Pack Snapper', color: '#6b7a5e', art: 'enemy-crocodile',
     description: 'Hide like river stone. It plants itself in front of the others and dares you to move it.',
-    hp: 0.96, str: 0.9, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
+    hp: 0.96, str: 0.96, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
     moves: {
       bulwark: m('Bulwark', ['shield', 'cast'], [self('protect', 1, 1), wall(1.3)], { w: 6, cd: 2, on: 'self', ai: { hasAllies: true, selfLacksStatus: 'protect' } }),
       bite: m('Crushing Bite', BITE, [hit(1.05)], { w: 3 }),
@@ -320,7 +320,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'skarrow', ch: 4, role: 'boss', name: 'Skarrow', title: 'the Unburied', color: '#5e3a34', art: 'enemy-vulture',
     description: 'Leader of the vulture tribe. To him everyone is prey that has not fallen yet, and he does not like to remember that he was ever anything else.',
-    hp: 3.75, str: 1.41, footing: 6, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
+    hp: 3.75, str: 1.44, footing: 6, speed: 12, marks: 80, guaranteedLoot: 'instinct5', loot: [{ itemId: 'instinct4', chance: 0.14 }, { itemId: 'strength4', chance: 0.1 }],
     moves: {
       curse: m('Carrion Curse', ['skull', 'aoe'], [hit(0.4), put('rot', 3, 0.6)], { on: 'allEnemies' }),
       rake: m('Talon Rake', ['pounce', 'strike'], [hit(0.9), bleed(0.26)]),
@@ -362,11 +362,11 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'shadowwing', ch: 5, role: 'striker', name: 'Shadowwing Raider', color: '#26243a', art: 'enemy-raven',
     description: 'Bigger, bolder. By the time its shadow reaches you, so has it.',
-    hp: 1.0, footing: 5, speed: 15, loot: drops('guard3', 'instinct3'),
+    hp: 1.05, str: 1.05, footing: 5, speed: 15, loot: drops('guard3', 'instinct3'),
     moves: {
       slash: m('Talon Strike', BITE, [hit(1.1)], { w: 3 }),
       dive: m('Feeding Dive', ['drain', 'venom'], [hit(0.95, { drainPct: 0.7 })], { w: 3, cd: 2, ai: { healthBelowPct: 0.85 } }),
-      night: m('Nightfall', HEAVY, [hit(2.4)], { w: 4, cd: 3, windup: true }),
+      night: m('Nightfall', HEAVY, [hit(2.8)], { w: 4, cd: 3, windup: true }),
       mantle: m('Mantle of Knives', ['resolve', 'cast'], [thorns(0.3), self('speedUp', 2, 0.2)], { w: 2, cd: 4, on: 'self', ai: { selfLacksStatus: 'thorns' } }),
     },
   }),

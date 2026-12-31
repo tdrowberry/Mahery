@@ -129,7 +129,7 @@ export function SkillScreen() {
               </div>
               <ResetPanel
                 title="Start Over"
-                description="Refund every Ability and Attribute Point spent (abilities back to none but the free Basic Strike, attributes back to base) and reassign from scratch."
+                description="Refund every Ability and Attribute Point spent and choose again from scratch. You keep your first attack."
                 cost={respecCost(m.level)}
                 marks={m.marks}
                 onReset={resetSkillTree}
@@ -302,6 +302,7 @@ function AbilityTreePanel({
                   aria-label={def.name}
                 >
                   <AbilityIcon id={def.id} dim={rank === 0} />
+                  {def.ownTouch && <i className="node-own" title="Different in this animal's hands">★</i>}
                   <span className="node-rank">{rank}/{maxRankOf(def)}</span>
                 </button>
                 <span className="node-name" aria-hidden="true">{def.name}</span>
@@ -403,6 +404,7 @@ function SkillDetail({ def, rank, all, closed }: { def: SkillDef; rank: number; 
   const nameOf = (id: string) => all.find((s) => s.id === id)?.name ?? id;
   return (
     <div className="small stack" style={{ gap: 4 }}>
+      {def.ownTouch && <div className="own-touch"><b>Only yours.</b> {def.ownTouch}</div>}
       {current && <div><b>Now:</b> {current.summary} <span className="muted">({current.spiritCost} Spirit{current.cooldown ? `, ${current.cooldown} turn cooldown` : ''}{current.impact ? `, ${current.impact} Impact` : ''})</span></div>}
       {next && <div className={current ? 'muted' : ''}><b>{current ? 'Next rank' : 'Rank 1'}:</b> {next.summary} <span className="muted">({next.spiritCost} Spirit{next.cooldown ? `, ${next.cooldown} turn cooldown` : ''}{next.impact ? `, ${next.impact} Impact` : ''})</span></div>}
       {closed && rank === 0 && def.requires && <div className="muted">Needs {def.requires.map((r) => nameOf(r.skillId)).join(def.requiresAny ? ' or ' : ' and ')} first</div>}

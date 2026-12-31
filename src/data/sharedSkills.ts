@@ -84,7 +84,7 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
   },
   weaken: {
     sharedKind: 'weaken', icon: 'weaken', anim: 'venom', target: 'enemy', requires: requiresOf('weaken'),
-    ranks: ranks3('enemy', 1, (r) => ({ cost: 5, cd: 2, effects: [
+    ranks: ranks3('enemy', 1, (r) => ({ cost: 5, cd: 1, effects: [
       { kind: 'damage', scaling: 'strength', multiplier: [0.9, 1, 1.1][r] },
       { kind: 'status', status: 'weaken', duration: 3, magnitude: [0.18, 0.2, 0.22][r], target: 'target' },
     ] })),
@@ -101,7 +101,7 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
   },
   rendingClaw: {
     sharedKind: 'rendingClaw', icon: 'shadow', anim: 'strike', target: 'enemy', requires: requiresOf('rendingClaw'),
-    ranks: ranks3('enemy', 1, (r) => ({ cost: 6, cd: 2, effects: [
+    ranks: ranks3('enemy', 1, (r) => ({ cost: 5, cd: 1, effects: [
       { kind: 'damage', scaling: 'strength', multiplier: [0.8, 0.9, 1][r] },
       { kind: 'status', status: 'bleed', duration: 3, magnitude: [0.25, 0.29, 0.33][r], scaling: 'strength', target: 'target' },
     ] })),
@@ -134,9 +134,9 @@ export const SHARED_SKILLS: Record<SharedKind, SharedSkillTemplate> = {
   },
   foulWound: {
     sharedKind: 'foulWound', icon: 'venom', anim: 'venom', target: 'enemy', requires: requiresOf('foulWound'),
-    ranks: ranks3('enemy', 1, (r) => ({ cost: 6, cd: 3, effects: [
+    ranks: ranks3('enemy', 1, (r) => ({ cost: 6, cd: 2, effects: [
       { kind: 'damage', scaling: 'strength', multiplier: [0.8, 0.9, 1][r] },
-      { kind: 'status', status: 'poison', duration: 3, magnitude: [0.4, 0.46, 0.52][r], scaling: 'instinct', target: 'target' },
+      { kind: 'status', status: 'poison', duration: 4, magnitude: [0.4, 0.46, 0.52][r], scaling: 'instinct', target: 'target' },
       { kind: 'status', status: 'rot', duration: 3, magnitude: [0.5, 0.65, 0.8][r], target: 'target' },
     ] })),
   },

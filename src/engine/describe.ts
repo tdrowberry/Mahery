@@ -57,15 +57,15 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
       switch (e.status) {
         case 'poison': case 'bleed':
           return `${STATUS_WORD[e.status]} for ${pct(e.magnitude)} ${ATTR[e.scaling ?? 'strength']} a turn over ${turns(e.duration)} (stacks 3 times)`;
-        case 'weaken': return `Weaken by ${pct(e.magnitude)}${over}`;
-        case 'speedDown': return `Slow by ${pct(e.magnitude)}${over}`;
+        case 'weaken': return `Weaken: ${pct(e.magnitude)} less Strength${over} (stacks 3 times)`;
+        case 'speedDown': return `Slow: ${pct(e.magnitude)} less Speed${over}`;
         case 'marked': return `Mark: the target takes ${pct(e.magnitude)} more damage${over}`;
         case 'rot': return `Rot: healing is cut by ${pct(e.magnitude)}${over}`;
         case 'strengthUp': return `+${pct(e.magnitude)} Strength${over}`;
         case 'instinctUp': return `+${pct(e.magnitude)} Instinct${over}`;
         case 'speedUp': return `+${pct(e.magnitude)} Speed${over}`;
         case 'regen': return `regain ${pct(e.magnitude)} ${ATTR[e.scaling ?? 'instinct']} a turn${over}`;
-        case 'blur': return `Blur: the next ${e.magnitude} single hits miss`;
+        case 'blur': return `Blur: the next ${e.magnitude === 1 ? 'single hit misses' : `${e.magnitude} single hits miss`}`;
         case 'protect': return `stand in front of allies and take hits meant for them${over}`;
         case 'brace': return 'Brace: a heavy attack that lands on you jars the attacker for 3 Impact';
         case 'thorns': return `throw ${pct(e.magnitude)} of each blow back${over}`;

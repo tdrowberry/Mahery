@@ -16,7 +16,7 @@ export const ROLES: Record<CompanionRole, { name: string; text: string }> = {
   striker: { name: 'Attacker', text: 'Hits hardest of all, and leaves most of the healing to you.' },
   mender: { name: 'Healer', text: 'Keeps you both standing through long fights.' },
   guardian: { name: 'Protector', text: 'Shields you, and makes your own blows heavier.' },
-  tracker: { name: 'Hunter', text: 'Slows, weakens and marks them so you can finish it.' },
+  tracker: { name: 'Tracker', text: 'Slows, weakens and marks them so you can finish it.' },
 };
 
 /** Which talent a move leans on. */

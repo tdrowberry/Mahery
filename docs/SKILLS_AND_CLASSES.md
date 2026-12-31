@@ -1,7 +1,7 @@
 # Mahery: Skills and Classes
 
 ## Design Rule
-Mahery has 18 abilities whatever his animal: a basic attack, four paths of four, and one signature. The 17 shared ones work the same for every animal and only change their name, flavor and picture, so they are balanced once for all 11. The signature belongs to that animal alone.
+Mahery has 18 abilities whatever his animal: a basic attack, four paths of four, and one signature. The 17 shared ones work the same for every animal and change their name, flavor and picture. Each animal does one of them its own way (a star marks it on the tree), and the signature belongs to that animal alone.
 
 The model is the variety of Sonny 2: abilities that set each other up, abilities with two uses, and more than one way to win a fight. Names, pictures and words are Mahery's own.
 
@@ -36,7 +36,7 @@ Each path is learned from top to bottom. Finishing any one opens the signature. 
 ### Hunt: Pick one enemy and drop it.
 | Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
 | --- | --- | --- | --- |
-| Bone-Deep Swipe | Deal 90% Strength damage. Weaken by 18% for 3 turns. | 5 | 2 |
+| Bone-Deep Swipe | Deal 90% Strength damage. Weaken: 18% less Strength for 3 turns (stacks 3 times). | 5 | 1 |
 | Scent of Prey | Mark: the target takes 20% more damage for 2 turns. Does not end the turn. | 4 | 4 |
 | Bear's Roar | +30% Strength for 3 turns. +30% Instinct for 3 turns. | 7 | 5 |
 | Crushing Blow | Deal 130% Strength damage, +34% per stack of Weaken. | 8 | 2 |
@@ -44,8 +44,8 @@ Each path is learned from top to bottom. Finishing any one opens the signature. 
 ### Wound: Make them bleed, then tear it open.
 | Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
 | --- | --- | --- | --- |
-| Raking Claw | Deal 80% Strength damage. Bleed for 25% Strength a turn over 3 turns (stacks 3 times). | 6 | 2 |
-| Grave-Dirt Claws | Deal 80% Strength damage. Poison for 40% Instinct a turn over 3 turns (stacks 3 times). Rot: healing is cut by 50% for 3 turns. | 6 | 3 |
+| Raking Claw | Deal 80% Strength damage. Bleed for 25% Strength a turn over 3 turns (stacks 3 times). | 5 | 1 |
+| Grave-Dirt Claws | Deal 80% Strength damage. Poison for 40% Instinct a turn over 4 turns (stacks 3 times). Rot: healing is cut by 50% for 3 turns. | 6 | 2 |
 | Winter Hunger | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. Does not end the turn. | 6 | 6 |
 | Tear It Wide | Deal 80% Strength damage. Every Bleed and Poison on it does all its remaining damage at once, times 1.5. | 8 | 3 |
 
@@ -61,11 +61,26 @@ Each path is learned from top to bottom. Finishing any one opens the signature. 
 | Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
 | --- | --- | --- | --- |
 | Sudden Lunge | +40% Speed for 3 turns. +6 Bond. Does not end the turn. | 4 | 4 |
-| Leg-Breaker | Deal 80% Strength damage. +3 Impact against an enemy winding up. Slow by 30% for 2 turns. | 6 | 3 |
+| Leg-Breaker | Deal 80% Strength damage. +3 Impact against an enemy winding up. Slow: 30% less Speed for 2 turns. | 6 | 3 |
 | Steady Breath | Restore 10 Spirit. Does not end the turn. | 0 | 5 |
 | Strip the Bark | On an enemy: Strip its shield and buffs. Deal 100% Strength damage. On a friend: Clear every negative effect. Heal them for 120% Instinct. | 5 | 2 |
 
 Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tear It Wide. A shield, then Falling Timber. Strip the Bark strips an enemy or cleans a friend.
+
+## One of its own
+| Animal | Ability | Rank 1 in its hands |
+| --- | --- | --- |
+| Bear | Thick Hide | Give yourself or your ally a shield of 130% Vitality for 2 turns. Throw 15% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. Regain 40% Instinct a turn for 2 turns. |
+| Moose | Rolling Shoulder | Deal 110% Strength damage, plus 70% of the shield you are holding, which is spent. +3 Impact against an enemy winding up. |
+| Boar | Blood Up | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. +20% Strength for 3 turns. Does not end the turn. |
+| Wolf | Single It Out | Mark: the target takes 20% more damage for 2 turns. Slow: 25% less Speed for 2 turns. Does not end the turn. |
+| Elk | Rally Cry | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. +25% Strength for 3 turns. |
+| Platypus | Slow Venom | Deal 80% Strength damage. Poison for 40% Instinct a turn over 4 turns (stacks 3 times). Rot: healing is cut by 50% for 3 turns. Weaken: 14% less Strength for 3 turns (stacks 3 times). |
+| Mountain Lion | Killing Blow | Deal 130% Strength damage, +34% per stack of Weaken, +40% under 40% Health. |
+| Bobcat | Red Lines | Deal 80% Strength damage. Bleed for 25% Strength a turn over 3 turns (stacks 3 times). Mark: the target takes 12% more damage for 2 turns. |
+| Buffalo | Graze and Recover | Clear Poison and Bleed. Heal yourself or your ally for 200% Instinct. Give yourself or your ally a shield of 70% Vitality for 2 turns. |
+| Eagle | Scattering Gale | On an enemy: Strip its shield and buffs. Deal 100% Strength damage. Mark: the target takes 20% more damage for 2 turns. On a friend: Clear every negative effect. Heal them for 120% Instinct. |
+| Falcon | Tailwind | +40% Speed for 3 turns. +6 Bond. Blur: the next single hit misses. Does not end the turn. |
 
 ## Names per animal
 
@@ -76,7 +91,7 @@ Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tea
 | Bear | Bone-Deep Swipe | Scent of Prey | Bear's Roar | Crushing Blow |
 | Moose | Trampling Kick | Lowered Stare | Bull Bugle | Full Charge |
 | Boar | Savage Bite | Red Stare | Charging Snort | Gutting Tusk |
-| Wolf | Hamstring Rake | Single It Out | Howling Call | Killing Bite |
+| Wolf | Wearing Rake | Single It Out | Howling Call | Killing Bite |
 | Elk | Staggering Blow | Leader's Eye | Bugling Cry | Full Antler Drive |
 | Platypus | Numbing Jab | Read the Current | Alert Chirp | Barbed Strike |
 | Mountain Lion | Tendon Strike | Patient Eyes | Predator's Snarl | Killing Blow |
@@ -92,11 +107,11 @@ Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tea
 | Bear | Raking Claw | Grave-Dirt Claws | Winter Hunger | Tear It Wide |
 | Moose | Raking Hoof | Bog Water | Rut Fury | Snap the Branch |
 | Boar | Tusk Drag | Mud in the Wound | Blood Up | Rip It Open |
-| Wolf | Rending Bite | Bad Blood | First Taste | Pull It Down |
+| Wolf | Rending Claws | Bad Blood | First Taste | Pull It Down |
 | Elk | Raking Antler | Frostbitten Cut | Autumn Fury | Break the Line |
 | Platypus | Raking Spur | Slow Venom | Cold Hunger | Twist the Spur |
-| Mountain Lion | Raking Claw | Old Wound | Taste of the Hunt | The Long Cut |
-| Bobcat | Raking Claw | Dirty Claws | Night Hunger | Every Line at Once |
+| Mountain Lion | Four Points | Old Wound | Taste of the Hunt | The Long Cut |
+| Bobcat | Red Lines | Dirty Claws | Night Hunger | Every Line at Once |
 | Buffalo | Raking Horn | Trampled Dirt | Red Dust | Gore Wide |
 | Eagle | Raking Talon | Rusted Talon | Blood on the Wind | Tear Free |
 | Falcon | Raking Pass | Ragged Cut | Chase Hunger | Pull the Thread |
@@ -158,11 +173,11 @@ Each animal has four talents from 1 to 5 that always add up to 12, so none is si
 | Bear | Protector | 3 | 3 | 5 | 1 |
 | Moose | Protector | 2 | 2 | 4 | 4 |
 | Boar | Attacker | 5 | 1 | 3 | 3 |
-| Wolf | Hunter | 3 | 2 | 3 | 4 |
+| Wolf | Tracker | 3 | 2 | 3 | 4 |
 | Elk | Healer | 2 | 5 | 4 | 1 |
 | Platypus | Healer | 2 | 5 | 1 | 4 |
 | Mountain Lion | Attacker | 5 | 2 | 1 | 4 |
-| Bobcat | Hunter | 4 | 1 | 2 | 5 |
+| Bobcat | Tracker | 4 | 1 | 2 | 5 |
 | Buffalo | Protector | 2 | 4 | 5 | 1 |
 | Eagle | Attacker | 4 | 2 | 3 | 3 |
 | Falcon | Attacker | 4 | 3 | 4 | 1 |
@@ -173,7 +188,7 @@ Each animal has four talents from 1 to 5 that always add up to 12, so none is si
 | Moose | Antler Nudge | Hoof Strike | Leg Check | Muzzle Press | Herd Bellow | Herd's Wall | Stand Between |
 | Boar | Snout Shove | Tusk Gore | Ankle Gore | Rough Nudge | Dirt Kick | No Way Back | Body in the Way |
 | Wolf | Fang Nip | Throat Hold | Heel Snap | Pack Nuzzle | Short Bark | The Pack Is Two | Between You and It |
-| Elk | Antler Nudge | Antler Drive | Foreleg Strike | Herd Nuzzle | Lead the Way | Herd of Two | Herd Shield |
+| Elk | Crown Tap | Antler Drive | Foreleg Strike | Herd Nuzzle | Lead the Way | Herd of Two | Herd Shield |
 | Platypus | Bill Nudge | Heel Spur | Numb the Legs | Bill Press | Morning Chirp | Underestimated | Slippery Cover |
 | Mountain Lion | Claw Tap | Neck Bite | Low Cut | Silent Check | Slow Blink | The Wait Is Over | Between the Lines |
 | Bobcat | Quick Rake | Neat Bite | Tangle Underfoot | Grudging Nuzzle | Impatient Hiss | Nowhere to Hide | Reluctant Cover |
@@ -181,7 +196,7 @@ Each animal has four talents from 1 to 5 that always add up to 12, so none is si
 | Eagle | Talon Tap | Hooked Beak | Pinning Grip | Wing Brush | Cry From Above | Out of the Sun | Wing Cover |
 | Falcon | Quick Jab | Folded Dive | Buzz the Eyes | Fast Check | Come On, Come On | Never Stops | Feather Screen |
 
-The signature follows the role: **Attacker**: Deal 217% Strength damage, +40% under 35% Health, ignoring 50% of shields. **Healer**: Clear every negative effect. Heal all allies for 198% Instinct. Regain 62% Instinct a turn for 3 turns. **Protector**: Give all allies a shield of 186% Vitality for 2 turns. Throw 25% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. **Hunter**: Deal 110% Strength damage. Mark: the target takes 22% more damage for 2 turns. Bleed for 27% Strength a turn over 3 turns (stacks 3 times). (Numbers move with the talents.)
+The signature follows the role: **Attacker**: Deal 217% Strength damage, +40% under 35% Health, ignoring 50% of shields. **Healer**: Clear every negative effect. Heal all allies for 198% Instinct. Regain 62% Instinct a turn for 3 turns. **Protector**: Give all allies a shield of 186% Vitality for 2 turns. Throw 25% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. **Tracker**: Deal 110% Strength damage. Mark: the target takes 22% more damage for 2 turns. Bleed for 27% Strength a turn over 3 turns (stacks 3 times). (Numbers move with the talents.)
 
 ## Balance
 The tests play thousands of fights. A careful player usually wins, one who presses at random usually loses to a boss, basic attacks alone never beat one, and each of the four paths can beat every boss.

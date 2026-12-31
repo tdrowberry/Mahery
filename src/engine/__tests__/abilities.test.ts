@@ -102,6 +102,28 @@ describe('abilities that can be used more than one way', () => {
     expect(lost(cut, after, FOE)).toBeGreaterThan(plain + 25);
     expect(hasStatus(after.units[FOE], 'bleed')).toBe(false);
   });
+  it('Weaken, Bleed and Poison can each be stacked by Mahery alone', () => {
+    for (const [kind, status] of [['weaken', 'weaken'], ['rendingClaw', 'bleed'], ['foulWound', 'poison']] as const) {
+      let s = mine(fight({ solo: true, enemies: [dummy({ health: 9000 })] })), most = 0;
+      for (let i = 0; i < 8; i++) {
+        s.units.mahery.spirit = 99; s.units.mahery.health = s.units.mahery.maxHealth;
+        const did = playerUseSkill(s, `bear.${kind}`, FOE);
+        s = did.lastError ? playerWait(s) : did;
+        most = Math.max(most, getStatus(s.units[FOE], status)?.stacks ?? 0);
+        s = mine(s);
+      }
+      expect(most, kind).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('every animal does one shared ability its own way, and no two the same one', () => {
+    const own = ANIMAL_ORDER.map((a) => getAnimalSkills(getAnimal(a)).filter((k) => k.ownTouch));
+    for (const [i, list] of own.entries()) {
+      expect(list).toHaveLength(1);
+      const plain = getAnimalSkills(getAnimal(ANIMAL_ORDER[(i + 1) % 11])).find((k) => k.sharedKind === list[0].sharedKind)!;
+      expect(list[0].ranks[0].summary).not.toBe(plain.ranks[0].summary);
+    }
+    expect(new Set(own.map((l) => l[0].sharedKind)).size).toBe(11);
+  });
   it('a slam spends the shield and hits harder for it', () => {
     const bare = typically(mine(fight()), 'bear.slam', FOE), s = give(mine(fight()), 'mahery', 'guard', 40);
     expect(typically(s, 'bear.slam', FOE)).toBeGreaterThan(bare + 20);

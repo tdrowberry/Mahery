@@ -175,6 +175,8 @@ export interface SkillDef {
   kind: 'shared' | 'unique' | 'companion';
   /** which of Mahery's shared abilities, or of the companion's, this is */
   sharedKind?: SharedKind;
+  /** what only this animal's version of it does */
+  ownTouch?: string;
   companionKind?: CompanionKind;
   target: TargetRule;
   /** shared skills are always exactly 3 (MAX_RANK); a unique skill can go further - see maxRank */
@@ -243,6 +245,8 @@ export interface AnimalDef {
   baseStatMods: Attributes;
   sharedSkillFlavor: Record<SharedKind, { name: string; flavor: string }>;
   uniqueSkill: SkillDef;
+  /** One of the shared abilities does a little more in this animal's hands. */
+  ownTouch: { kind: SharedKind; text: string; add?: Effect[]; execute?: { belowPct: number; bonus: number } };
   /** This animal's names for the moves every companion has. */
   companionSkillFlavor: Record<CompanionKind, { name: string; flavor: string }>;
   companionRole: CompanionRole;
