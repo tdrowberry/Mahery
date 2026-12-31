@@ -83,7 +83,7 @@ export function SettingsPanel() {
               </label>
               <label className="settings-check">
                 <input type="checkbox" checked={calmMotion} onChange={(e) => setCalmMotion(e.target.checked)} />
-                <span><b>Calm motion</b><i>No camera shake, zoom or flashes</i></span>
+                <span><b>Calm motion</b><i>No slow motion or zoom, and softer flashes</i></span>
               </label>
               {save && screen !== 'title' && !save.story.flags['guide:on'] && <button className="btn btn-sm" style={{ marginTop: 10 }} onClick={() => { restartGuide(); closeSettings(); }} data-testid="guide-again">Show the tutorial again</button>}
             </div>

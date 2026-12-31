@@ -39,7 +39,6 @@ export type ForeId = 'grass' | 'reeds' | 'bare' | 'boughs' | 'rocks' | 'lodge' |
 
 export type Act = { at?: number } & (
   | { do: 'light'; x: number; y: number; n?: number; color?: RGB }
-  | { do: 'shake'; v: number }
   | { do: 'flash'; v: number; color?: RGB }
   | { do: 'fade'; v: number; ms: number; color?: RGB }
   | { do: 'cue'; cue: CueName; v?: number }
