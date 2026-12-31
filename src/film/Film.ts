@@ -5,6 +5,7 @@ import { FULL_VS, QUAD_VS } from '../stage/shaders';
 import { clipOf, posterUrl, Projector } from './footage';
 import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
 import { bend, blink, chatter, meshesOf, gaitOf, freshen, orderOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
+import { manFeet, STILL, type Man } from './limbs';
 import { Fighter } from '../stage/fighter';
 import { CHIEFS_FIRE, SCENES, type SceneLook } from '../stage/scenes';
 import type { ArtId } from '../data/types';
@@ -305,7 +306,9 @@ export class Film extends Stage {
     const eye = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
     const [px, py] = a.face ? eye : [rig.neck[0], rig.h - 12], size = (now.h * mh) / (a.face ? rig.head : tallOf(rig));
     const X = mx + now.x * mw - px * size * flip, Y = my + now.y * mh - py * size;
-    if (!a.face && view !== 'b' && (a.shadow ?? 1) > 0 || (!a.face && view === 'b')) { const s = (a.shadow ?? 1) * 0.5, r = size * (rig.legs.length || rig.arms.length ? 250 : rig.w * 0.42); const sx = mx + now.x * mw + (rig.beast ? rig.w * 0.47 - rig.neck[0] : rig.limbs ? (rig.limbs[0][3][0] + rig.limbs[1][3][0]) / 2 - rig.neck[0] : 0) * size * flip; this.blob(sx, my + now.y * mh, r, r * (rig.beast ? 0.15 : 0.2), [0, 0, 0, s]); this.blob(sx, my + now.y * mh, r * 0.62, r * 0.11, [0, 0, 0, s]); }
+    if (!a.face && view !== 'b' && (a.shadow ?? 1) > 0 || (!a.face && view === 'b')) { const s = (a.shadow ?? 1) * 0.5, r = size * (rig.legs.length || rig.arms.length ? 250 : rig.w * 0.42); const sx = mx + now.x * mw + (rig.beast ? rig.w * 0.47 - rig.neck[0] : rig.limbs ? (rig.limbs[0][3][0] + rig.limbs[1][3][0]) / 2 - rig.neck[0] : 0) * size * flip; this.blob(sx, my + now.y * mh, r, r * (rig.beast ? 0.15 : 0.2), [0, 0, 0, s]); this.blob(sx, my + now.y * mh, r * 0.62, r * 0.11, [0, 0, 0, s]);
+      // and a dark place under each foot, which fades as the foot comes up
+      if (rig.limbs && rig.face) manFeet(rig as unknown as Man, still ? STILL : gaitOf(a, this.castAge, mw / mh, 1180)).forEach((q, i) => { const [ank, toe] = rig.limbs![i].slice(2), up = Math.max(0, 1 - q.lift / (rig.h * 0.03)); this.blob(X + ((ank[0] + toe[0]) / 2 + q.centre + q.dx * (rig.face || 1)) * size * flip, Y + (toe[1] + q.down - 6) * size, r * 0.4, r * 0.075, [0, 0, 0, s * 1.3 * up]); }); }
     const u = this.use('puppet'); this.over(); this.tex(pic.tex, u.uTex);
     const light = a.light ?? P.light, rim = a.rim ?? P.rim, talk = !still && !!this.voice && this.voice === (a.as ?? a.who);
     if (!still && rig.eyes.length) now = this.alive(now, t + seed * 5, talk);

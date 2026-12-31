@@ -127,20 +127,32 @@ export interface Man { limbs: Leg[]; h: number; face: number; neck: Pt; waist: n
 /** the leg nearer to us stands lower in the picture */
 export const nearLeg = (limbs: Leg[]) => (limbs[0][3][1] >= limbs[1][3][1] ? 0 : 1);
 
-/** How the hips are carried: they sink a little into a walk, rise over each leg in turn, and standing they go from one foot to the other. */
+export interface Foot extends Step { /** what sets the step about the hip */ centre: number; /** the far leg is drawn standing higher; walking, it comes down to the same ground */ down: number; /** 1 while it carries weight */ load: number }
+/** Both feet, wherever they are in their steps. */
+export function manFeet(m: Man, gait: Gait): Foot[] {
+  const { limbs } = m, on = gait.on, duty = 0.6, pair = limbs.reduce((s, l) => s + l[3][0] - l[0][0], 0) / 2, near = nearLeg(limbs), floor = limbs[near][3][1];
+  return limbs.map((L, i) => {
+    const p = (((gait.phase + (i === near ? 0 : 0.5)) % 1) + 1) % 1, tall = L[3][1] - L[0][1], s = stepOf(p, duty, m.face ? gait.stride * duty : 0, tall * (m.face ? 0.1 : 0.075)), q = (p - duty) / (1 - duty);
+    return { dx: s.dx * on, lift: s.lift * on, tip: s.tip * on * 0.8, swing: s.swing * on, centre: m.face ? (L[0][0] + pair - L[3][0]) * on * 0.8 : 0, down: m.face ? (floor - L[3][1]) * 0.7 * on : 0, load: p < duty ? 1 : Math.max(1 - smooth(0, 0.3, q), smooth(0.75, 1, q)) };
+  });
+}
+
+/** How the hips are carried: they sink until a foot on the ground can stay there, rise over each leg in turn, and standing they go from one foot to the other. */
 export function manHips(m: Man, gait: Gait, t: number, seed: number): Mat {
-  const on = gait.on, ph = gait.phase * TAU, u = m.h / 1400, rest = Math.sin(t * 0.47 + seed) * 0.7 + Math.sin(t * 0.19 + seed * 2) * 0.5;
-  return [1, 0, 0, 1, (1 - on) * rest * 7 * u + (m.face ? 0 : on * Math.sin(ph) * 9 * u), (on * (15 - 8 * Math.cos(ph * 2 - 2.3)) + (1 - on) * (2 + Math.abs(rest) * 1.5)) * u];
+  const on = gait.on, ph = gait.phase * TAU, u = m.h / 1400, rest = Math.sin(t * 0.47 + seed) * 0.7 + Math.sin(t * 0.19 + seed * 2) * 0.5, dir = m.face || 1;
+  const x = (1 - on) * rest * 7 * u + (m.face ? 0 : on * Math.sin(ph) * 9 * u); let y = (on * (15 - 8 * Math.cos(ph * 2 - 2.3)) + (1 - on) * (2 + Math.abs(rest) * 1.5)) * u;
+  if (m.face && on > 0) manFeet(m, gait).forEach((f, i) => {
+    const [a, b, c, d] = m.limbs[i], long = (Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1])) * 0.997, back = spin([d[0] - c[0], d[1] - c[1]], f.tip * dir);
+    const gx = d[0] + f.centre + f.dx * dir - back[0] - a[0] - x, need = d[1] - f.lift - back[1] - a[1] - Math.sqrt(Math.max(0, long * long - gx * gx));
+    y = Math.max(y, Math.min(m.h * 0.06, need) * f.load * on);
+  });
+  return [1, 0, 0, 1, x, y];
 }
 /** thigh, shin and foot of each leg */
 export function manLegs(m: Man, hip: Mat, gait: Gait, dir: number): Mat[] {
-  const { limbs } = m, on = gait.on, duty = 0.6, pair = limbs.reduce((s, l) => s + l[3][0] - l[0][0], 0) / 2, near = nearLeg(limbs);
-  return limbs.flatMap((L, i) => {
-    const at = gait.phase + (i === near ? 0 : 0.5), tall = L[3][1] - L[0][1];
-    if (!m.face) { // towards us, or away: the knee comes up, and nothing swings to the side
-      const s = stepOf(at, duty, 0, tall * 0.075), up: Mat = [1, 0, 0, 1, hip[4] * 0.12, -s.lift * on]; return [join(hip, [1, 0, 0, 1, 0, -s.lift * on * 0.35]), up, up];
-    }
-    const s = stepOf(at, duty, gait.stride * duty, tall * 0.1);
-    return legBones(L, hip, { dx: s.dx * on, lift: s.lift * on, tip: s.tip * on * 0.8, swing: s.swing * on }, (L[0][0] + pair - L[3][0]) * on * 0.8, 1, dir);
+  return manFeet(m, gait).flatMap((f, i) => {
+    const L = m.limbs[i];
+    if (!m.face) { const up: Mat = [1, 0, 0, 1, hip[4] * 0.12, -f.lift]; return [join(hip, [1, 0, 0, 1, 0, -f.lift * 0.35]), up, up]; } // towards us, or away: the knee comes up, and nothing swings to the side
+    const low: Mat = [1, 0, 0, 1, 0, f.down]; return legBones(L, hip, f, f.centre, 1, dir).map((M) => join(low, M));
   });
 }

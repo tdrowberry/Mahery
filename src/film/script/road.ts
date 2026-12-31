@@ -224,7 +224,7 @@ export const ch5 = {
   ],
   // Mercy has a bill, and he is shown it.
   beforeBoss: (k: Kit): Beat[] => [
-    who(CORVATH, 'You have his face.', { hold: 5600, music: 'none', bed: { wind: 0.8, crows: 0.3 }, acts: [cue('beat', 1900, 0.6), cue('wings', 200, 0.6)], shot: at('n-ridge', 'ridge', [stand('corvath', 0.68, 0.62, { y: 0.93 }), k.meAt(0.16, 0.8, { view: 'b', y: 1.12 })], { via: 'black', viaMs: 1400, from: [0.5, 0.5, 1], end: [0.56, 0.46, 0.8], ms: 6000 }) }),
+    who(CORVATH, 'You have his face.', { hold: 5600, music: 'none', bed: { wind: 0.8, crows: 0.3 }, acts: [cue('beat', 1900, 0.6), cue('wings', 200, 0.6)], shot: at('n-ridge', 'ridge', [stand('corvath', 0.68, 0.62, { y: 0.93 }), k.meAt(0.22, 0.8, { view: 'b', y: 1.12 })], { via: 'black', viaMs: 1400, from: [0.5, 0.5, 1], end: [0.49, 0.47, 0.84], ms: 6000 }) }),
     k.mah('You were there. You saw my father let him go.', { hold: 4000, shot: k.facing('ridge', 'corvath', { brow: -0.3 }) }),
     who(CORVATH, 'I had waited two years for that war. Ravens eat well after a battle. Then your father gave one man his hand, and the man went home, and he talked. Two tribes put down their spears.', { hold: 8000, shot: on('ridge', [face('corvath', 0.6, 'near', { glow: RED, head: 2, keys: [{ head: 10, at: 3000, ms: 1400 }] })], { end: [0.56, 0.45, 0.82], ms: 9000 }) }),
     who(CORVATH, 'You are just like him. You let Sessik walk. He brought me your name, so I paid Rill to find you. I do like mercy.', { hold: 6600, shot: k.past('ridge', face('corvath', 0.66, 'near', { glow: RED, lids: 0.25 })) }),

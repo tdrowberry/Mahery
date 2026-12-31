@@ -143,6 +143,7 @@ void main(){
     float m=0., g=0.;
     for(int i=0;i<10;i++){ float t=float(i)*.6283; m=max(m, tap(vUv+vec2(cos(t),sin(t))*px*3.4,0.).a); }
     g = tap(vUv,3.).a*.35 + tap(vUv,4.).a*.4 + tap(vUv,5.2).a*.4;
+    vec2 edge = smoothstep(vec2(0.),vec2(.05),min(vUv,1.-vUv)); g *= edge.x*edge.y*(1.-.92*smoothstep(uFeet-.07,uFeet+.004,vUv.y)); // gone before the picture ends, and never between somebody and his shadow
     r += vec4(uOutline.rgb*1.35,1.)*uOutline.a*m*(1.-r.a);
     float lick = .6+.75*fbm(vUv*vec2(20.,13.)+vec2(uSeed, uTime*2.2));
     r.rgb += uGlow.rgb*uGlow.a*g*lick*(1.-r.a*.972)*1.6;
@@ -201,13 +202,13 @@ void main(){
       if(y<0.||y>1.) continue;
       float bend=((r-.5)*.05+.005*sin(uTime*1.6+id*.35))*y*y, w=(.0034+.0036*r)*(1.-y*y*.9);
       float s=smoothstep(w,w*.3,abs(X-(id+.5)/n-(r3-.5)*.012-bend))*smoothstep(0.,.45,y)*clump;
-      if(s>a){ a=s; lit=.62+.62*y+.34*(r-.5); }
+      if(s>a){ a=s; lit=.6+.34*y+.22*(r-.5); }
     }
   }
   a*=smoothstep(1.,.5,abs(vUv.x*2.-1.))*uAlpha;
   vec3 c=texture(uGround, gl_FragCoord.xy/uSize-vec2(0.,.01)).rgb; float hi=max(c.r,max(c.g,c.b));
   a*=smoothstep(.16,.34,(hi-min(c.r,min(c.g,c.b)))/max(hi,.01)); // nothing grows on water or bare stone
-  o=vec4(c*lit*a,a);
+  a*=.82; o=vec4(c*lit*a,a);
 }`;
 
 export const BLOB_FS = `#version 300 es

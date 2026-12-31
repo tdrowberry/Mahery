@@ -92,6 +92,8 @@ export class Fighter {
   size = 1;
   /** 1 faces right */
   face = 1;
+  /** drawn over the others, while the blow is his */
+  front = false;
   alpha = 1; dissolve = 0; dim = 1;
   flash: [number, number, number, number] = [1, 1, 1, 0];
   glow: [number, number, number, number] = [1, 1, 1, 0];

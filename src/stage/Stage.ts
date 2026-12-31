@@ -191,6 +191,9 @@ export class Stage {
     // how close the lens comes, and as far to the side as it can go without looking past the edge of the picture
     z = Math.min(1.36, 1 + (z - 1) * (this.w > this.h ? 2.2 : 1.4)); const room = (1 - 1 / z) * 0.46, keep = (v: number, m: number) => Math.max(-m, Math.min(m, v));
     c.tx = keep((x / this.w - 0.5) * 0.7, Math.max(0.02, room)) * this.w;
+    // whoever is only watching may stand at the edge, but is not cut in half by it
+    const on = [...this.fighters.values()].filter((f) => !f.hidden && f.alpha > 0.5 && !f.spirit), span = this.w / (2 * z);
+    if (on.length) { const l = Math.min(...on.map((f) => f.homeX - f.height * 0.22)), r = Math.max(...on.map((f) => f.homeX + f.height * 0.16)); const hi = Math.max(0, l - this.w / 2 + span), lo = Math.min(0, r - this.w / 2 - span); c.tx = Math.max(lo, Math.min(hi, c.tx)); }
     c.ty = keep((y / this.h - 0.5) * 0.6, Math.max(0.015, room * 0.9)) * this.h;
     c.tz = z;
   }
@@ -601,7 +604,7 @@ export class Stage {
     }
     this.drawParticles(false, true);
     this.drawParticles(true, true);
-    for (const f of [...this.fighters.values()].sort((a, b) => a.y - b.y)) this.drawFighter(f);
+    for (const f of [...this.fighters.values()].sort((a, b) => Number(a.front) - Number(b.front) || a.y - b.y)) this.drawFighter(f);
     for (const f of this.ghosts) this.drawFighter(f);
     this.toScene();
     this.drawParticles(false);

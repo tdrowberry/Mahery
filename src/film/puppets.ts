@@ -180,7 +180,7 @@ function bendMan(rig: Rig & { limbs: Leg[] }, part: PartMesh, p: Now, t: number,
   if (!M) {
     const waist: P = [rig.neck[0], rig.waist], feet: P = [rig.neck[0], rig.h], hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
     const hip = mul(mul(turn(hub, p.roll * dir), turn(feet, p.tip * dir)), still ? [1, 0, 0, 1, 0, 0] : manHips(rig as Man, gait, t, seed)), swing = on * Math.cos(ph) * (rig.face ? 1 : 0.25);
-    const chest = mul(hip, mul([1, 0, 0, 1, 0, -air * 3.4 * deep * u], turn(waist, p.lean * dir + (1 - on) * Math.sin(t * 0.47 + seed + 0.5) * 0.45 + on * (1.6 * dir + Math.sin(ph * 2) * 0.5) - air * 0.25 * deep * dir)));
+    const chest = mul(hip, mul([1, 0, 0, 1, 0, -air * 3.4 * deep * u], turn(waist, p.lean * dir + (1 - on) * Math.sin(t * 0.47 + seed + 0.5) * 0.45 + on * (1.8 * dir + Math.sin(ph * 2) * 0.6 + Math.cos(ph) * 1.1) - air * 0.25 * deep * dir)));
     const late = still ? 0 : lungs(t - every * 0.1, every), head = mul(chest, turn(rig.neck, p.head * dir - on * 1.2 * dir + Math.sin(t * 0.61 + 2) * 0.55 + Math.sin(t * 0.27 + seed) * 0.6 - (late - 0.5) * p.pant * 3 * dir));
     M = [hip, chest, head];
     rig.arms.forEach((a, i) => {
@@ -214,7 +214,7 @@ export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: numbe
   const t = still ? 0 : time + seed * 7.3, breath = lungs(t, 4.2 - p.pant * 2.6) * 2 - 1, dir = rig.face || 1, people = rig.legs.length > 0 || rig.arms.length > 0;
   const stride = p.walk ? Math.sin(t * 5.2) * p.walk : 0, waist: P = [rig.neck[0], rig.waist], feet: P = [rig.neck[0], rig.h];
   const hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
-  const hip: M = mul(mul(turn(hub, p.roll * dir), [1, 0, 0, 1, 0, p.walk ? -Math.abs(Math.cos(t * 5.2)) * 9 * p.walk : 0]), turn(feet, p.tip * dir));
+  const hip: M = mul(mul(turn(hub, p.roll * dir), [1, 0, 0, 1, 0, p.walk && (people || rig.face || rig.eyes.length) ? -Math.abs(Math.cos(t * 5.2)) * 9 * p.walk : 0]), turn(feet, p.tip * dir));
   const chest = mul(hip, mul([1, 0, 0, 1, Math.sin(t * 0.55) * 1.6, -breath * (people ? 2.1 : 3) * (1 + p.pant * 2)], turn(waist, p.lean * dir + Math.sin(t * 0.62 + 1) * 0.35 + stride * 1.2)));
   const nod = people ? p.head : 8 * Math.tanh(p.head / 8), head = mul(chest, turn(rig.neck, nod * dir + Math.sin(t * 0.83 + 2) * (people ? 0.7 : 1.1)));
   const M: M[] = [hip, chest, head];
@@ -225,10 +225,12 @@ export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: numbe
   });
   while (M.length < LEG) M.push(chest);
   rig.legs.forEach((l, i) => { const s = (i ? -stride : stride) * 13, up = mul(hip, turn(l[0], -s * dir)); M.push(up, mul(up, turn(l[1], Math.max(0, s) * 1.3 * dir))); });
-  const n = part.src.length / 2, out = new Float32Array(n * 2), legs = !people && p.walk ? p.walk : 0;
+  const n = part.src.length / 2, out = new Float32Array(n * 2), behind = !people && !rig.face && !rig.eyes.length && p.walk ? p.walk : 0, legs = !people && !behind && p.walk ? p.walk : 0;
   for (let v = 0; v < n; v++) {
     const x = part.src[v * 2], y = part.src[v * 2 + 1]; let X = 0, Y = 0;
     for (let k = 0; k < 3; k++) { const w = part.w[v * 3 + k]; if (!w) continue; const m = M[part.bones[v * 3 + k]]; X += w * (m[0] * x + m[2] * y + m[4]); Y += w * (m[1] * x + m[3] * y + m[5]); }
+    // from behind, with a tail over the legs: each foot is only picked up and put down
+    if (behind) { const side = step(-34, 34, x - rig.neck[0]), up = (q: number) => Math.max(0, Math.sin(t * 5.2 + q * Math.PI)) ** 1.2; Y -= step(rig.h * 0.66, rig.h * 0.84, y) * ((1 - side) * up(0) + side * up(1)) * rig.h * 0.03 * behind; X += Math.sin(t * 5.2) * rig.h * 0.006 * behind * (1 - step(rig.h * 0.5, rig.h * 0.8, y)); }
     // an animal has no joints in its legs: each of them swings from the belly down, a little after the one before it
     if (legs && y > rig.h * 0.56) { const k = (y - rig.h * 0.56) / (rig.h * 0.44), at = t * 5.2 + (x / rig.w) * 9.5; X += Math.sin(at) * k * rig.h * 0.075 * legs; Y -= Math.max(0, Math.cos(at)) * k * k * rig.h * 0.045 * legs; }
     out[v * 2] = X; out[v * 2 + 1] = Y;

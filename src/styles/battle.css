@@ -196,5 +196,6 @@
   .bond-orb { width: 56px; height: 56px; } .dock-side { grid-template-columns: repeat(5, 36px); } .side-btn { height: 36px; } .side-btn.wide { grid-column: auto; width: 60px; } .dock-side { grid-template-columns: 60px repeat(4, 36px); }
   .command { gap: 7px 14px; } .stance button { padding: 7px 13px; font-size: 13px; } .stance span { margin-right: 3px; }
   .moves-ring { --r: 78px; } .ring-btn { width: 48px; height: 48px; margin: -24px; font-size: 25px; } .coach { left: 50%; top: 164px; }
+  .callout { top: 25%; }
 }
 @media (prefers-reduced-motion: reduce) { .tag.acting::after, .intent-heavy, .bond-orb.full, .plate.danger .portrait { animation: none; } }

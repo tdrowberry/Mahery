@@ -217,7 +217,7 @@ export class Director {
     await s.wait(coil);
     // dash
     const x0 = f.x, y0 = f.y, far = Math.abs(gx - x0) > f.height * 0.25;
-    f.leanTo = dir * 0.17; f.trailOn = true;
+    f.leanTo = dir * 0.17; f.trailOn = true; f.front = true;
     sfx.whoosh(this.pan(f), heavy ? 1.3 : 1);
     if (far) fx.dust(x0, y0, dir, heavy ? 10 : 6);
     if (step) void this.stepIn(step, dir);
@@ -251,7 +251,7 @@ export class Director {
     s.unfocus();
     void f.rest();
     await s.tween(far ? 310 : 140, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
-    f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
+    f.front = false; f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
     if (far) fx.dust(f.x, f.y, -dir, 3);
     await s.wait(90);
   }
@@ -272,7 +272,7 @@ export class Director {
     fx.shock((one.x + two.x) / 2, one.y, C.bond, 0.9); s.shake(0.3);
     s.focus(t.x, t.midY, 1.16);
     sfx.whoosh(0, 1.6);
-    for (const f of [one, two]) { f.trailOn = true; f.leanTo = 0.2; fx.dust(f.x, f.y, 1, 9); }
+    for (const f of [one, two]) { f.front = true; f.trailOn = true; f.leanTo = 0.2; fx.dust(f.x, f.y, 1, 9); }
     void one.clip(lead, [[2, 150]]); void two.clip(wing, [[2, 150]]);
     const from = [one, two].map((f) => [f.x, f.y]);
     const reach = t.height * 0.34 + one.height * 0.12;
@@ -284,11 +284,13 @@ export class Director {
     void one.clip(lead, [[Math.max(3, one.anim(lead).hit), 40]]);
     await this.land(aDid, one, 1, { clip: '', way: 'melee', color: C.bond, mark: 'claws' }, true, state);
     await s.wait(70);
-    // the companion goes straight through and turns
+    // the companion goes straight through, and turns as he springs back
     void two.clip(wing, [[Math.max(3, two.anim(wing).hit), 40]]);
     const x0 = two.x, far = Math.min(s.w * 0.95, t.homeX + t.height * 0.55);
-    void s.tween(150, (k) => { two.x = x0 + (far - x0) * k; }, ease.out).then(() => { two.face = -1; });
-    await s.wait(60);
+    void s.tween(150, (k) => { two.x = x0 + (far - x0) * k; }, ease.out);
+    const next = bDid.find((e) => e.t === 'hit') as { unit: string } | undefined, second = next && this.f(next.unit);
+    if (second && second !== t) s.focus(second.x, second.midY, 1.12);
+    await s.wait(150);
     await this.land(bDid, two, 1, { clip: '', way: 'melee', color: C.white, mark: 'slash' }, true, state);
     fx.shock(t.x, t.y, C.bond, 1.5); fx.embers(t.x, t.y, t.height, 26, C.bond);
     s.flashScreen([1, 0.9, 0.65], 0.3);
@@ -298,7 +300,7 @@ export class Director {
     const back = [one, two].map((f) => [f.x, f.y]);
     two.face = -1;
     await s.tween(330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (i ? 0.45 : 0.1); }));
-    for (const f of [one, two]) { f.lift = 0; f.face = 1; f.squashV -= 1.4; fx.dust(f.x, f.y, 1, 3); }
+    for (const f of [one, two]) { f.front = false; f.lift = 0; f.face = 1; f.squashV -= 1.4; fx.dust(f.x, f.y, 1, 3); }
     await s.wait(120);
   }
 
@@ -325,8 +327,8 @@ export class Director {
         const x = t.cx - dir * t.height * 0.1, y = t.midY - t.height * 0.02, pan = this.pan(t);
         const blocked = e.absorbed > 0 && e.amount < e.absorbed;
         // the stop
-        t.flash = [1, 0.95, 0.84, 0.42];
-        from.flash = [1, 0.96, 0.85, 0.22];
+        t.flash = [1, 0.95, 0.84, 0.3];
+        from.flash = [1, 0.96, 0.85, 0.12];
         t.hitFrom(dir, blocked ? power * 0.4 : power);
         if (t.mood !== 'staggered' && t.mood !== 'charging' && !blocked) { const at = t.anim('death').at; void t.run([{ to: at + 1, ms: 45 }, { to: at + 1, ms: 150 }, { to: t.anim('idle').at, ms: 170 }]); }
         if (t.mood === 'charging') t.tremble = 1.4;

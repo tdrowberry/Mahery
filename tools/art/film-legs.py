@@ -18,6 +18,7 @@ HAND = {('drevik', 'f'): [(172, 171), (475, 500)], ('mahery-mountainLion', 'f'):
 
 # a leg that a tail hangs in front of is only its own from below the tail: a share of the height
 TOP = {('mahery-wolf', 'b'): (0.835, 0.7), ('mahery-mountainLion', 'b'): (0.7, 0.86)}
+SCRAPS = 'buffalo moose boar elk platypus bear bobcat mountainLion eagle'.split()
 TAILED = ('wolf', 'falcon', 'mountainLion', 'yorrun', 'warrior', 'drevik', 'skarrow', 'corvath')
 
 
@@ -75,10 +76,34 @@ def cut(who, view, rig, dbg):
         cv2.imwrite(f'{dbg}/{who}-{view}.jpg', g)
 
 
+def tidy(cast):
+    """crumbs of outline that came away with a leg and would float beside it"""
+    for who, views in cast.items():
+        for view, rig in views.items():
+            if 'limbs' not in rig: continue
+            path = f'{ROOT}/public/art/cast/{who}-{view}.webp'; sheet = cv2.imread(path, -1); hit = False
+            for n in (3, 4):
+                x, y, w, h, ox, oy = rig['parts'][n]; a = sheet[y:y + h, x:x + w, 3]; c, lab, st, _ = cv2.connectedComponentsWithStats((a > 30).astype(np.uint8))
+                for j in range(1, c):
+                    if st[j, 4] < 150 or (st[j, 4] < 1700 and st[j, 1] + oy < rig['h'] * .8): a[cv2.dilate((lab == j).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0] = 0; hit = True
+            # what film-cast.py left of the far thumb and forearm beside the far thigh
+            if view == 'q' and rig['face'] and who.split('-')[-1] in SCRAPS:
+                x, y, w, h, ox, oy = rig['parts'][0]; a = sheet[y:y + h, x:x + w, 3]; on = (a > 30).astype(np.uint8); H = rig['h']; core = cv2.morphologyEx(on, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (75, 75)))
+                yy, xx = np.mgrid[0:h, 0:w]; side = (xx + ox > rig['limbs'][1][0][0] + 20) & (yy + oy > H * .42) & (yy + oy < H * .7); c, lab, st, _ = cv2.connectedComponentsWithStats(((on > 0) & (core == 0) & side).astype(np.uint8))
+                for j in range(1, c):
+                    if st[j, 4] > 90: a[(cv2.dilate((lab == j).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (core == 0) & side] = 0; hit = True
+            if who in ('mahery-buffalo', 'mahery-boar', 'mahery-platypus'):  # white paper that shone through at the tips of the dark fur
+                for n in (0, 3, 4):
+                    x, y, w, h, ox, oy = rig['parts'][n]; t = sheet[y:y + h, x:x + w]; far = cv2.distanceTransform((t[..., 3] > 200).astype(np.uint8), cv2.DIST_L2, 3)
+                    pale = (t[..., 3] > 8) & (far < 11) & (t[..., :3].min(2) > 92) & (np.arange(h)[:, None] + oy > rig['h'] * .47) & (np.arange(h)[:, None] + oy < rig['h'] * .9)
+                    if pale.any(): t[..., :3][cv2.dilate(pale.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0] = (30, 34, 40); hit = True
+            if hit: cv2.imwrite(path, sheet, [cv2.IMWRITE_WEBP_QUALITY, 92])
+
+
 if __name__ == '__main__':
     path = f'{ROOT}/src/data/filmCast.json'; cast = json.load(open(path)); dbg = sys.argv[1] if len(sys.argv) > 1 else None
     for who in WHO:
         for view in ('q', 'f', 'b'):
             rig = cast.get(who, {}).get(view)
             if rig and 'limbs' not in rig and not ((who, view) in HAND and HAND[(who, view)] is None): cut(who, view, rig, dbg)
-    json.dump(cast, open(path, 'w'), separators=(',', ':'))
+    tidy(cast); json.dump(cast, open(path, 'w'), separators=(',', ':'))
