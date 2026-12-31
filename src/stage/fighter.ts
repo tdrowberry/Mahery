@@ -131,9 +131,7 @@ export class Fighter {
 
   constructor(readonly id: string, readonly art: ArtId, readonly side: 'player' | 'enemy') {
     this.sheet = sheetOf(art);
-    this.t = Math.random();
-    const i = Math.floor(Math.random() * 6);
-    this.a = this.sheet.anims.idle.at + i; this.b = this.sheet.anims.idle.at + ((i + 1) % 6);
+    this.a = this.b = this.sheet.anims.idle.at;
     this.face = side === 'player' ? 1 : -1;
   }
 
@@ -194,7 +192,7 @@ export class Fighter {
   hitFrom(dir: number, power: number) {
     this.leanV += dir * 2.8 * power; // lean is in screen space: positive tips to the right
     this.pushV += dir * 620 * power;
-    this.squashV -= 2.2 * power;
+    this.squashV -= 0.9 * power;
   }
 
   step(dt: number, now: number, real = dt) {
@@ -206,12 +204,9 @@ export class Fighter {
         this.t = 1;
         if (this.queue.length) { this.next(); this.left.k = 0; this.t = Math.min(0.99, over / this.stepMs); continue; }
         if (this.done) { const d = this.done; this.done = null; d(); }
-        if (this.mood === 'idle' && !this.queue.length) {
-          const at = this.anim('idle').at;
-          const from = this.b >= at && this.b < at + 6 ? this.b : at;
-          this.a = this.b; this.b = this.b === from ? at + ((from - at + 1) % 6) : at;
-          this.stepMs = IDLE_MS; this.t = Math.min(0.99, over / IDLE_MS); this.m0 = this.m1 = 1; this.left.k = 0;
-        }
+        // Standing, a fighter holds one drawing: the breath, the weight and the air move it (BODY_VS).
+        // Going round its six standing drawings made the head and the body change size as it stood there.
+        if (!this.queue.length) { this.a = this.b; this.t = 0; this.m0 = this.m1 = 0; }
         break;
       }
     }
@@ -219,9 +214,9 @@ export class Fighter {
     const spring = (v: number, vel: number, to: number, k: number, c: number) => { vel += ((to - v) * k - vel * c) * dt; return [v + vel * dt, vel] as const; };
     [this.lean, this.leanV] = spring(this.lean, this.leanV, this.leanTo + (this.mood === 'staggered' ? Math.sin(now * 2.6 + this.seed) * 0.05 : 0), 170, 15);
     [this.whip, this.whipV] = spring(this.whip, this.whipV, this.lean - (this.vx / Math.max(1, this.height)) * 1.5, 120, 9);
-    [this.squash, this.squashV] = spring(this.squash, this.squashV, 1, 260, 17);
+    [this.squash, this.squashV] = spring(this.squash, this.squashV, 1, 260, 22);
     [this.push, this.pushV] = spring(this.push, this.pushV, 0, 95, 15);
-    this.squash = Math.min(1.35, Math.max(0.68, this.squash));
+    this.squash = Math.min(1.07, Math.max(0.91, this.squash));
     this.lean = Math.min(0.4, Math.max(-0.4, this.lean)); this.whip = Math.min(0.5, Math.max(-0.5, this.whip));
     this.left.k *= Math.exp(-dt * 15); if (this.left.k < 0.004) this.left.k = 0;
     // pixels per sixtieth of a second, eased a little so that one long frame does not smear the picture

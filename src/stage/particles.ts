@@ -96,9 +96,12 @@ export class Effects {
 
   impact(x: number, y: number, dir: number, color: RGB, power = 1) {
     const { p, u } = this;
-    this.light(x, y, mixc(color, [1, 0.8, 0.5], 0.4), 1.5 + 1.3 * power, 210 + 90 * power, 20 + 9 * power);
+    this.light(x, y, mixc(color, [1, 0.8, 0.5], 0.4), 1 + 0.8 * power, 240 + 110 * power, 20 + 9 * power);
     p.add({ x, y, size: u * 13 * power, stretch: 1.9, grow: -u * 34, kind: K.flare, life: 0.17, color: mixc(color, [1, 0.85, 0.6], 0.5), alpha: 0.32 * Math.min(1.3, power) });
-    p.add({ x, y, size: u * 3 * power, grow: u * 20, kind: K.burst, life: 0.13, color: mixc(color, [1, 0.9, 0.7], 0.3), rot: rnd(0, 3), alpha: 0.5 });
+    p.add({ x, y, size: u * 7.5 * power, grow: u * 16, kind: K.burst, life: 0.26, color: mixc(color, [1, 0.9, 0.7], 0.25), rot: rnd(0, 6), alpha: 0.85 });
+    // what stays in the air after it: embers that slow down and fall, and a thin cloud driven off by the blow
+    for (let i = 0; i < 9 * power; i++) { const a = rnd(-1.4, 1.4) + (dir > 0 ? 0 : Math.PI), v = rnd(6, 30) * u; p.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - u * 10, size: rnd(0.16, 0.42) * u, kind: K.glow, life: rnd(0.5, 1.15), color: mixc(color, [1, 0.75, 0.4], 0.4), drag: 2.4, gravity: u * 26, sway: u * 3 }); }
+    for (let i = 0; i < 4; i++) p.add({ x, y: y + rnd(-1, 2) * u, vx: dir * rnd(5, 22) * u, vy: rnd(-9, 2) * u, size: rnd(1.6, 3) * u * power, grow: rnd(8, 15) * u, kind: K.smoke, life: rnd(0.4, 0.75), color: mixc(this.ground, color, 0.25), alpha: 0.26, drag: 4, add: false, spin: rnd(-1.5, 1.5) });
     p.add({ x, y, size: u * 6 * power, grow: u * 8, kind: K.glow, life: 0.2, color, alpha: 0.22 });
     for (let i = 0; i < 18 * power; i++) {
       const a = rnd(-1.15, 1.15) + (dir > 0 ? 0 : Math.PI), v = rnd(24, 95) * u * 0.62 * power;
@@ -114,6 +117,12 @@ export class Effects {
     for (const [d, a] of [[0, -0.45 + tilt], [0.05, 0.5 + tilt]] as const) {
       p.add({ x: x - dir * u, y, size: u * 13 * power, grow: u * 9, stretch: dir * 1.25, rot: dir * a, kind: K.slash, life: 0.27, color, delay: d, alpha: 0.8 });
     }
+  }
+  /** the path a limb leaves in the air as it comes round */
+  swipe(x: number, y: number, dir: number, size: number, color: RGB, tilt = 0) {
+    const { p } = this;
+    p.add({ x, y, size, grow: size * 0.5, stretch: dir * 1.15, rot: dir * (0.95 + tilt), kind: K.slash, life: 0.3, color: mixc(color, [1, 0.96, 0.88], 0.35), alpha: 0.62 });
+    p.add({ x: x - dir * size * 0.08, y: y + size * 0.05, size: size * 0.78, grow: size * 0.4, stretch: dir * 1.2, rot: dir * (0.8 + tilt), kind: K.slash, life: 0.36, color, alpha: 0.32, delay: 0.03 });
   }
   claws(x: number, y: number, dir: number, color: RGB, power = 1) {
     const { p, u } = this;
@@ -151,7 +160,7 @@ export class Effects {
     this.light(x, y, color, 0.8, secs * 1000 + 120, 24, 0.8);
     for (let i = 0; i < n; i++) {
       const a = rnd(0, 6.28), life = rnd(0.28, 0.5), d = rnd(0.5, 1) * r * u;
-      p.add({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d / life, vy: -Math.sin(a) * d / life, size: rnd(0.35, 0.75) * u, stretch: 4, kind: K.spark, life, color, align: true, delay: rnd(0, Math.max(0, secs - 0.35)), fadeIn: 0.5 });
+      p.add({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * d / life, vy: -Math.sin(a) * d / life, size: rnd(0.2, 0.42) * u, stretch: 5, kind: K.spark, life, color, align: true, delay: rnd(0, Math.max(0, secs - 0.35)), fadeIn: 0.5 });
     }
     p.add({ x, y, size: u * 1.5, grow: (u * 6) / secs, kind: K.glow, life: secs, color, fadeIn: 0.3 });
   }
@@ -159,7 +168,7 @@ export class Effects {
   rise(x: number, y: number, h: number, color: RGB, n = 24, kind: number = K.spark) {
     const { p, u } = this;
     this.light(x, y - h * 0.3, color, 1.5, 850, 24, 0.25);
-    p.add({ x, y: y - h * 0.45, size: h * 0.62, kind: K.glow, life: 0.75, color, alpha: 0.42, fadeIn: 0.25 });
+    p.add({ x, y: y - h * 0.45, size: h * 0.62, kind: K.glow, life: 0.75, color, alpha: 0.2, fadeIn: 0.25 });
     p.add({ x, y, size: u * 2, grow: u * 32, kind: K.ring, life: 0.55, color, alpha: 0.9, flat: true });
     for (let i = 0; i < n; i++) p.add({ x: x + rnd(-0.24, 0.24) * h, y: y - rnd(0, 0.5) * h, vy: -rnd(0.35, 1.05) * h, size: rnd(0.35, 0.85) * u, stretch: kind === K.spark ? 3 : 1, rot: -1.57, kind, life: rnd(0.5, 1), color: mixc(color, [1, 1, 1], rnd(0, 0.5)), delay: rnd(0, 0.35), sway: u * 2, fadeIn: 0.2 });
   }
@@ -171,8 +180,8 @@ export class Effects {
   }
   ward(x: number, y: number, h: number, color: RGB) {
     this.light(x, y - h * 0.5, color, 1.3, 620, 22, 0.15);
-    this.p.add({ x, y: y - h * 0.48, size: h * 0.42, grow: h * 0.32, kind: K.ward, life: 0.75, color, alpha: 0.95, fadeIn: 0.12 });
-    this.p.add({ x, y: y - h * 0.48, size: h * 0.6, kind: K.glow, life: 0.5, color, alpha: 0.35 });
+    this.p.add({ x, y: y - h * 0.48, size: h * 0.5, grow: h * 0.12, kind: K.ward, life: 0.95, color, alpha: 0.9, fadeIn: 0.12 });
+    this.p.add({ x, y: y - h * 0.48, size: h * 0.6, kind: K.glow, life: 0.5, color, alpha: 0.1 });
   }
   feathers(x: number, y: number, color: RGB, n = 12) {
     const { p, u } = this;

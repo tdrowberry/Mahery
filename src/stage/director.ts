@@ -211,7 +211,7 @@ export class Director {
     f.leanTo = -dir * 0.09;
     s.focus((f.x + gx) / 2, f.midY, heavy ? 1.09 : 1.045);
     if (heavy) { fx.gather(f.x, f.midY, st.color, 0.26, 14, 18); f.glowTo = [...st.color, 0.9]; }
-    const coil = soul ? 430 : heavy ? 250 : 130;
+    const coil = soul ? 430 : heavy ? 330 : 210;
     if (soul) void this.spiritRises(soul, f, coil * 0.85);
     void f.clip(st.clip, [[0, coil * 0.5], [1, coil * 0.5]]);
     await s.wait(coil);
@@ -221,12 +221,13 @@ export class Director {
     sfx.whoosh(this.pan(f), heavy ? 1.3 : 1);
     if (far) fx.dust(x0, y0, dir, heavy ? 10 : 6);
     if (step) void this.stepIn(step, dir);
-    const run = far ? 165 : 90;
+    const run = far ? 190 : 100;
     void f.clip(st.clip, hit > 2 ? [[2, run * 0.8]] : [[Math.max(0, hit - 1), run * 0.8]]);
-    await s.tween(run, (k) => { f.x = x0 + (gx - x0) * k; f.y = y0 + (gy - y0) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (heavy ? 0.16 : 0.055); }, ease.inOut);
+    await s.tween(run, (k) => { f.x = x0 + (gx - x0) * k; f.y = y0 + (gy - y0) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (heavy ? 0.16 : 0.055); }, ease.in);
     f.lift = 0; f.trailOn = false;
-    // blow by blow
+    // blow by blow, from closer
     const blows = this.blows(results);
+    if (!all) s.focus((f.x + mark.x * 2) / 3, mark.midY, heavy ? 1.13 : 1.075);
     if (soul) void this.spiritCharges(soul, mark.homeX + dir * mark.height * 0.75, mark.homeY + 5);
     if (soul) await s.wait(95);
     if (blows.length === 0) await f.clip(st.clip, [[hit, 60]]);
@@ -237,18 +238,19 @@ export class Director {
         if (b > 0) { void f.clip(other, [[at - 1, 70]]); await s.wait(72); sfx.whoosh(this.pan(f), 0.7); }
         await f.clip(other, [[at, b > 0 ? 45 : 55]]);
         f.lean = dir * 0.2; f.leanTo = dir * 0.05;
+        if (st.mark !== 'bite' && st.mark !== 'venom' && st.mark !== 'drain') fx.swipe(f.x + dir * f.height * 0.3, f.midY - f.height * 0.02, dir, f.height * (heavy ? 0.5 : 0.4), st.color, b % 2 ? -1.1 : 0);
       }
       await this.land(blows[b], f, dir, st, heavy, state);
       if (b < blows.length - 1) await s.wait(all ? 60 : 40);
     }
     // recover
     void f.clip(st.clip, [[Math.min(5, hit + 1), 110], [5, 110]]);
-    await s.wait(heavy ? 230 : 150);
+    await s.wait(heavy ? 330 : 240);
     f.leanTo = -dir * 0.05; f.glowTo = [...st.color, 0];
     const x1 = f.x, y1 = f.y;
     s.unfocus();
     void f.rest();
-    await s.tween(far ? 250 : 120, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
+    await s.tween(far ? 310 : 140, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
     f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
     if (far) fx.dust(f.x, f.y, -dir, 3);
     await s.wait(90);

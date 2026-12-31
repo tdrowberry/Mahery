@@ -36,6 +36,8 @@ interface Cast { pot: Pot; use: number; local: number; feet: number; tall: numbe
 /** Move towards `to` as a heavy thing on a good damper does: no jump in speed, no overshoot. */
 const damp = (v: number, vel: number, to: number, w: number, dt: number): [number, number] => { const x = v - to, q = (vel + w * x) * dt, e = Math.exp(-w * dt); return [to + (x + q) * e, (vel - w * q) * e]; };
 
+// a breath: in quickly, out slowly, and a moment's rest
+const breathOf = (a: number) => { const k = (((a / (Math.PI * 2)) % 1) + 1) % 1, up = (v: number) => v * v * (3 - 2 * v); return k < 0.38 ? up(k / 0.38) * 2 - 1 : k < 0.9 ? 1 - up((k - 0.38) / 0.52) * 2 : -1; };
 export class Stage {
   readonly gl: WebGL2RenderingContext;
   readonly fighters = new Map<string, Fighter>();
@@ -186,8 +188,10 @@ export class Stage {
   focus(x: number, y: number, z: number) {
     if (this.calm) return;
     const c = this.cam;
-    c.tx = Math.max(-0.05, Math.min(0.05, (x / this.w - 0.5) * 0.34)) * this.w;
-    c.ty = Math.max(-0.045, Math.min(0.045, (y / this.h - 0.55) * 0.3)) * this.h;
+    // how close the lens comes, and as far to the side as it can go without looking past the edge of the picture
+    z = Math.min(1.36, 1 + (z - 1) * (this.w > this.h ? 2.2 : 1.4)); const room = (1 - 1 / z) * 0.46, keep = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+    c.tx = keep((x / this.w - 0.5) * 0.7, Math.max(0.02, room)) * this.w;
+    c.ty = keep((y / this.h - 0.5) * 0.6, Math.max(0.015, room * 0.9)) * this.h;
     c.tz = z;
   }
   unfocus() { this.cam.tx = this.cam.ty = 0; this.cam.tz = 1; }
@@ -279,8 +283,8 @@ export class Stage {
     // bodies stop on a hit; the light and sparks coming off it do not
     this.particles.step(stopped ? (ms / 1000) * 0.55 : dt);
     this.fx.step(stopped ? (ms / 1000) * 0.55 : dt);
-    const c = this.cam, real = ms / 1000, q = 1 - Math.exp(-real * 7);
-    [c.x, c.vx] = damp(c.x, c.vx, c.tx, 9.5, real); [c.y, c.vy] = damp(c.y, c.vy, c.ty, 9.5, real); [c.z, c.vz] = damp(c.z, c.vz, c.tz, 9.5, real);
+    const c = this.cam, real = ms / 1000, rate = c.tz > 1.001 ? 13 : 6, /* quick to come in, slow to leave */ q = 1 - Math.exp(-real * 7);
+    [c.x, c.vx] = damp(c.x, c.vx, c.tx, rate, real); [c.y, c.vy] = damp(c.y, c.vy, c.ty, rate, real); [c.z, c.vz] = damp(c.z, c.vz, c.tz, rate, real);
     c.shake = Math.max(0, c.shake - real * 2.8); c.kick *= Math.exp(-real * 9); c.punch = Math.max(0, c.punch - real * 4.5);
     const s = c.shake * c.shake * this.h * 0.017, t = performance.now() / 1000;
     this.sx = (Math.sin(t * 43) * 0.62 + Math.sin(t * 71 + 1) * 0.38) * s; this.sy = (Math.cos(t * 51) * 0.6 + Math.sin(t * 83) * 0.4) * s;
@@ -381,8 +385,8 @@ export class Stage {
     const still = f.mood === 'down', rate = f.mood === 'charging' ? 5 : f.mood === 'staggered' ? 3.4 : 1.9;
     const shiver = f.tremble ? Math.sin(this.time * 62) * 0.006 * f.tremble : 0;
     gl.uniform1f(u.uTime, this.time + f.seed); gl.uniform1f(u.uLoose, still || this.calm ? 0 : 1);
-    gl.uniform1f(u.uBreath, still ? 0 : Math.sin(this.time * rate + f.seed));
-    gl.uniform1f(u.uSway, still ? 0 : Math.sin(this.time * 0.9 + f.seed * 1.7) * 0.012);
+    gl.uniform1f(u.uBreath, still ? 0 : breathOf(this.time * rate + f.seed));
+    gl.uniform1f(u.uSway, still ? 0 : (Math.sin(this.time * 0.9 + f.seed * 1.7) * 0.7 + Math.sin(this.time * 0.37 + f.seed) * 0.5) * 0.014);
     gl.uniform1f(u.uLean, (f.lean + shiver) * flip); gl.uniform1f(u.uWhip, (f.whip + shiver) * flip);
     gl.uniform1f(u.uSquash, f.squash);
     gl.viewport(0, 0, px, px);
