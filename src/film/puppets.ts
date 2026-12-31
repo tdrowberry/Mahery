@@ -1,5 +1,6 @@
 import CAST from '../data/filmCast.json';
 import { asset } from '../lib/asset';
+import { beastBend, beastBones, beastSkin, lungs, manHips, manLegs, nearLeg, smooth, STILL, type Leg, type Man, type Beast, type Gait, type Mat, type Skin } from './limbs';
 import type { RGB } from './types';
 
 // The film's actors. Everyone is drawn once, on the model sheet the fights are drawn from, and that one
@@ -8,13 +9,16 @@ import type { RGB } from './types';
 // tools/art/film-cast.py cuts the sheets up and marks where the joints, eyes and mouths are.
 
 type P = [number, number];
-export type ViewId = 'f' | 'q' | 'b';
+/** from in front, half turned, from behind, and (the animals) from the side */
+export type ViewId = 'f' | 'q' | 'b' | 's';
 export interface Rig {
   w: number; h: number; /** which way a side view looks: 1 right, -1 left, 0 at us */ face: number;
   neck: P; waist: number; hip: number; chin: number; /** the length of the head */ head: number;
   eyes: number[][]; mouth: (number | string)[] | null; arms: P[][]; legs: P[][];
   /** where each part lies on the sheet: x, y, w, h, and its place in the whole figure */
   parts: number[][]; sheet: P;
+  /** an animal from the side: its legs, neck and tail (tools/art/film-beasts.py) */ beast?: Beast;
+  /** hip, knee, ankle and toe of each leg, for a figure whose legs are parts of their own (tools/art/film-legs.py) */ limbs?: Leg[];
 }
 export type CastId = string;
 export const rigOf = (id: CastId, view: ViewId): Rig | undefined => { const c = (CAST as unknown as Record<string, Partial<Record<ViewId, Rig>>>)[id]; return c?.[view] ?? c?.f; };
@@ -42,6 +46,8 @@ export interface Pose {
   jaw?: number;
   /** 1 is a full stride */
   walk?: number;
+  /** out of breath, 0 to 1 */
+  pant?: number;
 }
 export interface Key extends Pose { /** when it starts and how long it takes, in ms */ at?: number; ms?: number; /** where he has got to, in the picture */ x?: number; y?: number; h?: number; alpha?: number }
 export interface Actor extends Pose {
@@ -74,8 +80,14 @@ type M = [number, number, number, number, number, number];
 const turn = (p: P, deg: number): M => { const c = Math.cos(deg * RAD), s = Math.sin(deg * RAD); return [c, s, -s, c, p[0] - c * p[0] + s * p[1], p[1] - s * p[0] - c * p[1]]; };
 const mul = (a: M, b: M): M => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
 
-interface PartMesh { src: Float32Array; bones: Uint8Array; w: Float32Array; index: Uint16Array; box: number[] }
+interface PartMesh { src: Float32Array; bones: Uint8Array; w: Float32Array; index: Uint16Array; box: number[]; skin?: Skin }
 const HIP = 0, CHEST = 1, HEAD = 2, ARM = 3, LEG = 9;
+/** the parts in the order they are drawn, the furthest away first */
+export const orderOf = (rig: Rig): number[] => {
+  if (rig.beast) { const have = rig.beast.legs.flatMap((l, i) => (l ? [i] : [])); return [...have.flatMap((i, n) => (i > 1 ? [n + 1] : [])), 0, ...have.flatMap((i, n) => (i < 2 ? [n + 1] : []))]; }
+  const near = rig.limbs ? nearLeg(rig.limbs) : 0, legs = rig.limbs ? [4 - near, 3 + near] : [];
+  return rig.face ? [2, ...legs, 0, 1] : [...legs, 0, 1, 2];
+};
 
 /** which bones carry each point of a part */
 function mesh(rig: Rig, n: number): PartMesh {
@@ -85,7 +97,10 @@ function mesh(rig: Rig, n: number): PartMesh {
     const x = ox + Math.min(w, i * CELL), y = oy + Math.min(h, j * CELL);
     src[v * 2] = x; src[v * 2 + 1] = y;
     let b: [number, number, number] = [HIP, HIP, HIP], k: [number, number, number] = [1, 0, 0];
-    if (n > 0) { // an arm
+    if (n > 2 && rig.limbs) { // a leg
+      const L = rig.limbs[n - 3], at = LEG + (n - 3) * 3, hold = step(rig.hip, rig.hip + 190, y), shin = step(-70, 60, y - L[1][1]), foot = step(-34, 26, y - L[2][1]);
+      b = shin > 0 ? [at, at + 1, at + 2] : [HIP, at, at]; k = shin > 0 ? [1 - shin, shin * (1 - foot), shin * foot] : [1 - hold, hold, 0];
+    } else if (n > 0 && !rig.beast && rig.arms.length) { // an arm
       const [s, e, r] = rig.arms[n - 1], len = Math.hypot(r[0] - s[0], r[1] - s[1]), ux = (r[0] - s[0]) / len, uy = (r[1] - s[1]) / len, at = ARM + (n - 1) * 3;
       const lo = step(-46, 46, (x - e[0]) * ux + (y - e[1]) * uy), hand = step(-26, 26, (x - r[0]) * ux + (y - r[1]) * uy);
       b = [at, at + 1, at + 2]; k = [1 - lo, lo * (1 - hand), lo * hand];
@@ -93,7 +108,10 @@ function mesh(rig: Rig, n: number): PartMesh {
       const wide = rig.legs.length || rig.arms.length ? 0.22 : 0.05;
       const up = 1 - step(-18, rig.legs.length || rig.arms.length ? 54 : rig.head * 0.35, y - rig.neck[1] + Math.abs(x - rig.neck[0]) * wide - 8), chest = 1 - step(rig.waist - 70, rig.hip + 10, y);
       b = [HIP, CHEST, HEAD]; k = [(1 - chest) * (1 - up), chest * (1 - up), up];
-      if (rig.legs.length && y > rig.hip) {
+      if (rig.limbs) { // the thighs are on the body, and the cloth between them goes with both
+        const d = rig.limbs.map((l) => Math.abs(x - lerp(l[0][0], l[1][0], Math.min(1, Math.max(0, (y - l[0][1]) / (l[1][1] - l[0][1])))))), hold = step(rig.hip, rig.hip + 190, y) * (1 - step(105, 190, Math.min(...d))), m = step(-70, 70, d[0] - d[1]);
+        if (hold > 0) { b = [HIP, LEG, LEG + 3]; k = [1 - hold, hold * (1 - m), hold * m]; }
+      } else if (rig.legs.length && y > rig.hip) {
         const near = rig.legs.map((l) => { const a = y < l[1][1] ? 0 : 1, t = Math.min(1, Math.max(0, (y - l[a][1]) / (l[a + 1][1] - l[a][1]))); return Math.abs(x - lerp(l[a][0], l[a + 1][0], t)); });
         const m = near[0] <= near[1] ? 0 : 1, hold = step(rig.hip, rig.hip + 190, y) * (1 - step(105, 190, near[m])), shin = step(-60, 60, y - rig.legs[m][1][1]);
         b = [HIP, LEG + m * 2, LEG + m * 2 + 1]; k = [1 - hold, hold * (1 - shin), hold * shin];
@@ -102,7 +120,7 @@ function mesh(rig: Rig, n: number): PartMesh {
     bones.set(b, v * 3); wt.set(k, v * 3);
   }
   for (let j = 0, q = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; index.set([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx], q); q += 6; }
-  return { src, bones, w: wt, index, box };
+  return { src, bones, w: wt, index, box, skin: rig.beast && beastSkin(rig as Rig & { beast: Beast }, n, src) };
 }
 /** where the corner of an animal's mouth is on its three-quarter drawing, and then the tips of its ears */
 export const TENDER: Record<string, P[]> = {
@@ -112,12 +130,12 @@ export const TENDER: Record<string, P[]> = {
 const meshes = new WeakMap<Rig, PartMesh[]>();
 export const meshesOf = (rig: Rig) => { let m = meshes.get(rig); if (!m) { m = rig.parts.map((_, i) => mesh(rig, i)); meshes.set(rig, m); } return m; };
 
-const NUM = ['roll', 'tip', 'lean', 'head', 'brow', 'lids', 'smile', 'tender', 'jaw', 'walk', 'x', 'y', 'h', 'alpha'] as const;
+const NUM = ['roll', 'tip', 'lean', 'head', 'brow', 'lids', 'smile', 'tender', 'jaw', 'walk', 'pant', 'x', 'y', 'h', 'alpha'] as const;
 const VEC = ['near', 'far', 'gaze'] as const;
 export type Now = Required<Omit<Pose, 'near' | 'far' | 'gaze'>> & { near: number[]; far: number[]; gaze: number[]; x: number; y: number; h: number; alpha: number };
 /** where an actor has got to, this long into the shot */
 export function poseAt(a: Actor, ms: number): Now {
-  const now = { roll: 0, tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, tender: 0, jaw: 0, walk: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
+  const now = { roll: 0, tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, tender: 0, jaw: 0, walk: 0, pant: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
   for (const k of NUM) if (a[k] !== undefined) now[k] = a[k]!;
   for (const k of VEC) if (a[k]) now[k] = [...a[k]!];
   for (const key of a.keys ?? []) {
@@ -129,11 +147,67 @@ export function poseAt(a: Actor, ms: number): Now {
   return now;
 }
 
+/**
+ * How somebody walks: from the ground covered in the picture, so that a foot that is down stays where it is.
+ * A short way is gone in short steps and a long one in long steps, never in slow ones.
+ * @param wide how many times wider than high the picture is
+ */
+export function gaitOf(a: Actor, ms: number, wide: number, beat: number): Gait {
+  let at = { x: a.x, y: a.y, h: a.h, walk: a.walk ?? 0 }, phase = 0, out: Gait = STILL;
+  const keys = (a.keys ?? []).filter((k) => k.walk !== undefined || k.x !== undefined);
+  if (!keys.length) return at.walk ? { phase: ms / beat, stride: tallOf(rigOf(a.who, a.view ?? 'f')!) * 0.35, on: at.walk } : STILL;
+  for (const k of keys) {
+    const from = k.at ?? 0, long = Math.max(1, k.ms ?? 700), to = { x: k.x ?? at.x, y: k.y ?? at.y, h: k.h ?? at.h, walk: k.walk ?? at.walk }, h = (at.h + to.h) / 2;
+    if (to.walk > 0 && ms > from) {
+      const far = (Math.abs(to.x - at.x) * wide + Math.abs(to.y - at.y) * 0.4) / h, steps = Math.max(long / beat, far / 0.86, 0.5), k1 = Math.min(1, (ms - from) / long);
+      out = { phase: phase + steps * k1, stride: Math.max(0.12, (Math.abs(to.x - at.x) * wide) / h / steps), on: to.walk * smooth(0, 320, ms - from) * (1 - smooth(long - 60, long + 300, ms - from)) }; phase += steps * k1;
+    }
+    at = to;
+  }
+  return { ...out, phase, stride: out.stride * tallOf(rigOf(a.who, a.view ?? 'f')!) };
+}
+
 /** the figure's own size, so that antlers and head-dresses stand above a man instead of making him smaller */
 export const tallOf = (rig: Rig) => (rig.head === 228 ? rig.h - rig.chin + 232 : rig.h);
 
+const bodies = new WeakMap<Rig, M[]>(), frames = new WeakMap<Rig, Mat[]>();
+/** call this before a figure is drawn: its joints are worked out once for all of its parts */
+export const freshen = (rig: Rig) => { bodies.delete(rig); frames.delete(rig); };
+/** A person. The feet stand on the ground and the body is carried over them; a breath fills the chest and lifts the shoulders, and the head only follows. */
+function bendMan(rig: Rig & { limbs: Leg[] }, part: PartMesh, p: Now, t: number, seed: number, still: boolean, gait: Gait): Float32Array {
+  const dir = rig.face || 1, u = rig.h / 1400, every = 4.2 - p.pant * 2.6, air = still ? 0 : lungs(t, every), deep = 1 + p.pant * 2.4, ph = gait.phase * Math.PI * 2, on = gait.on;
+  let M = bodies.get(rig);
+  if (!M) {
+    const waist: P = [rig.neck[0], rig.waist], feet: P = [rig.neck[0], rig.h], hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
+    const hip = mul(mul(turn(hub, p.roll * dir), turn(feet, p.tip * dir)), still ? [1, 0, 0, 1, 0, 0] : manHips(rig as Man, gait, t, seed)), swing = on * Math.cos(ph) * (rig.face ? 1 : 0.25);
+    const chest = mul(hip, mul([1, 0, 0, 1, 0, -air * 3.4 * deep * u], turn(waist, p.lean * dir + (1 - on) * Math.sin(t * 0.47 + seed + 0.5) * 0.45 + on * (1.6 * dir + Math.sin(ph * 2) * 0.5) - air * 0.25 * deep * dir)));
+    const late = still ? 0 : lungs(t - every * 0.1, every), head = mul(chest, turn(rig.neck, p.head * dir - on * 1.2 * dir + Math.sin(t * 0.61 + 2) * 0.55 + Math.sin(t * 0.27 + seed) * 0.6 - (late - 0.5) * p.pant * 3 * dir));
+    M = [hip, chest, head];
+    rig.arms.forEach((a, i) => {
+      const [s, e, h] = i ? p.far : p.near, out = rig.face ? dir : i ? -1 : 1, go = i ? swing : -swing, sway = Math.sin(t * 0.7 + i * 2 + seed) * 0.7 + go * 15 - air * deep * 0.5;
+      const up = mul(chest, turn(a[0], (-s - sway) * out)), lo = mul(up, turn(a[1], -(e + on * (6 + 7 * Math.max(0, go))) * out)), hand = mul(lo, turn(a[2], -(h + go * 5) * out)); M!.push(up, lo, hand);
+    });
+    while (M.length < LEG) M.push(chest);
+    M.push(...manLegs(rig as Man, hip as Mat, gait, dir)); bodies.set(rig, M);
+  }
+  const n = part.src.length / 2, out = new Float32Array(n * 2), body = part === meshesOf(rig)[0], cy = rig.neck[1] + (rig.waist - rig.neck[1]) * 0.42, ry = (rig.waist - rig.neck[1]) * 0.6, fill = air * 0.011 * deep;
+  for (let v = 0; v < n; v++) {
+    let x = part.src[v * 2]; const y = part.src[v * 2 + 1]; let X = 0, Y = 0;
+    if (body && fill) x += (x - rig.neck[0]) * fill * Math.exp(-(((y - cy) / ry) ** 2)) * part.w[v * 3 + 1];
+    for (let k = 0; k < 3; k++) { const w = part.w[v * 3 + k]; if (!w) continue; const m = M[part.bones[v * 3 + k]]; X += w * (m[0] * x + m[2] * y + m[4]); Y += w * (m[1] * x + m[3] * y + m[5]); }
+    out[v * 2] = X; out[v * 2 + 1] = Y;
+  }
+  return out;
+}
+
 /** Bend a part. Returns points in the figure's own pixels. */
-export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: number, still: boolean): Float32Array {
+export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: number, still: boolean, gait: Gait = STILL): Float32Array {
+  if (rig.beast && part.skin) {
+    const beast = rig as Rig & { beast: Beast }, pose = { head: p.head, tip: p.tip, lean: p.lean, roll: p.roll, pant: still ? 0 : p.pant, gait }, T = still ? 0 : time;
+    if (!frames.has(rig)) frames.set(rig, beastBones(beast, pose, T, seed));
+    return beastBend(beast, part.src, part.skin, frames.get(rig)!, part === meshesOf(rig)[0], pose, T, seed);
+  }
+  if (rig.limbs) return bendMan(rig as Rig & { limbs: Leg[] }, part, p, still ? 0 : time + seed * 7.3, seed, still, gait);
   const t = still ? 0 : time + seed * 7.3, breath = Math.sin(t * 1.5), dir = rig.face || 1, people = rig.legs.length > 0 || rig.arms.length > 0;
   const stride = p.walk ? Math.sin(t * 5.2) * p.walk : 0, waist: P = [rig.neck[0], rig.waist], feet: P = [rig.neck[0], rig.h];
   const hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
