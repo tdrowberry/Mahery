@@ -195,7 +195,7 @@ function CompanionPage({ animal, level }: { animal: AnimalDef; level: number }) 
         <p>{role.text}</p>
         <TalentBars animal={animal} />
         <p className="muted small">Your {animal.name.toLowerCase()} decides for itself in a fight. When you play as the {animal.name.toLowerCase()}, you choose its abilities.</p>
-        <p className="muted small">It learns and grows as Mahery levels up.{next ? ` All its abilities get stronger at level ${next}.` : ' All its abilities are at their strongest.'}</p>
+        <p className="muted small">It learns and grows as Mahery levels up.{next ? ` Its attacks, healing, buffs and debuffs get stronger at level ${next}.` : ' Its abilities are at their strongest.'}</p>
       </div>
       <div className="leaf ab-panel">
         <div className="ab-title">Its Abilities</div>

@@ -49,7 +49,7 @@ export function ResultsScreen() {
         {(results.companion.learned.length > 0 || results.companion.stronger) && (
           <div className="companion-news">
             {results.companion.learned.map((k) => <div className="spoil" key={k.id}><AbilityIcon id={k.id} size={48} /><div><b>Your {getAnimal(save.animalId).name.toLowerCase()} learned {k.name}</b><i>{k.ranks[0].summary}</i></div></div>)}
-            {results.companion.stronger && <p>All of your {getAnimal(save.animalId).name.toLowerCase()}'s abilities grew stronger.</p>}
+            {results.companion.stronger && <p>Your {getAnimal(save.animalId).name.toLowerCase()}'s attacks, healing, buffs and debuffs grew stronger.</p>}
           </div>
         )}
         <div className="spoils">

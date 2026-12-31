@@ -26,7 +26,7 @@ export const TALENT_OF: Record<CompanionKind, CompanionTalent> = {
 const SIGNATURE_TALENT: Record<CompanionRole, CompanionTalent> = { striker: 'attack', mender: 'heal', guardian: 'boost', tracker: 'hinder' };
 export const talentOf = (animal: AnimalDef, kind: CompanionKind) => (kind === 'signature' ? SIGNATURE_TALENT[animal.companionRole] : TALENT_OF[kind]);
 
-/** Mahery's level when each move is learned, and when all of them grow stronger. */
+/** Mahery's level when each move is learned, and when they grow stronger (all but `stand`). */
 export const COMPANION_LEARNS: Record<CompanionKind, number> = { nudge: 1, stand: 1, nuzzle: 1, harry: 2, bite: 3, rallyCry: 5, signature: 7 };
 export const COMPANION_RANK_LEVELS = [1, 8, 14];
 export const companionRankAt = (level: number) => COMPANION_RANK_LEVELS.filter((l) => level >= l).length;
