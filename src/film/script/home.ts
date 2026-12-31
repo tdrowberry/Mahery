@@ -72,7 +72,7 @@ export const final = {
     hush(4600, { shot: k.facing('campfire', 'yorrun', { brow: 0.5, gaze: [0.4, 0.3], keys: [{ lids: 0.9, at: 1700, ms: 700 }, { lids: 0, gaze: [0.7, -0.2], brow: 0.2, at: 3300, ms: 500 }] }, { from: [0.42, 0.46, 0.84], end: [0.39, 0.45, 0.66], ms: 5400 }), bed: { fire: 0.6, heart: 0.7 } }),
     tell('And his son was looking at me the way I once looked at him.', { hold: 5200, shot: onSon({ via: 'dissolve', viaMs: 600, from: [0.6, 0.55, 0.6], end: [0.63, 0.56, 0.4], ms: 5600 }), acts: [cue('beat', 1200, 0.7), cue('beat', 2500, 0.7)] }),
     tell(`The ${k.low} had stopped giving. Whatever I did now, I would do with my own hand.`, { hold: 6000, shot: k.loom('campfire', { look: -1, x: 0.64, gaze: [0.6, 0.1], keys: [{ gaze: [0, 0.8], head: 8, at: 2600, ms: 900 }] }, { via: 'dissolve', viaMs: 700 }) }),
-    ...lines(k, 'after', { shot: k.two('campfire', { it: { x: 0.26, look: 1, gaze: [0.4, 0] }, him: { x: 0.62, look: 1, brow: 0.3 } }) }, on('campfire', [k.mate(0.44, 'near', { look: 1 })], { via: 'dissolve', viaMs: 700 })),
+    ...lines(k, 'after', { shot: k.two('campfire', { it: { x: k.a.id === 'eagle' ? 0.17 : 0.26, look: 1, gaze: [0.4, 0] }, him: { x: k.a.id === 'eagle' ? 0.76 : 0.62, look: 1, brow: 0.3 } }) }, on('campfire', [k.mate(0.44, 'near', { look: 1 })], { via: 'dissolve', viaMs: 700 })),
   ],
 };
 
@@ -102,9 +102,9 @@ export const banish = (k: Kit): Beat[] => [
   hush(3600, { music: 'none', bed: { fire: 0.6, heart: 1 }, shot: on('campfire', [k.me(0.5, 'close', { brow: -1, look: 1, keys: [{ lids: 1, brow: 0.4, at: 900, ms: 700 }, { lids: 0, at: 2500, ms: 500 }] })], { from: [0.52, 0.44, 0.5], end: [0.5, 0.45, 0.74], ms: 3600 }), acts: [cue('riser', 300, 0.7), cue('breath', 1500, 1.4)] }),
   tell('I put the knife down, and I held out my hand, the way my father did.', { bed: { fire: 0.7 }, hold: 8200, shot: on('campfire', gripped(k.ME, 'yorrun', { come: 3700, meet: 6200 }), { via: 'dissolve', viaMs: 1000, end: [0.52, 0.52, 0.86], ms: 9000 }), acts: [cue('hope', 5200, 0.8)] }),
   k.mah('Get up, Yorrun. Enough people have died.', { music: 'camp', hold: 4400, shot: k.facing('campfire', 'yorrun', { brow: 0.4 }) }),
-  he('I would never have done this for you.', { hold: 3800, shot: on('campfire', [yorrun({ ...beaten, brow: 1 }, 0.6)], push([0.56, 0.46, 0.84], [0.57, 0.45, 0.7], 4000)) }),
+  he('I would never have done this for you.', { hold: 3800, shot: on('campfire', [yorrun({ ...beaten, brow: 0.6 }, 0.6)], push([0.56, 0.46, 0.84], [0.57, 0.45, 0.7], 4000)) }),
   k.mah('You did. Once. So now you walk, the way I did, and you do not come back.', { shot: k.facing('campfire', 'yorrun', { brow: -0.1 }, push([0.44, 0.46, 0.9], [0.4, 0.45, 0.72], 8000)) }),
-  he('Why?', { hold: 3000, shot: k.past('campfire', yorrun({ head: -4, gaze: [-0.4, -0.3], brow: 1 }, 0.66)) }),
+  he('Why?', { hold: 3000, shot: k.past('campfire', yorrun({ head: -4, gaze: [-0.4, -0.3], brow: 0.6 }, 0.66)) }),
   k.mah('Because your son is watching.', { hold: 5000, shot: onSon({ via: 'dissolve', viaMs: 500, from: [0.62, 0.55, 0.5], end: [0.6, 0.54, 0.62], ms: 5200 }), voice: 'over', acts: [cue('hope', 700, 1)] }),
   tell('He walked out at first light, by the same path I had. At the edge of the camp he stopped, and tilted his head. I think his wolf had said something.', { hold: 9500, bed: { wind: 0.6 }, shot: at('n-path', 'valley', [stand('yorrun', 0.512, 0.44, { view: 'b', y: 0.97, walk: 1, shadow: 1.2, dark: 0.55, light: [0.9, 0.8, 0.76], rim: [1, 0.72, 0.34], keys: [{ x: 0.528, h: 0.27, y: 0.8, walk: 1, at: 0, ms: 4600 }, { walk: 0, at: 4700, ms: 300 }, { head: 13, at: 6000, ms: 900 }] })], { via: 'dissolve', viaMs: 1400, from: [0.5, 0.56, 0.84], end: [0.5, 0.56, 0.7], ms: 10000 }), acts: [cue('steps', 300, 0.7), cue('steps', 2500, 0.6), cue('breath', 6200, 0.8)] }),
   tell('The clan had no chief now, so they knelt to me. It was all they knew.', { hold: 5200, bed: { fire: 0.7 }, shot: at('n-kneel', 'dawn', [k.meAt(0.51, 0.6, { view: 'b', y: 1.04 })], { via: 'dissolve', viaMs: 1200, end: [0.5, 0.56, 0.86] }) }),

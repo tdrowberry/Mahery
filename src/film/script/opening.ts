@@ -52,7 +52,7 @@ export const bonding = (k: Kit): Beat[] => {
   return [
     tell(`It was ${/^[aeiou]/i.test(a.name) ? 'an' : 'a'} ${k.low}${a.id === 'wolf' ? ', like my father’s' : ''}. It could have left me there on any of those three nights.`, { hold: 5600, bed: { night: 0.6, drone: 0.4 }, music: 'none', acts: [cue('breath', 300), k.call(1500, 0.6)], shot: on('grass', [k.mate(0.54, 'near', { view: 'f', alpha: 0, keys: [{ alpha: 1, at: 200, ms: 2200 }] })], { via: 'black', viaMs: 700 }) }),
     tell('It put its head against mine, and something in us joined. I felt its heart beating next to my own.', {
-      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: at('p16', 'grass', [k.mate(0.1, 'near', { x: 0.02, y: 0.1, h: 0.5, look: 1, roll: 20, keys: [{ x: bx, y: by, roll: turn, at: 200, ms: 2100 }, { lids: 1, at: 2200, ms: 700 }] })], { look: 'filmNight', via: 'dissolve', viaMs: 1300, from: [0.44, 0.5, 0.92], end: [0.36, 0.52, 0.66], ms: 7000 }),
+      hold: 7000, bed: { night: 0.4, heart: 0.8 }, shot: at('p16', 'grass', [k.mate(0.1, 'near', { x: 0.02, y: 0.1, h: 0.5, look: 1, roll: 20, keys: [{ x: bx, y: by, roll: turn, at: 200, ms: 2100 }, { lids: 1, at: 2200, ms: 700 }] })], { look: 'filmNight', via: 'dissolve', viaMs: 1300, from: [0.44, 0.5, 0.92], end: [0.32, 0.52, 0.66], ms: 7000 }),
       acts: [cue('bond', 1800, 1), { do: 'light', x: 0.38, y: 0.72, n: 18, at: 2000, color: [1, 0.78, 0.36] }, cue('beat', 2600, 0.8), cue('beat', 2850, 0.6), cue('beat', 4000, 0.8), cue('beat', 4250, 0.6)],
     }),
     say('Mahery', '...I can hear you.', { who: 'man', hold: 3400, shot: on('grass', [boy(0.5, { brow: 1, lids: 1, gaze: [0.4, -0.2], ...gold, keys: [{ lids: 0, at: 300, ms: 500 }] })], { end: [0.5, 0.46, 0.8] }) }),

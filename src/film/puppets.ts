@@ -192,7 +192,7 @@ void main(){
     vec2 mid=uEyes>1?(uEye[0].xy+uEye[1].xy)*.5:uEye[0].xy+vec2(uDir*30.,0.);
     for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; float in_=sign(mid.x-e.x); vec2 q=vSrc-e.xy;
       float lift=gau(q-vec2(in_*e.z*.75,-e.w*2.3),vec2(e.z*1.25,e.w*1.9))-gau(q-vec2(-in_*e.z*1.2,-e.w*2.5),vec2(e.z*1.3,e.w*1.9))*.55;
-      float kind=max(uBrow,0.); if(kind>.01) lift=mix(lift,gau(q-vec2(in_*e.z*.8,-e.w*2.5),vec2(e.z*1.2,e.w*2.9))*1.75-gau(q-vec2(-in_*e.z*1.25,-e.w*2.4),vec2(e.z*1.2,e.w*2.7))*.95,min(1.,kind*1.6));
+      float kind=max(uBrow,0.); if(kind>.01) lift=mix(lift,gau(q-vec2(in_*e.z*.8,-e.w*2.5),vec2(e.z*1.2,e.w*2.9))*1.45-gau(q-vec2(-in_*e.z*1.25,-e.w*2.4),vec2(e.z*1.2,e.w*2.7))*.95,min(1.,kind*1.6));
       s.y+=uBrow*lift*7.*u*(e.z/14./max(u,.01)>1.6?.8:1.);
       vec2 r=q/e.zw; float R=dot(r,r);
       if(R<1.7){ s.xy-=uGaze*e.zw*vec2(.34,.3)*(1.-smoothstep(.2,1.3,R)); }

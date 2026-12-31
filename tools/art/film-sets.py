@@ -89,7 +89,8 @@ if __name__ == '__main__':
     data = json.load(open(DATA)); only = sys.argv[1:]
     for id, (src, fn) in SETS.items():
         if only and id not in only: continue
-        v = np.stack(loops.read(next(p for p in (f'{ART}{src}.mp4', f'{os.path.dirname(os.path.abspath(__file__))}/footage/{src}.mp4') if os.path.exists(p)))); f, g, m = fn(v[::6].astype(np.float32))
+        v = np.stack(loops.read(next(p for p in (f'{ART}{src}.mp4', f'{os.path.dirname(os.path.abspath(__file__))}/footage/{src}.mp4') if os.path.exists(p))))   # his eyes roll out of the picture in the first half of it: only the second is used, there and back
+        v = np.concatenate([v[80:133], v[132:80:-1]]) if id == 'n-sit' else v; f, g, m = fn(v[::6].astype(np.float32))
         out = np.stack([(night if id == 'n-snownight' else (lambda q: q))(x * (1 - m) + g * m) for x in v.astype(np.float32)]); out = LAST.get(id, lambda o: o)(out).clip(0, 255).astype(np.uint8)
         loops.enc(out, f'{ART}{id}.mp4', 21); cv2.imwrite(f'{ART}{id}.webp', out[0], [cv2.IMWRITE_WEBP_QUALITY, 88]); data[id] = {**data.get(src, data.get(id, {'w': 1152, 'h': 512, 'ms': 3000, 'at': [.5, .5], 'loop': True}))}; print(id)
     open(DATA, 'w').write('{\n' + ',\n'.join(f'  {json.dumps(k)}: {json.dumps(v, separators=(",", ":"))}' for k, v in data.items()) + '\n}\n')
