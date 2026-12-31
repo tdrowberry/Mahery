@@ -81,9 +81,9 @@ Chosen at the bond and changeable at any time. It takes effect from the next fig
 
 | Name | Enemy Health | Enemy damage | Enemy Footing |
 |---|---|---|---|
-| Wanderer | 76% | 68% | 1 less, never below 2 |
-| Hunter (the intended fight) | 112% | 118% | as designed |
-| Heroic | 126% | 132% | 1 more, except beasts |
+| Wanderer (easy) | 76% | 68% | 1 less, never below 2 |
+| Hunter (normal, the intended fight) | 112% | 118% | as designed |
+| Heroic (hard) | 126% | 132% | 1 more, except beasts |
 
 ## The eleven animals
 
@@ -91,17 +91,17 @@ Source: `src/data/animals.ts`. The animal changes the starting attributes, the s
 
 | Animal | Plays as | Vit | Str | Ins | Spd | Signature | At rank 1 |
 |---|---|---|---|---|---|---|---|
-| Bear | Tank, sustain | +3 | +2 | 0 | −2 | Hibernator's Resolve | For 2 turns every enemy turns on you; take 40% less damage and return 25% |
-| Moose | Bruiser, control | +3 | +2 | −1 | −1 | Antler Charge | 140% Strength, 70% to another enemy behind, 4 Impact |
-| Boar | Glass cannon | 0 | +3 | −1 | +1 | Reckless Rampage | 110% Strength, up to 140% more the lower your Health |
-| Wolf | Debuff synergy | +1 | +1 | +1 | +2 | Pack Instinct | 125% Strength, +30% for each condition or stack on the target, up to 5 |
-| Elk | Support | +1 | +1 | +2 | 0 | Herd's Blessing | Both gain 25% Strength and Speed for 3 turns, and 10 Bond; alone, Instinct and a shield instead |
-| Platypus | Control, poison | +1 | 0 | +3 | +1 | Venom Spur | 70% Strength, +30% for each stack of Poison already there; Poison for 4 turns, Slow by 30% for 2 |
-| Mountain Lion | Burst | −1 | +2 | 0 | +2 | Ambush Pounce | 150% Strength; +50% in round 1, +70% under 35% Health |
-| Bobcat | Crit, bleed | −1 | +1 | +1 | +3 | Shadow Stalk | 120% Strength, always critical, and Bleed for 3 turns |
-| Buffalo | Tank, AOE | +4 | +1 | −1 | −2 | Unstoppable Stampede | 90% Strength to all, 2 Impact each, clears conditions and heals |
-| Eagle | Delayed burst | −1 | +2 | +1 | +1 | Skyfall Dive | Leap away; next turn 220% Strength, ignoring half of shields, 4 Impact |
-| Falcon | Tempo | 0 | +1 | +1 | +4 | Wind Sprint | Every other ability is ready again and you keep your turn, with 20% Speed and 10% Strength for 2 turns |
+| Bear | Tank, sustain | +4 | +1 | 0 | −1 | Hibernator's Resolve | For 2 turns every enemy turns on you. Take 30% less damage and throw 25% of it back. |
+| Moose | Bruiser, control | +3 | +2 | −1 | +1 | Antler Charge | Deal 140% Strength damage, then 70% to another enemy behind. Hits like a falling tree: 4 Impact. |
+| Boar | Reckless attacker | +2 | +3 | 0 | +1 | Reckless Rampage | Deal 130% Strength damage, plus up to 140% more the lower your Health. Heal 30% Strength. |
+| Wolf | Debuff synergy | +3 | +3 | +1 | +1 | Pack Instinct | Deal 125% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts. Your companion then strikes the Marked or most wounded enemy for 70% of its Strength. |
+| Elk | Support | +1 | +1 | +2 | +1 | Herd's Blessing | Mahery and the companion gain +25% Strength and Speed for 3 turns, and +10 Bond. Alone: +25% Instinct and a 200% Vitality shield. |
+| Platypus | Control, poison | 0 | 0 | +3 | +1 | Venom Spur | Deal 70% Strength damage, +21% per stack of Poison already there. Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns. |
+| Mountain Lion | Burst | +1 | +3 | 0 | +2 | Ambush Pounce | Deal 150% Strength damage. +75% in round 1; +105% against targets under 35% Health. |
+| Bobcat | Crit, bleed | +1 | +1 | +1 | +2 | Shadow Stalk | Deal 90% Strength damage, always critical, and Bleed for 20% Strength a turn over 3 turns. Blur: the next single hit misses. |
+| Buffalo | Tank, AOE | +3 | +2 | −1 | 0 | Unstoppable Stampede | Deal 85% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 70% Instinct. |
+| Eagle | Delayed burst | +2 | +2 | +1 | +1 | Skyfall Dive | Leap out of reach. Next turn, before you act: 220% Strength damage that ignores 50% of shields, with 4 Impact. |
+| Falcon | Tempo | 0 | +1 | +1 | +3 | Wind Sprint | Every other ability is ready again, and you keep your turn, with +20% Speed and +10% Strength for 2 turns. |
 
 ## Abilities
 
@@ -306,6 +306,7 @@ These were made up for the script. They were listed for Tyler, who approved the 
 - Yorrun says something to his son that Mahery does not hear.
 
 How the game will make money is left for later. One thing to remember then: on Google Play, a free app can never become a paid one ([PLAY_STORE.md](PLAY_STORE.md)).
+- **All eleven animals are equally strong.** The choice is about how you like to fight. How hard the game is comes from the difficulty, which says (easy), (normal) or (hard) under its name.
 
 ## Questions for Tyler
 

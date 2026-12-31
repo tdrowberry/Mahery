@@ -109,7 +109,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'viperAmbusher', ch: 1, role: 'striker', name: 'Viper Ambusher', color: '#6a8f3e', art: 'enemy-snake',
     description: 'Leaner and faster. It waits until the poison is in, then it only needs one clean strike.',
-    hp: 0.86, str: 0.95, footing: 3, speed: 14, evasion: 0.05, loot: drops('instinct1', 'vitality1'),
+    hp: 0.86, str: 1.06, footing: 3, speed: 14, evasion: 0.05, loot: drops('instinct1', 'vitality1'),
     moves: {
       fang: m('Seeking Fang', BITE, [hit(0.95, vs('poison', 0.25))], { w: 3 }),
       coiled: m('Coiled Strike', HEAVY, [hit(2.6)], { w: 3, cd: 3, windup: true }),
@@ -195,7 +195,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'vethra', ch: 2, role: 'boss', name: 'Vethra', title: 'the Weaver', color: '#2e2440', art: 'enemy-spider',
     description: 'Leader of the spider tribe in the webbed forest. Nobody who comes to him is allowed to leave.',
-    hp: 3.7, str: 1.14, footing: 6, speed: 10, marks: 50, guaranteedLoot: 'speed4', loot: [{ itemId: 'speed3', chance: 0.14 }, { itemId: 'instinct3', chance: 0.1 }],
+    hp: 3.7, str: 1.2, footing: 6, speed: 10, marks: 50, guaranteedLoot: 'speed4', loot: [{ itemId: 'speed3', chance: 0.14 }, { itemId: 'instinct3', chance: 0.1 }],
     moves: {
       cast: m('Cast the Net', ['web', 'aoe'], [hit(0.45), put('speedDown', 2, 0.3)], { on: 'allEnemies' }),
       bind: m('Closing Web', ['web', 'cast'], [hit(0.7), { kind: 'stunIf', status: 'speedDown' }]),
@@ -225,7 +225,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'snapper', ch: 3, role: 'guardian', name: 'Broken Pack Snapper', color: '#6b7a5e', art: 'enemy-crocodile',
     description: 'Hide like river stone. It plants itself in front of the others and dares you to move it.',
-    hp: 1, str: 1.1, footing: 5, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
+    hp: 1, str: 1.3, footing: 6, speed: 7, armor: 0.3, loot: drops('vitality2', 'guard2'),
     moves: {
       bulwark: m('Bulwark', ['shield', 'cast'], [self('protect', 1, 1), wall(1.3)], { w: 6, cd: 2, on: 'self', ai: { hasAllies: true, selfLacksStatus: 'protect' } }),
       bite: m('Crushing Bite', BITE, [hit(1.05)], { w: 3 }),
@@ -247,7 +247,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'siltCaller', ch: 3, role: 'mender', name: 'Silt Caller', color: '#7d8a66', art: 'enemy-crocodile',
     description: 'It speaks to the river, and the river closes wounds.',
-    hp: 0.68, str: 0.85, footing: 4, speed: 8, armor: 0.1, loot: drops('instinct2', 'guard2'),
+    hp: 0.56, str: 0.85, footing: 4, speed: 8, armor: 0.1, loot: drops('instinct2', 'guard2'),
     moves: {
       tide: m('Healing Silt', ['heal', 'cast'], [mend(1.45)], { w: 5, cd: 2, on: 'allAllies', ai: { allyHealthBelowPct: 0.75, priority: true } }),
       harden: m('Mud Armor', ['shield', 'cast'], [put('armor', 2, 0.4)], { w: 3, cd: 3, on: 'ally' }),
@@ -258,7 +258,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'drevik', ch: 3, role: 'boss', name: 'Drevik', title: 'the Drowned', color: '#425440', art: 'enemy-crocodile',
     description: 'Leader of the crocodile tribe on the river road. He drowned his own brothers for it, and it was not enough.',
-    hp: 3.35, str: 1.2, footing: 7, speed: 8, armor: 0.25, marks: 65, guaranteedLoot: 'vitality5', loot: [{ itemId: 'guard3', chance: 0.14 }, { itemId: 'vitality3', chance: 0.1 }],
+    hp: 3.35, str: 1.26, footing: 7, speed: 8, armor: 0.25, marks: 65, guaranteedLoot: 'vitality5', loot: [{ itemId: 'guard3', chance: 0.14 }, { itemId: 'vitality3', chance: 0.1 }],
     moves: {
       clamp: m('Clamp Down', ['shadow', 'charge'], [hit(0.9), put('speedDown', 2, 0.35)]),
       sweep: m('Undertow', ['charge', 'aoe'], [hit(0.75)], { on: 'allEnemies' }),
@@ -277,7 +277,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'carrionBird', ch: 4, role: 'beast', name: 'Carrion Bird', color: '#8a6d4a', art: 'beast-vulture', scale: 0.62,
     description: 'It only lands when it thinks you are finished.',
-    hp: 0.42, str: 0.76, footing: 2, speed: 14, loot: drops('speed2', 'instinct2', 0.012),
+    hp: 0.42, str: 0.86, footing: 2, speed: 14, loot: drops('speed2', 'instinct2', 0.012),
     moves: {
       peck: m('Peck', BITE, [hit(0.95, { execute: { belowPct: 0.4, bonus: 0.6 } })], { w: 3 }),
       tear: m('Tear Open', ['slash', 'charge'], [hit(0.6), bleed(0.26)], { w: 2, cd: 1 }),
@@ -437,7 +437,7 @@ const ROSTER: EnemyDef[] = [
   enemy({
     id: 'yorrun', ch: 6, role: 'boss', name: 'Yorrun', title: 'the Old Chief', color: '#6e2620', art: 'oldChief', scale: 1.25,
     description: 'Chief for longer than Mahery has been alive. The gods never forbade his bond, but his wolf was killed when he was young, and he has been alone since. He killed Mahery’s father for sparing an enemy.',
-    hp: 3.3, str: 1.17, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
+    hp: 3.3, str: 1.23, footing: 11, speed: 15, armor: 0.1, marks: 150, guaranteedLoot: 'guard5', loot: [{ itemId: 'strength5', chance: 0.22 }, { itemId: 'guard5', chance: 0.17 }],
     moves: {
       bite: m('Direwolf Bite', BITE, [hit(0.9), bleed(0.22)]),
       mercy: m('No Mercy', ['skull', 'aoe'], [hit(0.45), put('weaken', 3, 0.18), put('rot', 3, 0.5)], { on: 'allEnemies' }),

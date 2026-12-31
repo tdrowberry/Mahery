@@ -38,7 +38,7 @@ const bear: AnimalDef = {
   personality: 'Proud, steady, slow to anger, immovable once he digs in.',
   color: '#8b5a2b',
   art: 'bear',
-  baseStatMods: { vitality: 3, strength: 2, instinct: 0, speed: -2 },
+  baseStatMods: { vitality: 4, strength: 1, instinct: 0, speed: -1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Bear Slash', flavor: 'A heavy, open-pawed swipe. Nothing fancy, nothing wasted.' },
     guardStance: { name: 'Thick Hide', flavor: 'Mahery plants his feet and lets the hits land where they do the least.' },
@@ -59,7 +59,7 @@ const bear: AnimalDef = {
     unmake: { name: 'Strip the Bark', flavor: 'One rake takes the shell off a tree. Or the burrs off a friend.' },
   },
   companionRole: 'guardian',
-  companionTalents: { attack: 3, heal: 3, boost: 5, hinder: 1 },
+  companionTalents: { attack: 3, heal: 2, boost: 5, hinder: 2 },
   companionSkillFlavor: {
     nudge: { name: 'Paw Swat', flavor: 'A quick cuff, more warning than wound.' },
     bite: { name: 'Jaw Clamp', flavor: 'He locks on and does not let go.' },
@@ -76,11 +76,11 @@ const bear: AnimalDef = {
     anim: 'cast',
     target: 'self',
     ranks: [
-      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 40% less damage and throw 25% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.4, extra: 0.25, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 46% less damage and throw 35% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.46, extra: 0.35, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 52% less damage and throw 45% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.52, extra: 0.45, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 58% less damage and throw 55% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.58, extra: 0.55, target: 'self' }] },
-      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 64% less damage and throw 65% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.64, extra: 0.65, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 30% less damage and throw 25% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.3, extra: 0.25, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 36% less damage and throw 35% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.36, extra: 0.35, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 42% less damage and throw 45% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.42, extra: 0.45, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 48% less damage and throw 55% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.48, extra: 0.55, target: 'self' }] },
+      { spiritCost: 12, cooldown: 5, summary: "For 2 turns every enemy turns on you. Take 54% less damage and throw 65% of it back.", effects: [{ kind: 'status', status: 'resolve', duration: 2, magnitude: 0.54, extra: 0.65, target: 'self' }] },
     ],
   }),
   voice: voice({
@@ -120,7 +120,7 @@ const moose: AnimalDef = {
   personality: 'Blunt, forceful, protective, hard to move once he plants himself.',
   color: '#6b4a2e',
   art: 'moose',
-  baseStatMods: { vitality: 3, strength: 2, instinct: -1, speed: -1 },
+  baseStatMods: { vitality: 3, strength: 2, instinct: -1, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Antler Jab', flavor: 'Head down, shoulders in. The antlers do the rest.' },
     guardStance: { name: 'Broadside Stance', flavor: 'Turn the broad side to the threat and refuse to be moved.' },
@@ -159,10 +159,10 @@ const moose: AnimalDef = {
     target: 'enemy',
     ranks: [
       { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 140% Strength damage, then 70% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.4 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.7 } }] },
-      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 157% Strength damage, then 80% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.57 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.8 } }] },
-      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 175% Strength damage, then 90% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.75 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.9 } }] },
-      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 193% Strength damage, then 100% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.93 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 1 } }] },
-      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 210% Strength damage, then 110% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 2.1 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 1.1 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 148% Strength damage, then 78% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.48 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.78 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 156% Strength damage, then 86% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.56 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.86 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 164% Strength damage, then 94% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.64 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 0.94 } }] },
+      { spiritCost: 10, cooldown: 4, impact: 4, summary: "Deal 172% Strength damage, then 100% to another enemy behind. Hits like a falling tree: 4 Impact.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.72 }, { kind: 'special', key: 'splashBehind', params: { multiplier: 1 } }] },
     ],
   }),
   voice: voice({
@@ -182,12 +182,12 @@ const boar: AnimalDef = {
   id: 'boar',
   name: 'Boar',
   tagline: 'Hurts more the more it bleeds. Never backs down.',
-  playstyle: 'Glass cannon',
+  playstyle: 'Reckless attacker',
   physicalTraits: 'Half boar: tusks, pointed ears, bristles to the wrist.',
   personality: 'Brash, quick to anger, reckless, never backs down.',
   color: '#5a3a2a',
   art: 'boar',
-  baseStatMods: { vitality: 1, strength: 3, instinct: 0, speed: 1 },
+  baseStatMods: { vitality: 2, strength: 3, instinct: 0, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Tusk Stab', flavor: 'Short, ugly, effective.' },
     guardStance: { name: 'Bristled Hide', flavor: 'The hair on his arms stands up like wire.' },
@@ -208,7 +208,7 @@ const boar: AnimalDef = {
     unmake: { name: 'Root It Out', flavor: 'Snout under, and up it comes, whatever it was.' },
   },
   companionRole: 'striker',
-  companionTalents: { attack: 5, heal: 1, boost: 3, hinder: 3 },
+  companionTalents: { attack: 5, heal: 2, boost: 2, hinder: 3 },
   companionSkillFlavor: {
     nudge: { name: 'Snout Shove', flavor: 'Short, rude, effective.' },
     bite: { name: 'Tusk Gore', flavor: 'He does not hold back on this one.' },
@@ -225,11 +225,11 @@ const boar: AnimalDef = {
     anim: 'charge',
     target: 'enemy',
     ranks: [
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 110% Strength damage, plus up to 140% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.1, bonus: 1.4 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 120% Strength damage, plus up to 165% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.2, bonus: 1.65 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 130% Strength damage, plus up to 190% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.3, bonus: 1.9 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 140% Strength damage, plus up to 215% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.4, bonus: 2.15 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 150% Strength damage, plus up to 240% more the lower your Health.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.5, bonus: 2.4 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 3, summary: "Deal 130% Strength damage, plus up to 140% more the lower your Health. Heal 30% Strength.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.3, bonus: 1.4 } }, { kind: 'heal', scaling: 'strength', multiplier: 0.3 }] },
+      { spiritCost: 8, cooldown: 3, impact: 3, summary: "Deal 145% Strength damage, plus up to 160% more the lower your Health. Heal 40% Strength.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.45, bonus: 1.6 } }, { kind: 'heal', scaling: 'strength', multiplier: 0.4 }] },
+      { spiritCost: 8, cooldown: 3, impact: 3, summary: "Deal 160% Strength damage, plus up to 180% more the lower your Health. Heal 50% Strength.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.6, bonus: 1.8 } }, { kind: 'heal', scaling: 'strength', multiplier: 0.5 }] },
+      { spiritCost: 8, cooldown: 3, impact: 3, summary: "Deal 175% Strength damage, plus up to 200% more the lower your Health. Heal 60% Strength.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.75, bonus: 2 } }, { kind: 'heal', scaling: 'strength', multiplier: 0.6 }] },
+      { spiritCost: 8, cooldown: 3, impact: 3, summary: "Deal 190% Strength damage, plus up to 220% more the lower your Health. Heal 70% Strength.", effects: [{ kind: 'special', key: 'rampage', params: { base: 1.9, bonus: 2.2 } }, { kind: 'heal', scaling: 'strength', multiplier: 0.7 }] },
     ],
   }),
   voice: voice({
@@ -254,7 +254,7 @@ const wolf: AnimalDef = {
   personality: "Loyal, reads people fast, restless when he's alone.",
   color: '#6e6e78',
   art: 'wolf',
-  baseStatMods: { vitality: 4, strength: 4, instinct: 1, speed: 1 },
+  baseStatMods: { vitality: 3, strength: 3, instinct: 1, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Fang Rake', flavor: 'In, bite, out. Never linger.' },
     guardStance: { name: 'Bristle Guard', flavor: 'Hackles up, weight low, ready for whatever comes.' },
@@ -275,7 +275,7 @@ const wolf: AnimalDef = {
     unmake: { name: 'Shake the Scruff', flavor: 'Jaws in the scruff and one hard shake. It works on friend and foe.' },
   },
   companionRole: 'tracker',
-  companionTalents: { attack: 3, heal: 2, boost: 3, hinder: 4 },
+  companionTalents: { attack: 3, heal: 3, boost: 2, hinder: 4 },
   companionSkillFlavor: {
     nudge: { name: 'Fang Nip', flavor: 'Quick, testing, never lingers.' },
     bite: { name: 'Throat Hold', flavor: 'He commits fully when it counts.' },
@@ -292,11 +292,11 @@ const wolf: AnimalDef = {
     anim: 'strike',
     target: 'enemy',
     ranks: [
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 125% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.25, perDebuff: 0.30, cap: 5 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 135% Strength damage, +34% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.35, perDebuff: 0.34, cap: 5 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 145% Strength damage, +38% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.45, perDebuff: 0.38, cap: 5 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 155% Strength damage, +42% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.55, perDebuff: 0.42, cap: 5 } }] },
-      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 165% Strength damage, +46% for each negative effect or stack on the target (up to 5). Staggered counts.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.65, perDebuff: 0.46, cap: 5 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 125% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts. Your companion then strikes the Marked or most wounded enemy for 70% of its Strength.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.25, perDebuff: 0.3, cap: 5 } }, { kind: 'special', key: 'allyStrikes', params: { multiplier: 0.7 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 135% Strength damage, +36% for each negative effect or stack on the target (up to 5). Staggered counts. Your companion then strikes the Marked or most wounded enemy for 90% of its Strength.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.35, perDebuff: 0.36, cap: 5 } }, { kind: 'special', key: 'allyStrikes', params: { multiplier: 0.9 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 145% Strength damage, +42% for each negative effect or stack on the target (up to 5). Staggered counts. Your companion then strikes the Marked or most wounded enemy for 110% of its Strength.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.45, perDebuff: 0.42, cap: 5 } }, { kind: 'special', key: 'allyStrikes', params: { multiplier: 1.1 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 155% Strength damage, +48% for each negative effect or stack on the target (up to 5). Staggered counts. Your companion then strikes the Marked or most wounded enemy for 130% of its Strength.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.55, perDebuff: 0.48, cap: 5 } }, { kind: 'special', key: 'allyStrikes', params: { multiplier: 1.3 } }] },
+      { spiritCost: 8, cooldown: 3, impact: 2, summary: "Deal 165% Strength damage, +54% for each negative effect or stack on the target (up to 5). Staggered counts. Your companion then strikes the Marked or most wounded enemy for 150% of its Strength.", effects: [{ kind: 'special', key: 'packInstinct', params: { base: 1.65, perDebuff: 0.54, cap: 5 } }, { kind: 'special', key: 'allyStrikes', params: { multiplier: 1.5 } }] },
     ],
   }),
   voice: voice({
@@ -321,7 +321,7 @@ const elk: AnimalDef = {
   personality: 'Composed, a natural leader, quietly dignified.',
   color: '#8a6a3c',
   art: 'elk',
-  baseStatMods: { vitality: 1, strength: 1, instinct: 2, speed: 0 },
+  baseStatMods: { vitality: 1, strength: 1, instinct: 2, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Antler Gore', flavor: 'A measured thrust. The antlers know where to go.' },
     guardStance: { name: 'Herd Stance', flavor: 'Stand as if the whole herd stood behind you.' },
@@ -388,7 +388,7 @@ const platypus: AnimalDef = {
   personality: 'Calm under pressure, dry humor, comfortable being underestimated.',
   color: '#4f6b5e',
   art: 'platypus',
-  baseStatMods: { vitality: 1, strength: 0, instinct: 3, speed: 1 },
+  baseStatMods: { vitality: 0, strength: 0, instinct: 3, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Bill Strike', flavor: 'It looks silly right up until it connects.' },
     guardStance: { name: 'Webbed Guard', flavor: 'Loose, slippery, hard to pin down.' },
@@ -409,7 +409,7 @@ const platypus: AnimalDef = {
     unmake: { name: 'Rinse Clean', flavor: 'A splash of river. Good things and bad things both wash off.' },
   },
   companionRole: 'mender',
-  companionTalents: { attack: 2, heal: 5, boost: 1, hinder: 4 },
+  companionTalents: { attack: 2, heal: 4, boost: 2, hinder: 4 },
   companionSkillFlavor: {
     nudge: { name: 'Bill Nudge', flavor: 'Looks silly. Is not.' },
     bite: { name: 'Heel Spur', flavor: 'The spur, aimed to actually land.' },
@@ -455,7 +455,7 @@ const mountainLion: AnimalDef = {
   personality: 'Patient, solitary, calculating, strikes only when sure.',
   color: '#b08a4a',
   art: 'mountainLion',
-  baseStatMods: { vitality: 0, strength: 2, instinct: 0, speed: 2 },
+  baseStatMods: { vitality: 1, strength: 3, instinct: 0, speed: 2 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Claw Swipe', flavor: 'Fast, low, aimed at the tendons.' },
     guardStance: { name: 'Low Crouch', flavor: 'Belly to the ground. Nothing to hit.' },
@@ -522,7 +522,7 @@ const bobcat: AnimalDef = {
   personality: 'Independent, prickly, quick witted, slow to trust.',
   color: '#a5763f',
   art: 'bobcat',
-  baseStatMods: { vitality: 1, strength: 3, instinct: 1, speed: 3 },
+  baseStatMods: { vitality: 1, strength: 1, instinct: 1, speed: 2 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Rake Claw', flavor: 'Three quick lines, and the target notices later.' },
     guardStance: { name: 'Coiled Stance', flavor: 'Wound tight, ready to go any direction.' },
@@ -543,7 +543,7 @@ const bobcat: AnimalDef = {
     unmake: { name: 'Shred', flavor: 'Curtains, shields, blessings. It all shreds.' },
   },
   companionRole: 'tracker',
-  companionTalents: { attack: 4, heal: 1, boost: 2, hinder: 5 },
+  companionTalents: { attack: 3, heal: 2, boost: 2, hinder: 5 },
   companionSkillFlavor: {
     nudge: { name: 'Quick Rake', flavor: 'Three fast lines. Notice them later.' },
     bite: { name: 'Neat Bite', flavor: 'No wasted motion, all of it aimed at one spot.' },
@@ -560,11 +560,11 @@ const bobcat: AnimalDef = {
     anim: 'charge',
     target: 'enemy',
     ranks: [
-      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 120% Strength damage, always critical, and Bleed for 25% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.2 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.25, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 132% Strength damage, always critical, and Bleed for 29% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.32 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.29, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 145% Strength damage, always critical, and Bleed for 33% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.45 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.33, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 157% Strength damage, always critical, and Bleed for 36% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.57 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.36, scaling: 'strength', target: 'target' }] },
-      { spiritCost: 10, cooldown: 4, impact: 2, summary: "Deal 170% Strength damage, always critical, and Bleed for 40% Strength a turn over 3 turns.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.7 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.4, scaling: 'strength', target: 'target' }] },
+      { spiritCost: 10, cooldown: 5, impact: 2, summary: "Deal 90% Strength damage, always critical, and Bleed for 20% Strength a turn over 3 turns. Blur: the next single hit misses.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 0.9 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.2, scaling: 'strength', target: 'target' }, { kind: 'status', status: 'blur', duration: 2, magnitude: 1, target: 'self' }] },
+      { spiritCost: 10, cooldown: 5, impact: 2, summary: "Deal 100% Strength damage, always critical, and Bleed for 23% Strength a turn over 3 turns. Blur: the next single hit misses.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.23, scaling: 'strength', target: 'target' }, { kind: 'status', status: 'blur', duration: 2, magnitude: 1, target: 'self' }] },
+      { spiritCost: 10, cooldown: 5, impact: 2, summary: "Deal 115% Strength damage, always critical, and Bleed for 27% Strength a turn over 3 turns. Blur: the next single hit misses.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.15 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.27, scaling: 'strength', target: 'target' }, { kind: 'status', status: 'blur', duration: 2, magnitude: 1, target: 'self' }] },
+      { spiritCost: 10, cooldown: 5, impact: 2, summary: "Deal 130% Strength damage, always critical, and Bleed for 31% Strength a turn over 3 turns. Blur: the next single hit misses.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.3 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.31, scaling: 'strength', target: 'target' }, { kind: 'status', status: 'blur', duration: 2, magnitude: 1, target: 'self' }] },
+      { spiritCost: 10, cooldown: 5, impact: 2, summary: "Deal 145% Strength damage, always critical, and Bleed for 35% Strength a turn over 3 turns. Blur: the next single hit misses.", effects: [{ kind: 'special', key: 'guaranteedCrit', params: { multiplier: 1.45 } }, { kind: 'status', status: 'bleed', duration: 3, magnitude: 0.35, scaling: 'strength', target: 'target' }, { kind: 'status', status: 'blur', duration: 2, magnitude: 1, target: 'self' }] },
     ],
   }),
   voice: voice({
@@ -589,7 +589,7 @@ const buffalo: AnimalDef = {
   personality: 'Unshakeable, blunt, dependable, slow to start and hard to stop.',
   color: '#4a3526',
   art: 'buffalo',
-  baseStatMods: { vitality: 3, strength: 1, instinct: -1, speed: -2 },
+  baseStatMods: { vitality: 3, strength: 2, instinct: -1, speed: 0 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Horn Strike', flavor: 'Not fast. Does not need to be.' },
     guardStance: { name: 'Bulwark Stance', flavor: 'Become the wall the others hide behind.' },
@@ -610,7 +610,7 @@ const buffalo: AnimalDef = {
     unmake: { name: 'Break the Fence', flavor: 'Nothing that was put up stays up.' },
   },
   companionRole: 'guardian',
-  companionTalents: { attack: 2, heal: 4, boost: 5, hinder: 1 },
+  companionTalents: { attack: 2, heal: 3, boost: 5, hinder: 2 },
   companionSkillFlavor: {
     nudge: { name: 'Horn Nudge', flavor: 'Not fast. Does not need to be.' },
     bite: { name: 'Head Down', flavor: 'The whole herd behind one horn, for a moment.' },
@@ -627,11 +627,11 @@ const buffalo: AnimalDef = {
     anim: 'aoe',
     target: 'allEnemies',
     ranks: [
-      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 90% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 100% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.9 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1 }] },
-      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 100% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 130% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.3 }] },
-      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 110% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 160% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.1 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.6 }] },
-      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 120% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 190% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.2 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 1.9 }] },
-      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 130% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 220% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 1.3 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 2.2 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 85% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 70% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.85 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 0.7 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 88% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 75% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.88 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 0.75 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 91% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 80% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.91 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 0.8 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 94% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 85% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.94 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 0.85 }] },
+      { spiritCost: 12, cooldown: 4, impact: 2, summary: "Deal 97% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 90% Instinct.", effects: [{ kind: 'damage', scaling: 'strength', multiplier: 0.97 }, { kind: 'cleanse' }, { kind: 'heal', scaling: 'instinct', multiplier: 0.9 }] },
     ],
   }),
   voice: voice({
@@ -656,7 +656,7 @@ const eagle: AnimalDef = {
   personality: 'Sharp, focused, sees the big picture, impatient with details.',
   color: '#5b4632',
   art: 'eagle',
-  baseStatMods: { vitality: 1, strength: 2, instinct: 1, speed: 1 },
+  baseStatMods: { vitality: 2, strength: 2, instinct: 1, speed: 1 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Eagle Claw', flavor: 'Talons first. Always talons first.' },
     guardStance: { name: 'Wing Shield', flavor: 'Wings folded forward, a wall of feather and bone.' },
@@ -723,7 +723,7 @@ const falcon: AnimalDef = {
   personality: 'Restless, fast talking, thrives on momentum.',
   color: '#6a6a5a',
   art: 'falcon',
-  baseStatMods: { vitality: 0, strength: 1, instinct: 1, speed: 4 },
+  baseStatMods: { vitality: 0, strength: 1, instinct: 1, speed: 3 },
   sharedSkillFlavor: {
     basicStrike: { name: 'Talon Strike', flavor: 'Quick. Then quicker.' },
     guardStance: { name: 'Feather Ward', flavor: 'Too fast to hit cleanly. Mostly.' },

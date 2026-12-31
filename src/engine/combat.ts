@@ -161,10 +161,10 @@ export const INVALID_TARGET_MESSAGE = 'There is no one that move can reach.';
 const AIRBORNE_EVASION = 0.6;
 const PARTY_IDS: PartyId[] = ['mahery', 'companion'];
 
-export const DIFFICULTY: Record<Difficulty, { label: string; health: number; damage: number; footing: number; blurb: string }> = {
-  story: { label: 'Wanderer', health: 0.76, damage: 0.68, footing: -1, blurb: 'For the story. Enemies are softer and forgive mistakes.' },
-  hunter: { label: 'Hunter', health: 1.12, damage: 1.18, footing: 0, blurb: 'The intended fight. Read what is coming and answer it.' },
-  heroic: { label: 'Heroic', health: 1.26, damage: 1.32, footing: 1, blurb: 'Every turn counts. Expect to lose, learn and come back.' },
+export const DIFFICULTY: Record<Difficulty, { label: string; plain: string; health: number; damage: number; footing: number; blurb: string }> = {
+  story: { label: 'Wanderer', plain: 'easy', health: 0.76, damage: 0.68, footing: -1, blurb: 'For the story. Enemies are softer and forgive mistakes.' },
+  hunter: { label: 'Hunter', plain: 'normal', health: 1.12, damage: 1.18, footing: 0, blurb: 'The intended fight. Read what is coming and answer it.' },
+  heroic: { label: 'Heroic', plain: 'hard', health: 1.26, damage: 1.32, footing: 1, blurb: 'Every turn counts. Expect to lose, learn and come back.' },
 };
 
 // ---------- Setup ----------
@@ -786,7 +786,7 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
         break;
       }
       case 'heal':
-        for (const id of area ? [casterId] : targets) {
+        for (const id of area || s.units[primaryId].side !== caster.side ? [casterId] : targets) {
           const u = s.units[id], raw = scaledValue(attrs, e.scaling, e.multiplier), healed = healUnit(s, u, raw);
           const over = e.overflow && isAlive(u) ? round(raw * (1 - (getStatus(u, 'rot')?.magnitude ?? 0))) - healed : 0;
           if (over > 0) {
