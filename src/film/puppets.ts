@@ -188,10 +188,10 @@ void main(){
     if(uMouthKind==1){ // lips: everything under them goes down with the jaw
       vec2 a=uMouth.xy, b=uMouth.zw, m=(a+b)*.5; float w=length(b-a)*.5, X=(s.x-m.x)/w, line=mix(a.y,b.y,clamp((s.x-a.x)/(b.x-a.x),0.,1.));
       float d=max(0.,uJaw*13.*sqrt(max(0.,1.-X*X*1.15))-1.6), wide=uJaw*13.*(1.-smoothstep(.9,2.3,abs(X)));
-      float y=s.y-line; if(y>0.&&y<d){ gap=1.; float k=y/max(d,.01); inside=mix(vec3(.5,.42,.36),inside,smoothstep(.12,.34,k)); inside=mix(inside,vec3(.32,.1,.1),smoothstep(.6,1.,k)*.8); }
+      float y=s.y-line; if(y>0.&&y<d){ gap=1.; float k=y/max(d,.01); inside=mix(vec3(.5,.42,.36),inside,smoothstep(.12,.34,k)); inside=mix(inside,vec3(.32,.1,.1),smoothstep(.6,1.,k)*.8); inside=mix(vec3(.27,.21,.21),inside,smoothstep(2.,8.,d)); }
       else if(y>=d){ float down=(1.-smoothstep(uChin-4.,uChin+34.,s.y)); s.y-=mix(d,wide,smoothstep(0.,26.,y))*down; }
       // its corners
-      float c=max(gau(vSrc-a,vec2(15.,12.)),gau(vSrc-b,vec2(15.,12.))); s.y+=uSmile*6.*c; }
+      float c=max(gau(vSrc-a,vec2(15.,12.)*max(u,1.)),gau(vSrc-b,vec2(15.,12.)*max(u,1.))); s.y+=uSmile*6.*max(u,1.)*c; }
     if(uMouthKind>=2){ // a snout or a beak: the under half swings from its hinge
       vec2 a=uMouth.xy, b=uMouth.zw, d=b-a; float L=length(d); vec2 t=d/L, n=vec2(-t.y,t.x); if(n.y<0.) n=-n; vec2 q=vSrc-a; float k=dot(q,t)/L, y=dot(q,n);
       float open=uJaw*L*.17*clamp(k,0.,1.15);
@@ -225,7 +225,7 @@ void main(){
     float hair=(1.-smoothstep(.2,.36,y))*(1.-smoothstep(.07,.15,max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b))))*(1.-in_face)*(1.-smoothstep(uChin+uHead*.55,uChin+uHead*.95,vSrc.y)), far=vSrc.x*.16/max(u,.2);
     float from=length((vSrc-m)/(uHead*vec2(.42,.62))), temple=1.-smoothstep(.95,1.9,from), feather=smoothstep(1.95,2.35,length((vSrc-m-vec2(0.,uHead*.1))/(uHead*vec2(.42,.9)))), lock=.72+.28*ln(vSrc.x*.03/max(u,.2)+ln(vSrc.y*.006/max(u,.2))*3.);
     float lit=.14; if(uEyes<1){ float off=abs(vSrc.x-uMidX)/uHead; hair=(1.-smoothstep(.36,.47,off))*(1.-smoothstep(uChin-uHead*.06,uChin+uHead*.3-off*uHead*.4,vSrc.y))*(1.-smoothstep(.3,.42,y)*smoothstep(.12,.2,c.r-c.b)); temple=1.; feather=0.; lit=.2; }
-    vec3 grey=vec3(.74,.74,.76)*(lit+y*3.4); if(uEyes<1) grey=min(grey,vec3(max(.46,y*1.32))); c=mix(c,grey,uAge*hair*lock*(.5+.45*temple)*(1.-feather));
+    vec3 grey=vec3(.74,.74,.76)*(lit+y*3.4); if(uEyes<1) grey=min(vec3(.68,.75,.86)*(lit+y*3.4),vec3(.68,.75,.86)*max(.74,y*1.45)); c=mix(c,grey,uAge*hair*lock*(.5+.45*temple)*(1.-feather));
     for(int i=0;i<uEyes;i++){ vec4 e=uEye[i]; vec2 q=(vSrc-e.xy)/e.zw; float bag=abs(q.y-1.9+q.x*q.x*.5)*e.w/u; c*=1.-.3*uAge*(1.-smoothstep(.6,2.2,bag))*(1.-smoothstep(.7,1.1,abs(q.x))); }
     if(uEyes>1) for(int i=0;i<3;i++){ vec2 q=vSrc-m; float line=abs(q.y+uHead*(.2+float(i)*.052)+sin(q.x/uHead*9.+float(i))*uHead*.006)/u; c*=1.-.24*uAge*(1.-smoothstep(.5,2.,line))*(1.-smoothstep(uHead*.1,uHead*.19,abs(q.x+float(i)*3.))); } }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c=mix(c,uTint.rgb*l*(1.15+l*.6),uTint.a*mix(1.,.42,smoothstep(.42,.82,l))); c*=uLight;

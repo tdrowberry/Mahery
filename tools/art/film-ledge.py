@@ -10,14 +10,14 @@ def edge(top, soft): return np.clip((Y - top[None]) / soft + .5, 0, 1)
 def ledge():
     top = 70 + smooth(noise(16, 90)[None], 9)[0] + noise(5, 34) + noise(1.6, 9); a = edge(top, 1.4); d = Y - top[None]
     grain = smooth(rng.normal(0, 1, (H, W)), 1.1); grain /= grain.std(); slab = cv2.resize(rng.random((9, 46)).astype(np.float32), (W, H), interpolation=cv2.INTER_NEAREST); slab = smooth(slab, 5)
-    v = .5 + .5 * np.exp(-np.clip(d, 0, None) / 26) + .22 * (slab - .5) + .05 * grain; c = np.array([46, 44, 66], np.float32) * v[..., None]; c += np.array([38, 104, 176], np.float32) * np.exp(-(np.clip(d - 3, 0, None) / 7) ** 1.2)[..., None]
+    v = .5 + .5 * np.exp(-np.clip(d, 0, None) / 26) + .22 * (slab - .5) + .05 * grain; c = np.array([46, 44, 66], np.float32) * v[..., None]; c += np.array([16, 40, 66], np.float32) * np.exp(-(np.clip(d - 3, 0, None) / 7) ** 1.2)[..., None]
     ink = np.exp(-((d - 1.2) / 1.5) ** 2); lay = np.zeros((H, W), np.uint8)
     for _ in range(34):
         x = rng.uniform(0, W); y = top[min(W - 1, int(x))] + 4; p = [(x, y)]
         for _ in range(rng.integers(3, 7)): x += rng.normal(0, 9); y += rng.uniform(9, 30); p.append((x, y))
         cv2.polylines(lay, [np.int32(np.array(p) * 8)], False, 255, int(rng.integers(1, 3)), cv2.LINE_AA, 3)
     ink = np.maximum(ink, lay / 255 * .5); c *= (1 - .88 * ink)[..., None]; im = np.dstack([c, a * 255])
-    for _ in range(300): # tufts of dry grass along the lip, where the sun is on them
+    for _ in range(620): # tufts of dry grass along the lip, where the sun is on them
         k = rng.integers(0, 17); x = (k * 113 + 40 + rng.normal(0, 17)) % W; y = top[int(x)] + 7; h = rng.uniform(12, 42); l = rng.normal(4, 9); m = np.zeros((H, W), np.uint8); cv2.polylines(m, [np.int32(np.array([(x, y), (x + l * .3, y - h * .6), (x + l, y - h)]) * 8)], False, 255, int(rng.integers(1, 4)), cv2.LINE_AA, 3); m = (m / 255.)[..., None]; g = np.array([30, 60, 88], np.float32) * rng.uniform(.4, 1.5); im[..., :3] = im[..., :3] * (1 - m) + g * m; im[..., 3:] = np.maximum(im[..., 3:], m * 255)
     return im
 def bank():
