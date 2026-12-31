@@ -5,17 +5,13 @@ import { MenuStrip } from '../components/MenuStrip';
 import { Scenery } from '../components/Scenery';
 import { asset } from '../lib/asset';
 
-/** Where each of the 5 necklace slots actually sits on necklace-band.png (measured against the
- * reference photo showing the band with all 5 stones already set) and how far it's rotated off
- * upright - the band is drawn at a 3/4 angle, so each socket tilts a little more the further it
- * sits from the dead-center one, mirrored left/right. Left-to-right in this array matches slot
- * order left-to-right on the rendered band. */
+/** Where the five settings are on necklace-band.webp (tools/art/necklace.py prints this), and how far a stone leans in each. */
 const NECKLACE_SOCKETS: { xPct: number; yPct: number; rotateDeg: number }[] = [
-  { xPct: 13.0, yPct: 59.2, rotateDeg: -18 },
-  { xPct: 28.2, yPct: 72.8, rotateDeg: -8 },
-  { xPct: 48.5, yPct: 77.9, rotateDeg: 0 },
-  { xPct: 65.9, yPct: 73.8, rotateDeg: 8 },
-  { xPct: 83.8, yPct: 61.4, rotateDeg: 18 },
+  { xPct: 11.2, yPct: 41.8, rotateDeg: 27 },
+  { xPct: 28.5, yPct: 71.3, rotateDeg: 12 },
+  { xPct: 50.0, yPct: 81.2, rotateDeg: 0 },
+  { xPct: 71.5, yPct: 71.3, rotateDeg: -12 },
+  { xPct: 88.8, yPct: 41.8, rotateDeg: -27 },
 ];
 
 export function InventoryScreen() {
@@ -39,10 +35,10 @@ export function InventoryScreen() {
         <section className="leaf">
           <header className="leaf-head"><div><h1>Necklace</h1><p>Five stones, always worn into a fight.</p></div></header>
           <div className="necklace-display">
-            <img className="necklace-band" src={asset('/art/necklace-band.png')} alt="" />
+            <img className="necklace-band" src={asset('/art/necklace-band.webp')} alt="" />
             {necklace.map((id, i) => {
               const at = NECKLACE_SOCKETS[i], style = { left: `${at.xPct}%`, top: `${at.yPct}%` };
-              if (!id) return <div key={i} className="gem-dot gem-dot-empty" style={style} />;
+              if (!id) return null;
               const gem = getGem(id), glow = GEM_KIND_COLOR[gem.kind];
               return <img key={i} src={GEM_KIND_ICON[gem.kind]} alt="" className="gem-dot" title={gem.name}
                 style={{ ...style, transform: `translate(-50%, -50%) rotate(${at.rotateDeg}deg)`, filter: `drop-shadow(0 0 3px ${glow}) drop-shadow(0 1px 1px rgba(0,0,0,0.6))` }} />;

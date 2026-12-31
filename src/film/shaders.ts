@@ -5,7 +5,10 @@ const HASH = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p,
 /** The film itself, scaled up without going soft, and leaning into the mood of the scene. */
 export const FOOTAGE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uInk, uPen, uTime; uniform vec4 uMist; uniform float uShaft;
+float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
+vec3 soft(vec2 uv){ vec3 c=vec3(0.); float n=0.; for(int i=0;i<21;i++){ float a=float(i)*2.4, r=sqrt(float(i)/21.); c+=texture(uTex,uv+vec2(cos(a),sin(a)*uSize.x/uSize.y)*r*uBlur*.016,uBlur*2.4).rgb; n+=1.; } return c/n; }
 vec3 big(vec2 uv){ // Catmull-Rom in nine fetches
   vec2 p=uv*uSize, c=floor(p-.5)+.5, f=p-c, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2;
   vec2 a=(c-1.)/uSize, b=(c+w2/w)/uSize, d=(c+2.)/uSize; vec3 s=vec3(0.);
@@ -18,72 +21,46 @@ void main(){
   vec3 c=big(uv); vec2 e=.8/uSize;
   vec3 n=texture(uTex,uv-vec2(0.,e.y)).rgb, s=texture(uTex,uv+vec2(0.,e.y)).rgb, w=texture(uTex,uv-vec2(e.x,0.)).rgb, x=texture(uTex,uv+vec2(e.x,0.)).rgb;
   vec3 lo=min(c,min(min(n,s),min(w,x))), hi=max(c,max(max(n,s),max(w,x)));
-  c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03);
-  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat)*uTone;
+  c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03); if(uBlur>.01) c=soft(uv);
+  float l=dot(c,vec3(.3,.59,.11));
+  if(uInk>.01){ // the pen and the quieter colours of the painted figures who stand in it
+    vec2 q=uv*uSize; float g=0., mid=smoothstep(.03,.2,l)*(1.-smoothstep(.55,.95,l));
+    if(uBlur<.01&&uPen>.5){ // short strokes that follow no one direction, so that they never read as rain
+      float turn=smoothstep(.42,.58,vn(q*.017)), a=vn(vec2(q.x*.42+q.y*.20,q.y*.16-q.x*.07)), b=vn(vec2(q.x*.15+q.y*.10,q.y*.44-q.x*.16)); g=mix(a,b,turn)-.5; }
+    c*=1.+g*.19*mid*uInk; c=mix(vec3(l),c,1.-.2*uInk); }
+  c=mix(vec3(l),c,uSat)*uTone;
   c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.42*smoothstep(.72,1.,p);
+  if(uMist.a>.01){ // it lies low, and it drifts
+    float m=vn(vec2(uv.x*3.4-uTime*.05,uv.y*7.+uTime*.012))*.62+vn(vec2(uv.x*8.+uTime*.07,uv.y*17.))*.38; c=mix(c,uMist.rgb,uMist.a*smoothstep(.28,.8,m)*smoothstep(.3,.78,uv.y)); }
+  if(uShaft>.01){ // light falling through leaves
+    vec2 q=uv-vec2(.5,-.22); float a=atan(q.x,q.y), r=vn(vec2(a*13.+uTime*.05,uTime*.09))*vn(vec2(a*31.-uTime*.04,3.+uTime*.06)); c+=vec3(1.,.92,.7)*smoothstep(.2,.62,r)*uShaft*(1.-smoothstep(.35,1.15,uv.y)); }
   if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
   o=vec4(c,1.);
-}`;
-
-/** A figure filmed on its own, put into a country: lit by it, with its light along the edges and its air in front. */
-export const FIGURE_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uLight, uRim, uHaze; uniform float uSat, uFlip, uPacked, uSide, uLow;
-vec2 cl(vec2 uv){ return clamp(uv,1./uSize,1.-1./uSize); }
-float al(vec2 uv){ uv=cl(uv); return uPacked>.5 ? smoothstep(.06,.94,texture(uTex,vec2(uv.x,.5+uv.y*.5)).r) : texture(uTex,uv).a; }
-vec3 co(vec2 uv){ uv=cl(uv); if(uPacked>.5) return texture(uTex,vec2(uv.x,uv.y*.5)).rgb; vec4 t=texture(uTex,uv); return t.rgb/max(t.a,.004); }
-void main(){
-  vec2 uv=(vUv-uMap.xy)/uMap.zw; if(uFlip<0.) uv.x=1.-uv.x; float a=al(uv); if(a<.004) discard;
-  vec2 e=.9/uSize, r=vec2(uSide*uFlip*6., -8.+abs(uSide)*3.)/uSize;
-  vec3 c=co(uv), m=(co(uv-vec2(e.x,0.))+co(uv+vec2(e.x,0.))+co(uv-vec2(0.,e.y))+co(uv+vec2(0.,e.y)))*.25;
-  c=clamp(c+(c-m)*.6,0.,1.);
-  float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat)*uLight;
-  c*=mix(1.05,.74,smoothstep(.45,1.05,uv.y)); if(abs(uSide)>.1) c*=mix(1.12,.72,smoothstep(.25,.75,uSide*uFlip>0.?1.-uv.x:uv.x));
-  float edge=a-min(al(uv+r),min(al(uv+r*.5+vec2(4.,0.)/uSize),al(uv+r*.5-vec2(4.,0.)/uSize)));
-  c+=uRim*smoothstep(.1,.9,edge)*(1.-.6*smoothstep(.5,1.,uv.y));
-  c=mix(c,uHaze,.07);
-  c=pow(max(c,0.),vec3(1.12));
-  if(uLow<.999) c*=1.-smoothstep(uLow*.68,uLow,vUv.y);
-  o=vec4(c*a,a);
-}`;
-
-/** Somebody cut out and stood in front of the film: lit like it, breathing, with the wind in his clothes. */
-export const HIM_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec3 uTone, uRim; uniform float uSat, uTime, uCrown;
-void main(){
-  float d=clamp((vUv.y-uCrown)/(1.-uCrown),0.,1.); vec2 uv=vUv;
-  uv.x+=(sin(uTime*1.15+d*4.2)*.0055+sin(uTime*2.3+d*9.)*.0018)*smoothstep(.3,1.,d)+sin(uTime*.62)*.0016*(1.-d);
-  uv.y+=sin(uTime*1.45)*.0022*(1.-d);
-  if(uv.x<=0.||uv.x>=1.||uv.y<=0.||uv.y>=1.) discard;
-  vec4 t=texture(uTex,uv); if(t.a<.004) discard;
-  vec3 c=t.rgb/t.a; float l=dot(c,vec3(.3,.59,.11));
-  c=mix(vec3(l),c,uSat)*uTone*mix(1.,.8,smoothstep(.45,1.,d));
-  float edge=t.a-min(texture(uTex,uv+vec2(0.,-7.)/uSize).a, min(texture(uTex,uv+vec2(-5.,-3.)/uSize).a, texture(uTex,uv+vec2(5.,-3.)/uSize).a));
-  c+=uRim*smoothstep(.15,.9,edge);
-  c=pow(max(c,0.),vec3(1.12));
-  o=vec4(c*t.a,t.a);
 }`;
 
 /** The last pass: light, memory, fades, and the join between two shots. */
 export const FILM_POST_FS = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 o;
 uniform sampler2D uTex, uBloom, uPrev;
-uniform float uMemory, uDesat, uVignette, uTime, uPrevMix, uPunch, uGrain, uStreak; uniform vec4 uFlash, uFade; uniform vec2 uStage;
+uniform float uRoll; uniform vec4 uMist; uniform float uMemory, uDesat, uVignette, uTime, uPrevMix, uPunch, uGrain, uStreak; uniform vec4 uFlash, uFade; uniform vec2 uStage;
 ${HASH}
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }
 void main(){
-  vec2 d=vUv-.5; vec3 c;
+  // a camera that is not level: turned about the middle, and let in just far enough to hide the corners
+  float asp=uStage.x/uStage.y, sn=sin(uRoll), cs=cos(uRoll); vec2 P=(vUv-.5)*vec2(asp,1.)/(cs+abs(sn)*max(asp,1./asp)); P=vec2(cs*P.x-sn*P.y,sn*P.x+cs*P.y)/vec2(asp,1.)+.5;
+  vec2 d=P-.5; vec3 c;
   float ca=(uPunch*.012+uMemory*.0022)*dot(d,d)*4.;
-  c=vec3(texture(uTex,vUv-d*ca).r, texture(uTex,vUv).g, texture(uTex,vUv+d*ca).b);
-  vec3 b=texture(uBloom,vUv).rgb;
+  c=vec3(texture(uTex,P-d*ca).r, texture(uTex,P).g, texture(uTex,P+d*ca).b);
+  vec3 b=texture(uBloom,P).rgb;
   if(uMemory>0.){ // remembered, not seen: soft at the edges, burnt with light, drained of colour
-    float r=smoothstep(.12,.62,length(d*vec2(1.,.9))); vec3 s=vec3(0.); for(int i=0;i<8;i++){ float t=float(i)*.785; s+=texture(uTex,vUv+vec2(cos(t),sin(t))*.006*(.4+r*2.2)).rgb; } c=mix(c,s/8.,uMemory*(.25+.75*r)); b*=1.+uMemory*1.4;
+    float r=smoothstep(.12,.62,length(d*vec2(1.,.9))); vec3 s=vec3(0.); for(int i=0;i<8;i++){ float t=float(i)*.785; s+=texture(uTex,P+vec2(cos(t),sin(t))*.006*(.4+r*2.2)).rgb; } c=mix(c,s/8.,uMemory*(.25+.75*r)); b*=1.+uMemory*1.4;
   }
-  vec3 st=vec3(0.); for(int i=-7;i<=7;i++){ float n=float(i), X=vUv.x+n*.026; st+=max(texture(uBloom,vec2(X,vUv.y)).rgb-.32,0.)*exp(-n*n*.045)*(1.-abs(n)/8.)*smoothstep(0.,.05,X)*smoothstep(1.,.95,X); }
+  vec3 st=vec3(0.); for(int i=-7;i<=7;i++){ float n=float(i), X=P.x+n*.026; st+=max(texture(uBloom,vec2(X,P.y)).rgb-.32,0.)*exp(-n*n*.045)*(1.-abs(n)/8.)*smoothstep(0.,.05,X)*smoothstep(1.,.95,X); }
   // somebody dark in front of snow or sun stays solid: the glow goes round them, not through them
   float lit=smoothstep(.3,.8,dot(c,vec3(.33))); b*=mix(min(1.,.2/max(dot(b,vec3(.33)),.01)),1.,lit); st*=mix(min(1.,.1/max(dot(st,vec3(.33)),.01)),1.,lit);
   c+=b*.4+mix(st,vec3(dot(st,vec3(.4)))*vec3(.55,.8,1.35),.45)*uStreak;
   float pk=max(c.r,max(c.g,c.b)); if(pk>.7){ float t=.7+.3*(1.-exp(-(pk-.7)/.5)); c=mix(c*t/pk, vec3(t), clamp((pk-1.1)*.25,0.,.8)); }
+  if(uMist.a>.01){ float m=vn(vec2(P.x*2.6-uTime*.09,P.y*5.+uTime*.02)); c=mix(c,uMist.rgb,uMist.a*.5*smoothstep(.35,.85,m)*smoothstep(.55,1.05,P.y)); } // the same air, in front of them
   c=pow(max(c,0.),vec3(.88));
   c=mix(c,c*c*(3.-2.*c),.34);
   float l=dot(c,vec3(.3,.59,.11));

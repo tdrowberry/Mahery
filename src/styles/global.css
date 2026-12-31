@@ -22,7 +22,7 @@ button { font: inherit; color: inherit; cursor: pointer; } button:disabled { cur
 
 /* ---------- the place ---------- */
 .scenery { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
-.scenery img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; animation: drift 70s ease-in-out infinite alternate, fade 1s ease-out; }
+.scenery img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; filter: blur(3px); animation: drift 70s ease-in-out infinite alternate, fade 1s ease-out; }
 @keyframes drift { from { transform: scale(1.05) translateX(-1.4%); } to { transform: scale(1.13) translateX(1.6%); } }
 @keyframes fade { from { opacity: 0; } }
 .scenery::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(8, 6, 5, calc(var(--shade) * .8)), rgba(8, 6, 5, var(--shade)) 45%, rgba(8, 6, 5, calc(var(--shade) + .24))); }
@@ -83,7 +83,7 @@ button { font: inherit; color: inherit; cursor: pointer; } button:disabled { cur
 .stage-card { display: grid; grid-template-columns: minmax(190px, 1fr) minmax(0, 1.7fr) auto; gap: 20px; align-items: center; padding: 15px 20px; min-height: 122px; } .stage-text small { font-size: 12.5px; color: var(--soft); } .stage-text p { margin-top: 5px; font-size: 13.5px; line-height: 1.4; color: var(--soft); }
 .foes { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 9px 16px; } .foes li { display: flex; gap: 11px; align-items: center; } .foes b { display: block; font-size: 13.5px; } .foes i { display: block; font-style: normal; font-size: 12px; line-height: 1.32; color: var(--muted); }
 .stage-go { display: grid; justify-items: center; gap: 5px; font-size: 12.5px; color: var(--soft); grid-column: 3; }
-.hero-card { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 11px; } .hero-figures { position: relative; flex: 1; min-height: 190px; } .hero-figures .still { position: absolute; bottom: 0; } .hero-figures .hero { height: 100%; left: 30%; max-width: 74%; } .hero-figures .mate { height: 66%; left: -4%; max-width: 62%; filter: brightness(.82) drop-shadow(0 8px 12px rgba(0, 0, 0, .55)); }
+.hero-card { grid-column: 2; grid-row: 1 / 3; display: flex; flex-direction: column; gap: 11px; } .hero-figures { position: relative; flex: 1; min-height: 190px; border-radius: 10px; overflow: hidden; border: 1px solid var(--brass-dim); } .hero-figures img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
 .hero-card h2 { text-align: center; font-size: 24px; } .hero-card .sub { text-align: center; font-size: 13.5px; color: var(--soft); margin-top: -8px; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 18px; } .stats div { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255, 226, 180, .1); font-size: 13.5px; } .stats dt { color: var(--soft); } .stats dd { font-weight: 700; color: #ffe2ae; font-variant-numeric: tabular-nums; }
 .hunt { display: flex; gap: 12px; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255, 226, 180, .14); padding-top: 12px; } .hunt b { font: 700 15px var(--font-display); color: var(--gold); } .hunt span { display: block; font-size: 12.5px; line-height: 1.35; color: var(--soft); } .ending-note { font-size: 13px; line-height: 1.45; color: var(--soft); } .ending-note b { color: var(--gold); }
@@ -107,12 +107,9 @@ button { font: inherit; color: inherit; cursor: pointer; } button:disabled { cur
    socket position (see NECKLACE_SOCKETS in InventoryScreen.tsx) and rotated to match that
    socket's own tilt - the band is drawn at a 3/4 angle, so a plain upright gem icon dropped in
    without rotation reads as floating over the socket instead of sitting in it. */
-.necklace-display { position: relative; width: 80%; max-width: 260px; margin: 0 auto 10px; }
-/* the drawing stops where the neck would hide it, so it fades out there */
-.necklace-band { -webkit-mask-image: linear-gradient(transparent 2%, #000 46%); mask-image: linear-gradient(transparent 2%, #000 46%); position: relative; width: 100%; height: auto; display: block; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.55)); }
-.gem-dot { position: absolute; width: 13%; height: auto; display: block; }
-.gem-dot-empty { width: 11%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); }
-
+.necklace-display { position: relative; width: 80%; max-width: 300px; margin: 0 auto 10px; }
+.necklace-band { width: 100%; height: auto; display: block; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); -webkit-mask-image: linear-gradient(transparent, #000 16%); mask-image: linear-gradient(transparent, #000 16%); }
+.gem-dot { position: absolute; width: 8.6%; height: auto; display: block; }
 
 /* ---------- abilities ---------- */
 .abilities { width: min(1200px, 100%); display: grid; gap: 12px; } .ability-screen { display: grid; grid-template-columns: 336px minmax(0, 1fr) 310px; gap: 14px; align-items: start; } .ab-center { display: grid; gap: 14px; }
@@ -135,7 +132,7 @@ button { font: inherit; color: inherit; cursor: pointer; } button:disabled { cur
 /* ---------- smaller screens ---------- */
 @media (max-width: 1080px) { .ability-screen { grid-template-columns: 336px minmax(0, 1fr); } .ability-screen > :last-child { grid-column: 1 / -1; } .stage-card { grid-template-columns: 1fr auto; } .foes { grid-column: 1 / -1; grid-row: 2; } .stage-go { grid-column: 2; grid-row: 1; } .hub { grid-template-columns: minmax(0, 1fr) 280px; } }
 @media (max-width: 800px) {
-  .hub, .gear, .ability-screen, .results { grid-template-columns: minmax(0, 1fr); } .hub { grid-template-rows: none; max-height: none; } .map { height: 330px; } .hero-card { grid-column: 1; grid-row: auto; } .hero-figures { min-height: 210px; } .hero-figures .hero { left: 42%; } .hero-figures .mate { left: 6%; } .camp-node em { font-size: 11.5px; } .camp-node .dot { width: 40px; height: 40px; font-size: 17px; } .camp-node:not(.on):not(.next) em { display: none; }
+  .hub, .gear, .ability-screen, .results { grid-template-columns: minmax(0, 1fr); } .hub { grid-template-rows: none; max-height: none; } .map { height: 330px; } .hero-card { grid-column: 1; grid-row: auto; } .hero-figures { min-height: 210px; } .camp-node em { font-size: 11.5px; } .camp-node .dot { width: 40px; height: 40px; font-size: 17px; } .camp-node:not(.on):not(.next) em { display: none; }
   .map { min-height: 330px; } .nav { padding: 4px 6px max(4px, env(safe-area-inset-bottom)); justify-content: center; } .nav-tabs { width: 100%; gap: 0; justify-content: space-between; } .nav-btn { padding: 8px 5px; font-size: clamp(11px, 3.1vw, 14px); gap: 4px; } .nav-btn .pip { position: absolute; top: 1px; right: -1px; min-width: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; } .nav-btn.minor { font-size: clamp(10.5px, 2.9vw, 13px); padding: 8px 4px; } .nav-who { display: none; }
   .results { align-content: end; } .results > .results-card { grid-column: 1; } .results-card { padding: 20px; } .results-card h1 { font-size: 26px; }
   .ab-tab { min-width: 0; flex: 1; font-size: 15px; } .passive-options { grid-template-columns: 1fr; } .gem-card { display: grid; grid-template-columns: auto 1fr; } .gem-card > .btn, .gem-do { grid-column: 1 / -1; } .gem-do { display: grid; grid-template-columns: 1fr 1fr; } .gem-grid { grid-template-columns: 1fr; }

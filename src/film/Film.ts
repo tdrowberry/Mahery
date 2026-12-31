@@ -2,9 +2,13 @@ import { ease, Stage } from '../stage/Stage';
 import { dropTarget, imageTexture, loadBitmap, program, target, type Target } from '../stage/gl';
 import { K } from '../stage/particles';
 import { FULL_VS, QUAD_VS } from '../stage/shaders';
-import { clipOf, cutOf, posterUrl, Projector } from './footage';
-import { LOOKS, PLACES, type Look } from './looks';
-import { FIGURE_FS, FILM_POST_FS, FOOTAGE_FS, HIM_FS } from './shaders';
+import { clipOf, posterUrl, Projector } from './footage';
+import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
+import { bend, blink, chatter, meshesOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
+import { Fighter } from '../stage/fighter';
+import { CHIEFS_FIRE, SCENES, type SceneLook } from '../stage/scenes';
+import type { ArtId } from '../data/types';
+import { FILM_POST_FS, FOOTAGE_FS } from './shaders';
 import type { Act, Cam, RGB, Shot } from './types';
 
 // The film camera. It shares the battle stage's clock, sparks and bloom, and looks at the drawn film
@@ -18,7 +22,17 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
 /** every still picture a shot needs: its first frame, whoever stands in front of it, and the country behind it */
-const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.him ? [s.him.art] : []), ...(s.place ? [PLACES[s.place].pic] : [])]);
+const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.fore ? [`cast:fore-${s.fore.what}-f`] : []), ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
+const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) !== rigOf(a.who, 'f') ? a.view : 'f');
+/** the light of the fights, for whoever is drawn from their sheets */
+/** the fight's light, dimmed to a colour */
+const lit = (n: number, k: RGB): SceneLook => { const L = SCENES[n], by = (c: readonly number[]) => c.map((v, i) => v * k[i]) as RGB; return { ...L, key: by(L.key), ambient: by(L.ambient), bounce: by(L.bounce), rim: by(L.rim), rimBack: by(L.rimBack) }; };
+/** the fights are lit brighter and whiter than the film: what is drawn from their sheets takes on some of the place's own colour */
+const inLight = ([r, g, b]: RGB): [number, number, number, number] => { const m = (r + g + b) / 3 || 1; return b > r * 1.5 ? [1.06, 1, 0.94, 0.86] : [r / m, g / m, b / m, 0.34]; };
+/** those who are drawn grey have a colour of their own, close to and far away */
+const SKIN: Record<string, [number, number, number, number]> = Object.fromEntries((['sessik', 'enemy-snake'] as const).map((id) => [id, [0.84, 1.08, 0.82, 0.42]]).concat((['vethra', 'enemy-spider'] as const).map((id) => [id, [0.98, 0.92, 1.12, 0.36]]) as never, [['oldChief', [1.0, 0.95, 0.88, 0.2]]] as never));
+const SNOWNIGHT = lit(4, [0.36, 0.46, 0.74]), DUSK = lit(6, [0.78, 0.7, 0.86]);
+const FIGHT_LIGHT: Record<PlaceId, SceneLook> = { gulch: SCENES[1], cave: lit(2, [0.62, 0.68, 0.7]), wood: lit(2, [0.66, 0.74, 0.74]), sunwood: SCENES[1], river: SCENES[3], swim: SCENES[1], ice: SCENES[4], icenight: SNOWNIGHT, black: SCENES[5], ridge: lit(6, [0.5, 0.48, 0.82]), valley: SCENES[1], morning: SCENES[1], camp: DUSK, gulchfire: CHIEFS_FIRE, icefire: CHIEFS_FIRE, campfire: CHIEFS_FIRE, riverfire: CHIEFS_FIRE, dawn: SCENES[1], grass: SNOWNIGHT, storm: SNOWNIGHT, tree: CHIEFS_FIRE, deep: lit(3, [0.3, 0.55, 0.4]), blackfire: CHIEFS_FIRE };
 
 export class Film extends Stage {
   private shot: Shot | null = null;
@@ -41,6 +55,17 @@ export class Film extends Stage {
   private low = 1;
   private old: [number, number, number] | null = null;
   private projector = new Projector();
+  /** who is speaking (see Beat.who): his is the mouth that moves */
+  voice: string | null = null;
+  /** whoever this line belongs to, also when it is only thought: an upright phone shows that one */
+  about: string | null = null;
+  private aim: { shot: Shot; x: number } | null = null;
+  private castAge = 0;
+  /** where everyone was when the camera last moved over to a new framing, so that they go on from there */
+  private before = new Map<string, Now>();
+  private asked = new Map<string, Key[]>();
+  private doubles = new Map<string, Fighter>();
+  private skin: { vao: WebGLVertexArrayObject; at: WebGLBuffer; src: WebGLBuffer; index: WebGLBuffer } | null = null;
   /** the frame of film now on the screen, and which one it is */
   private reel: (Pic & { id: string; at: number }) | null = null;
 
@@ -48,11 +73,12 @@ export class Film extends Stage {
 
   private filmSetup() {
     const gl = this.gl;
-    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), him: program(gl, QUAD_VS, HIM_FS), figure: program(gl, QUAD_VS, FIGURE_FS), film: program(gl, FULL_VS, FILM_POST_FS) });
+    Object.assign(this.prog, { footage: program(gl, QUAD_VS, FOOTAGE_FS), film: program(gl, FULL_VS, FILM_POST_FS), puppet: program(gl, PUPPET_VS, PUPPET_FS) });
+    this.skin = { vao: gl.createVertexArray()!, at: gl.createBuffer()!, src: gl.createBuffer()!, index: gl.createBuffer()! };
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
   protected override rebuild() {
-    this.forget(); this.prev = null; this.reel = null; this.pics.clear(); this.got.clear();
+    this.forget(); this.prev = null; this.reel = null; this.doubles.clear(); this.pics.clear(); this.got.clear();
     this.setup(); this.filmSetup(); this.resize();
     if (this.shot) void this.load(picsOf([this.shot])).catch(() => { /* the film itself will do */ });
   }
@@ -80,9 +106,9 @@ export class Film extends Stage {
     const clips = clipsOf(shots);
     this.projector.still = !!this.calm;
     this.projector.schedule(clips);
-    const opening = this.calm ? [] : clips.slice(0, 2).map((c) => this.projector.fetch(c).catch(() => ''));
-    await Promise.all([this.load(picsOf(shots)), ...opening]);
-    if (!this.calm) void (async () => { for (const c of clips.slice(2)) await this.projector.fetch(c).catch(() => ''); })();
+    const moving = clips.filter((c) => !clipOf(c)?.still), opening = this.calm ? [] : moving.slice(0, 2).map((c) => this.projector.fetch(c).catch(() => ''));
+    await Promise.all([this.load(picsOf(shots)), ...opening, ...shots.flatMap((s) => (s.cast ?? []).filter((a) => a.moves).map((a) => this.body(a.who as ArtId).catch(() => null)))]);
+    if (!this.calm) void (async () => { for (const c of moving.slice(2)) await this.projector.fetch(c).catch(() => ''); })();
   }
   /** Let go of pictures that these shots do not need: phones have little memory to spare. */
   keepOnly(shots: Shot[]) {
@@ -98,13 +124,25 @@ export class Film extends Stage {
     const { w } = this, H = Math.max(tall, w / asp) / Math.max(0.05, h), W = H * asp;
     return [clamp(w / 2 - x * W, w - W, 0), clamp(tall / 2 - y * H, tall - H, 0), W, H];
   }
+  /** An upright phone sees a third of the picture. Who is it about? Whoever speaks; or everybody, if they stand close enough together; or else the largest of them. */
+  private whom(shot: Shot, seen: number): number | null {
+    const all = (shot.cast ?? []).filter((a) => !/^(fore-|food$|purse$)/.test(a.who) && (a.soft ?? 0) < 0.45 && !a.only).map((a) => ({ a, now: this.nowOf(a) })).filter((c) => c.now.alpha > 0.4);
+    if (!all.length) return null;
+    const beast = (id: string) => /^(bear|moose|boar|elk|platypus|mountainLion|bobcat|buffalo|wolf|eagle|falcon)$/.test(id), his = all.find(({ a }) => a.who === this.about || (this.about === 'mate' && beast(a.who)));
+    if (his) return his.now.x;
+    const xs = all.map((c) => c.now.x), lo = Math.min(...xs), hi = Math.max(...xs); if (hi - lo < seen * 0.55) return (lo + hi) / 2;
+    const size = (c: (typeof all)[number]) => c.now.h * (c.a.who.startsWith('mahery') ? 1.4 : beast(c.a.who) ? 0.8 : 1);
+    return all.reduce((m, c) => (size(c) > size(m) ? c : m)).now.x;
+  }
   private frameUp() {
     const film = this.shot && clipOf(this.shot.clip); if (!film) return;
     // behind a menu on an upright phone it keeps to the top, and the words have the dark underneath
-    const v = this.lens, { w, h } = this, tall = Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at;
+    const v = this.lens, { w, h } = this, tall = this.shot!.full ? h : Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at;
     this.low = tall / h;
     // a picture cut down to a phone's shape is cut around whoever it is about
-    const k = clamp((1.7 - w / tall) / 0.5, 0, 1), x = mix(v.x, at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
+    const k = clamp((1.7 - w / tall) / 0.5, 0, 1), who = k > 0 && !this.shot!.at ? this.whom(this.shot!, (w / tall / asp) * v.h) : null;
+    if (who === null) this.aim = null; else if (this.aim?.shot !== this.shot) this.aim = { shot: this.shot!, x: who }; else this.aim.x += (who - this.aim.x) * 0.06;
+    const x = mix(v.x, this.aim ? this.aim.x : at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
     this.frameMap = this.lay(x, v.y, v.h, asp, tall);
   }
   /** a place in the picture, on the screen, and how large things are there */
@@ -114,7 +152,8 @@ export class Film extends Stage {
 
   /** Cut, or dissolve, to a new shot. Its first frame must already be loaded. */
   show(shot: Shot) {
-    if (shot.via === 'glide' && this.shot?.clip === shot.clip && !this.calm) { this.shot = shot; this.lk = LOOKS[shot.look]; this.dolly(shot.to, shot.viaMs ?? 1400, 'inOut'); return; }
+    if (shot.via === 'glide' && this.shot?.clip === shot.clip && !this.calm) { this.recast(shot, true); this.shot = shot; this.lk = LOOKS[shot.look]; this.dolly(shot.to, shot.viaMs ?? 1400, 'inOut'); return; }
+    this.recast(shot, false);
     const via = shot.via === 'glide' ? 'dissolve' : shot.via ?? 'cut', ms = shot.viaMs ?? (via === 'dissolve' ? 900 : 700);
     if (via === 'dissolve' && this.scene && this.got.size && !this.calm) {
       if (!this.prev || this.prev.w !== this.canvas.width || this.prev.h !== this.canvas.height) { dropTarget(this.gl, this.prev); this.prev = target(this.gl, this.canvas.width, this.canvas.height); }
@@ -132,6 +171,23 @@ export class Film extends Stage {
     this.camMove = null;
     if (!this.calm) this.dolly(shot.to, shot.ms, shot.ease);
     this.frameUp();
+  }
+  private recast(shot: Shot, on: boolean) {
+    this.before.clear();
+    if (on) for (const a of this.shot?.cast ?? []) this.before.set(a.who, this.nowOf(a));
+    this.asked.clear(); this.castAge = 0;
+    if (!on) this.doubles.clear();
+    for (const a of shot.cast ?? []) if (a.moves && !this.doubles.has(a.who)) {
+      const f = new Fighter(a.who, a.who as ArtId, 'player'); this.doubles.set(a.who, f); f.mood = 'down';
+      const at = (m: [string, number, number]) => f.anim(m[0]).at + m[1];
+      f.a = f.b = at(a.moves[0]); f.t = 1; void this.attach(f).then(() => { if (a.moves!.length > 1) void f.run(a.moves!.slice(1).map((m) => ({ to: at(m), ms: m[2] }))); });
+    }
+  }
+  /** what one of the cast is doing at this moment */
+  private nowOf(a: Actor): Now {
+    const more = this.asked.get(a.who), now = poseAt(more ? { ...a, keys: [...(a.keys ?? []), ...more] } : a, this.calm ? 1e6 : this.castAge), was = this.before.get(a.who);
+    if (was && this.castAge < 900) { const k = smooth(0, 900, this.castAge); for (const n of Object.keys(now) as (keyof Now)[]) { const v = now[n], w = was[n]; if (typeof v === 'number') (now[n] as number) = mix(w as number, v, k); else (now[n] as number[]) = v.map((q, i) => mix((w as number[])[i], q, k)); } }
+    return now;
   }
   private dolly(b: Cam, ms: number, e: Shot['ease']) {
     const a = { ...this.lens };
@@ -159,6 +215,7 @@ export class Film extends Stage {
       case 'flash': this.flashScreen(a.color ?? [1, 1, 1], a.v); if (!a.color) this.bolt = a.v; break;
       case 'fade': this.fadeTo(a.v, a.ms, a.color); break;
       case 'cue': cue(a.cue, a.v ?? 1); break;
+      case 'pose': { const l = this.asked.get(a.who) ?? []; l.push({ ...a.key, at: this.castAge + (a.key.at ?? 0) }); this.asked.set(a.who, l); break; }
       case 'light': { const [x, y, s] = this.spot(a.x, a.y); this.fx.u = s / 30; this.fx.rise(x, y, s, a.color ?? [1, 0.8, 0.5], a.n ?? 12); break; }
     }
   }
@@ -171,7 +228,8 @@ export class Film extends Stage {
   protected override step(ms: number) {
     super.step(ms);
     const dt = ms / 1000;
-    this.shotAge += ms;
+    this.shotAge += ms; this.castAge += ms;
+    for (const f of this.doubles.values()) f.step(dt, this.time);
     if (this.queued.length) { const due = this.queued.filter((q) => q.at <= this.shotAge); if (due.length) { this.queued = this.queued.filter((q) => q.at > this.shotAge); due.forEach((q) => q.run()); } }
     const run = (m: Tween) => { m.t += ms; const k = Math.min(1, m.t / m.ms); m.fn(m.e(k)); return k < 1; };
     if (this.moves.length) { const now = this.moves; this.moves = []; const left = now.filter(run); this.moves = [...left, ...this.moves]; }
@@ -210,49 +268,90 @@ export class Film extends Stage {
     return this.reel?.id === id ? this.reel : this.got.get(id);
   }
   private drawFootage(shot: Shot) {
-    if (shot.place) { this.drawPlaced(shot); return; }
-    const pic = this.frameOf(shot.clip);
-    if (pic) this.drawPicture(pic, this.frameMap, shot.flip);
+    const pic = this.frameOf(shot.clip), v = this.lens, d = shot.depth ?? 1, c = clipOf(shot.clip);
+    if (pic) this.drawPicture(pic, d < 1 && c ? this.lay(mix(0.5, v.x, 0.35 + d * 0.65), mix(0.5, v.y, 0.35 + d * 0.65), 1 - (1 - v.h) * d, c.w / c.h, this.low * this.h) : this.frameMap, shot.flip, shot.blur);
   }
-  private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean) {
+
+  /** the actors, furthest away first */
+  private drawCast(shot: Shot) {
+    for (const [i, a] of (shot.cast ?? []).entries()) {
+      const now = this.nowOf(a); if (now.alpha < 0.01) continue;
+      if (a.moves) this.drawDouble(a, now, shot); else this.drawPuppet(a, now, shot, i);
+      // feet sink into snow, and into long grass
+      if (!a.face && (shot.lit === 'ice' || shot.lit === 'icenight')) { const [mx, my, mw, mh] = this.frameMap, r = now.h * mh * 0.2, c: RGB = shot.lit === 'ice' ? [0.86, 0.9, 0.95] : [0.2, 0.32, 0.62]; this.blob(mx + now.x * mw, my + (now.y + 0.012) * mh, r, r * 0.13, [...c, 0.95 * now.alpha]); this.blob(mx + now.x * mw - r * 0.3, my + (now.y + 0.004) * mh, r * 0.6, r * 0.1, [...c, 0.8 * now.alpha]); }
+    }
+  }
+  /** What stands between them and us. It is placed on the screen, and moves further than they do when the camera moves, because it is nearer. */
+  private drawFore(shot: Shot) {
+    const f = shot.fore; if (!f || this.w < this.low * this.h * 1.35) return; // a phone has no room for it beside a face
+    const map = this.frameMap, v = this.lens, from = shot.cam, tall = this.low * this.h, near = Math.max(1, (from.h / v.h) ** 1.7), h = ({ grass: 0.62, reeds: 0.82, bare: 1.12, boughs: 0.8, rocks: 0.6, lodge: 1.12, drift: 0.5 })[f.what] * near;
+    const wide = (h * tall) / this.w, drift = (v.x - from.x) * (this.w > tall ? 1.5 : 0.8), top = f.what === 'boughs', full = h >= 1;
+    const x = f.side < 0 ? wide * 0.5 - 0.02 - (near - 1) * 0.3 - Math.max(0, drift) : 1 - wide * 0.5 + 0.02 + (near - 1) * 0.3 + Math.max(0, -drift), y = top ? h * 0.5 - 0.03 - Math.max(0, v.y - from.y) : full ? 0.5 : 1 - h * 0.5 + 0.03 + Math.max(0, from.y - v.y) * 1.4;
+    this.frameMap = [0, 0, this.w, tall]; const snow = f.what === 'drift', a: Actor = { who: `fore-${f.what}`, view: 'f', x, y, h, face: true, look: f.side < 0 ? 1 : -1, soft: 0.5, dark: snow ? 0.12 : 0.62, roll: this.calm ? 0 : Math.sin(this.time * 0.8) * (snow || f.what === 'rocks' || f.what === 'lodge' ? 0 : 0.9) };
+    this.drawPuppet(a, poseAt(a, 0), shot, 40); this.frameMap = map;
+  }
+  private drawDouble(a: Actor, now: Now, shot: Shot) {
+    const f = this.doubles.get(a.who); if (!f?.body) return;
+    const [mx, my, mw, mh] = this.frameMap, look = this.look, n = FIGHT_LIGHT[shot.lit ?? 'gulch'];
+    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = (PLACES[shot.lit ?? 'gulch'].key < 1 ? 0.84 : 0.66 * this.flicker(shot)) * (1 - (a.dark ?? 0) * 0.9); f.tint = a.tint ?? SKIN[a.who] ?? inLight(PLACES[shot.lit ?? 'gulch'].light);
+    this.look = n; this.drawFighter(f); this.look = look;
+    this.toScene(); this.over();
+  }
+  private drawPuppet(a: Actor, now: Now, shot: Shot, order: number) {
+    const view = rigView(a), rig = rigOf(a.who, view), pic = this.got.get(`cast:${a.who}-${view}`), S = this.skin; if (!rig || !pic || !S) return;
+    const gl = this.gl, P = PLACES[shot.lit ?? 'gulch'], [mx, my, mw, mh] = this.frameMap, b = (1 + this.bolt * 0.9) * this.flicker(shot), t = this.calm ? 0 : this.time, seed = order * 1.37 + a.who.length * 0.31;
+    const flip = a.look && rig.face && a.look !== rig.face ? -1 : 1, still = !!this.calm;
+    // a face is placed by its eyes, and a standing figure by its feet
+    const eye = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
+    const [px, py] = a.face ? eye : [rig.neck[0], rig.h - 12], size = (now.h * mh) / (a.face ? rig.head : tallOf(rig));
+    const X = mx + now.x * mw - px * size * flip, Y = my + now.y * mh - py * size;
+    if (!a.face && view !== 'b' && (a.shadow ?? 1) > 0 || (!a.face && view === 'b')) { const s = (a.shadow ?? 1) * 0.5, r = size * (rig.legs.length || rig.arms.length ? 250 : rig.w * 0.42); this.blob(mx + now.x * mw, my + now.y * mh, r, r * 0.2, [0, 0, 0, s]); this.blob(mx + now.x * mw, my + now.y * mh, r * 0.62, r * 0.11, [0, 0, 0, s]); }
+    const u = this.use('puppet'); this.over(); this.tex(pic.tex, u.uTex);
+    const light = a.light ?? P.light, rim = a.rim ?? P.rim, talk = !still && !!this.voice && this.voice === (a.as ?? a.who);
+    if (!still && rig.eyes.length) now = this.alive(now, t + seed * 5, talk);
+    gl.uniform4f(u.uPlace, X, Y, size * flip, size); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform2f(u.uSheet, rig.sheet[0], rig.sheet[1]); gl.uniform2f(u.uFig, rig.w, rig.h);
+    gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); { // what lights a place is in the middle of it, so whoever is on the left of it is lit from the right, and the other way round
+      const side = a.side ?? (P.side && P.key < 1 ? P.side : clamp((0.5 - now.x) * 7, -1, 1)); gl.uniform1f(u.uSide, side * flip); gl.uniform1f(u.uKey, a.who.startsWith('fore-') ? 0 : P.key); gl.uniform1f(u.uMidX, rig.eyes.length ? eye[0] : view === 'b' ? rig.neck[0] : rig.w / 2); gl.uniform1f(u.uSpan, rig.eyes.length && a.face ? rig.head * 0.62 : rig.w * 0.42); gl.uniform1f(u.uMild, a.mild ?? 0); }
+     gl.uniform1f(u.uLow, this.low);
+    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? SKIN[a.who] ?? [1, 1, 1, 0])); gl.uniform1f(u.uAge, a.age ?? 0);
+    const eyes = new Float32Array(8); rig.eyes.slice(0, 2).forEach((e, i) => eyes.set(e, i * 4)); gl.uniform4fv(u.uEye, eyes); gl.uniform1i(u.uEyes, Math.min(2, rig.eyes.length));
+    const soft = view === 'q' && now.tender > 0.01 ? TENDER[a.who] : undefined; gl.uniform1i(u.uPulls, soft?.length ?? 0); // the gentle face: one drawing, let down at the mouth and laid back at the ears
+    if (soft) { const v = new Float32Array(12), k = now.tender * rig.head; soft.forEach((p, i) => v.set(i ? [p[0], p[1], -(rig.face || 1) * k * 0.055, k * 0.075] : [p[0], p[1], 0, k * (a.who === 'bear' ? 0.07 : 0.034)], i * 4)); gl.uniform4fv(u.uPull, v); }
+    const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] !== 'h' ? 1 : a.who === 'drevik' ? 3 : 2); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
+    gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow * (rig.eyes.length === 1 && now.brow > 0 && a.who.startsWith('mahery') ? (a.who === 'mahery-eagle' ? 0.95 : 1.9) : 1)); gl.uniform1f(u.uSmile, now.smile); gl.uniform1f(u.uCalm, a.who === 'oldflat' ? 0 : 1);
+    gl.uniform1f(u.uLids, Math.max(now.lids, still ? 0 : blink(t, seed))); gl.uniform1f(u.uJaw, Math.max(now.jaw, talk ? chatter(t + seed) * 0.8 : 0)); gl.uniform2f(u.uGaze, now.gaze[0] * flip, now.gaze[1]);
+    const parts = meshesOf(rig), first = rig.face ? [2, 0, 1] : [0, 1, 2];
+    gl.bindVertexArray(S.vao);
+    for (const n of first) {
+      const part = parts[n]; if (!part || (a.only && !a.only.includes(n))) continue;
+      const at = bend(rig, part, now, t, seed, still);
+      gl.bindBuffer(gl.ARRAY_BUFFER, S.at); gl.bufferData(gl.ARRAY_BUFFER, at, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, S.src); gl.bufferData(gl.ARRAY_BUFFER, part.src, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, S.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, part.index, gl.DYNAMIC_DRAW);
+      gl.uniform4f(u.uBox, part.box[0], part.box[1], part.box[2], part.box[3]); gl.uniform2f(u.uOff, part.box[4], part.box[5]); gl.uniform1f(u.uFace, n === 0 && rig.eyes.length ? 1 : 0);
+      gl.drawElements(gl.TRIANGLES, part.index.length, gl.UNSIGNED_SHORT, 0);
+    }
+    gl.bindVertexArray(null);
+  }
+  private mist(shot: Shot | null): [number, number, number, number] { const P = shot?.lit ? PLACES[shot.lit] : null; return P ? [...P.haze, P.mist] : [0, 0, 0, 0]; }
+  /** firelight is never still */
+  private flicker(shot: Shot) { const t = this.time; return this.calm || !shot.lit || PLACES[shot.lit].key < 1 ? 1 : 1 + 0.06 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1) + 0.035 * Math.sin(t * 17.3); }
+  /** Nobody holds quite still: eyes shift, and a head goes with what it is saying. */
+  private alive(now: Now, t: number, talk: boolean): Now {
+    const at = (n: number, s: number) => { const q = Math.sin(n * 12.9 + s * 78.2) * 43758.5; return (q - Math.floor(q)) * 2 - 1; }, n = Math.floor(t / 1.9), k = smooth(0, 0.07, t / 1.9 - n), dart = (s: number) => mix(at(n - 1, s), at(n, s), k) * 0.13;
+    const say = talk ? 1 : 0, nod = say * (Math.sin(t * 2.3) * 1.5 + Math.sin(t * 5.4 + 1) * 0.8);
+    return { ...now, head: now.head + nod, brow: now.brow + say * 0.14 * Math.max(0, Math.sin(t * 1.7)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
+  }
+  private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean, blur = 0) {
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;
     this.tex(pic.tex, u.uTex);
     gl.uniform2f(u.uSize, pic.w, pic.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
-    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uLow, this.low);
+    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uInk, this.shot?.memory || /^p\d/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uPen, /^at-/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uLow, this.low); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform4f(u.uMist, ...this.mist(this.shot)); gl.uniform1f(u.uShaft, this.shot?.lit ? PLACES[this.shot.lit].shaft : 0);
     gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
     if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
     this.rect();
   }
 
-  /** a figure on its own, stood in front of the country the scene is in, which moves less than they do as the camera comes in */
-  private drawPlaced({ clip, place, flip }: Shot) {
-    const gl = this.gl, P = PLACES[place!], back = this.got.get(P.pic), pic = this.frameOf(clip), v = this.lens, b = 1 + this.bolt * 0.9;
-    if (back) this.drawPicture(back, this.lay(mix(0.5, v.x, 0.5), mix(0.5, v.y, 0.4), 1 - (1 - v.h) * 0.45, back.w / back.h, this.low * this.h));
-    if (!pic) return;
-    const [mx, my, mw, mh] = this.frameMap, film = clipOf(clip)!, u = this.use('figure'); this.over();
-    this.tex(pic.tex, u.uTex);
-    // the film carries the figure's outline underneath the picture; the first frame carries it as transparency
-    gl.uniform1f(u.uPacked, pic === this.reel ? 1 : 0);
-    gl.uniform2f(u.uSize, film.w, film.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
-    gl.uniform3f(u.uLight, P.light[0] * b, P.light[1] * b, P.light[2] * b); gl.uniform3f(u.uRim, ...P.rim); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); gl.uniform1f(u.uSide, P.side); gl.uniform1f(u.uLow, this.low);
-    gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
-    if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
-    this.rect();
-  }
-
-  /** Mahery as this player knows him, with his back to us */
-  private drawHim({ him, cam }: Shot) {
-    const cut = him && cutOf(him.art), pic = him && this.got.get(him.art); if (!him || !cut || !pic) return;
-    const gl = this.gl, L = this.lk, [mx, my, mw, mh] = this.frameMap, b = 1 + this.bolt * 0.9, near = (cam.h / Math.max(0.05, this.lens.h)) ** ((him.near ?? 0) * 0.5);
-    const H = mh * him.h * near / (1 - cut.crown), W = H * cut.w / cut.h, [r, g, l] = him.light ?? [1, 1, 1], rim = him.rim ?? [0, 0, 0];
-    const u = this.use('him'); this.over();
-    this.tex(pic.tex, u.uTex);
-    gl.uniform2f(u.uSize, cut.w, cut.h); gl.uniform1f(u.uCrown, cut.crown); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uSat, L.sat);
-    gl.uniform3f(u.uTone, L.tone[0] * r * b, L.tone[1] * g * b, L.tone[2] * l * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]);
-    gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, mx + him.x * mw - cut.mid * W, my + him.y * mh - cut.crown * H, W, H);
-    if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
-    this.rect();
-  }
 
   protected override draw() { this.compose(null); }
 
@@ -267,9 +366,10 @@ export class Film extends Stage {
     this.old = [ox, oy, os];
     this.toScene();
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (shot) { this.drawFootage(shot); this.drawHim(shot); }
+    if (shot) { this.drawFootage(shot); this.drawCast(shot); }
     this.drawParticles(false);
     this.drawParticles(true);
+    if (shot) this.drawFore(shot);
     Object.assign(c, save);
 
     gl.disable(gl.BLEND);
@@ -279,7 +379,8 @@ export class Film extends Stage {
       const mixing = this.prevMix > 0.001 && this.prev && to !== this.prev;
       this.tex(mixing ? this.prev!.tex : glow, u.uPrev, 2);
       gl.uniform1f(u.uPrevMix, mixing ? smooth(0, 1, this.prevMix) : 0);
-      gl.uniform1f(u.uMemory, shot?.memory ?? 0); gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uPunch, this.cam.punch); gl.uniform1f(u.uGrain, 0.026); gl.uniform1f(u.uStreak, 0.085);
+      gl.uniform1f(u.uMemory, shot?.memory ?? 0); gl.uniform4f(u.uMist, ...this.mist(shot));
+      { const k = this.calm || !shot ? 0 : smooth(0, shot.ms, this.shotAge), r = shot?.roll ?? 0; gl.uniform1f(u.uRoll, mix(r, shot?.rollTo ?? r, k) * Math.PI / 180); } gl.uniform1f(u.uDesat, this.desat); gl.uniform1f(u.uVignette, L.vignette); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform1f(u.uPunch, this.cam.punch); gl.uniform1f(u.uGrain, 0.026); gl.uniform1f(u.uStreak, 0.085);
       gl.uniform4f(u.uFlash, ...this.flash.c, this.flash.a); gl.uniform4f(u.uFade, ...this.fade.c, this.fade.a); gl.uniform2f(u.uStage, this.w, this.h);
     });
     gl.activeTexture(gl.TEXTURE0);

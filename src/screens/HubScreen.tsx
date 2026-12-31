@@ -2,7 +2,7 @@ import { paintId } from '../components/Paint';
 import { useMemo, useState } from 'react';
 import { useGame } from '../state/gameStore';
 import { CHAPTERS, getChapter, getEncounter } from '../data/encounters';
-import { getAnimal, heroArtId } from '../data/animals';
+import { getAnimal } from '../data/animals';
 import { getEnemy } from '../data/enemies';
 import { ROLE_INFO } from '../data/glossary';
 import { maxHealth, maxSpirit } from '../engine/formulas';
@@ -11,7 +11,7 @@ import { DifficultyPick } from '../components/DifficultyPick';
 import { MenuStrip } from '../components/MenuStrip';
 import { Portrait } from '../components/Portrait';
 import { Scenery } from '../components/Scenery';
-import { Still } from '../components/Sprite';
+import { asset } from '../lib/asset';
 import { Reel } from '../film/Reel';
 import { kit } from '../film/kit';
 import { mapShot } from '../film/script/frames';
@@ -108,8 +108,7 @@ export function HubScreen() {
 
         <aside className="leaf hero-card">
           <div className="hero-figures">
-            <Still art={animal.art} className="mate" style={{ animationDelay: '-1.2s' }} />
-            <Still art={heroArtId(save.animalId)} className="hero" />
+            <img src={asset(`/art/camp/${save.animalId}.webp`)} alt={`Mahery and the ${animal.name.toLowerCase()} beside their fire`} draggable={false} />
           </div>
           <h2>Mahery</h2>
           <p className="sub">Level {m.level} · {animal.name}-bonded</p>
