@@ -472,7 +472,7 @@ export class Stage {
       gl.uniform2f(u.uSkew, 0, 0);
     };
     if (!f.spirit) {
-      this.blob(f.x, f.y, half * 1.55, half * 0.42, [...f.ring] as [number, number, number, number], 'ring');
+      this.blob(f.cx, f.y, half * 1.55, half * 0.42, [...f.ring] as [number, number, number, number], 'ring');
       const solid = f.alpha * Math.max(0, 1 - f.dissolve * 2);
       if (air > 0.15 && solid > 0.02) {
         // the sun is low behind them, so the long shadow falls towards us and away from it

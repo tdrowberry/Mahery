@@ -4,7 +4,7 @@ import { K } from '../stage/particles';
 import { FULL_VS, QUAD_VS } from '../stage/shaders';
 import { clipOf, posterUrl, Projector } from './footage';
 import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
-import { bend, blink, chatter, meshesOf, gaitOf, freshen, orderOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
+import { bend, blink, chatter, gesture, type Rig, meshesOf, gaitOf, freshen, orderOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
 import { manFeet, STILL, type Man } from './limbs';
 import { Fighter } from '../stage/fighter';
 import { CHIEFS_FIRE, SCENES, type SceneLook } from '../stage/scenes';
@@ -315,7 +315,7 @@ export class Film extends Stage {
       if (rig.limbs && rig.face) manFeet(rig as unknown as Man, walk).forEach((q, i) => { const [ank, toe] = rig.limbs![i].slice(2), up = Math.max(0, 1 - q.lift / (rig.h * 0.03)); this.blob(X + ((ank[0] + toe[0]) / 2 + q.centre + q.dx * (rig.face || 1)) * size * flip, Y + (toe[1] + q.down - 6) * size, r * 0.4, r * 0.075, [0, 0, 0, s * 1.3 * up]); }); }
     const u = this.use('puppet'); this.over(); this.tex(pic.tex, u.uTex);
     const light = a.light ?? P.light, rim = a.rim ?? P.rim, talk = !still && !!this.voice && this.voice === (a.as ?? a.who);
-    if (!still && rig.eyes.length) now = this.alive(now, t + seed * 5, talk);
+    if (!still && rig.eyes.length) now = this.alive(now, t + seed * 5, talk, a, rig);
     gl.uniform4f(u.uPlace, X, Y, size * flip, size); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform2f(u.uSheet, rig.sheet[0], rig.sheet[1]); gl.uniform2f(u.uFig, rig.w, rig.h);
     gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); { // what lights a place is in the middle of it, so whoever is on the left of it is lit from the right, and the other way round
       const side = a.side ?? (P.side && P.key < 1 ? P.side : clamp((0.5 - now.x) * 7, -1, 1)); gl.uniform1f(u.uSide, side * flip); gl.uniform1f(u.uKey, a.who.startsWith('fore-') ? 0 : P.key); gl.uniform1f(u.uMidX, rig.eyes.length ? eye[0] : view === 'b' ? rig.neck[0] : rig.w / 2); gl.uniform1f(u.uSpan, rig.eyes.length && a.face ? rig.head * 0.62 : rig.w * 0.42); gl.uniform1f(u.uMild, a.mild ?? 0); }
@@ -344,11 +344,17 @@ export class Film extends Stage {
   private mist(shot: Shot | null): [number, number, number, number] { const P = shot?.lit ? PLACES[shot.lit] : null; return P ? [...P.haze, P.mist] : [0, 0, 0, 0]; }
   /** firelight is never still */
   private flicker(shot: Shot) { const t = this.time; return this.calm || !shot.lit || PLACES[shot.lit].key < 1 ? 1 : 1 + 0.06 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1) + 0.035 * Math.sin(t * 17.3); }
+  private saying = new WeakMap<Actor, [number, number]>();
   /** Nobody holds quite still: eyes shift, and a head goes with what it is saying. */
-  private alive(now: Now, t: number, talk: boolean): Now {
+  private alive(now: Now, t: number, talk: boolean, a: Actor, rig: Rig): Now {
     const at = (n: number, s: number) => { const q = Math.sin(n * 12.9 + s * 78.2) * 43758.5; return (q - Math.floor(q)) * 2 - 1; }, n = Math.floor(t / 1.9), k = smooth(0, 0.07, t / 1.9 - n), dart = (s: number) => mix(at(n - 1, s), at(n, s), k) * 0.13;
-    const say = talk ? 1 : 0, nod = say * (Math.sin(t * 2.3) * 1.5 + Math.sin(t * 5.4 + 1) * 0.8);
-    return { ...now, head: now.head + nod, brow: now.brow + say * 0.14 * Math.max(0, Math.sin(t * 1.7)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
+    // the body comes into what it says, and settles again after it, rather than starting and stopping with the voice
+    const was = this.saying.get(a) ?? [0, this.time], say = was[0] + ((talk ? 1 : 0) - was[0]) * Math.min(1, Math.max(0, this.time - was[1]) * 4.5); this.saying.set(a, [say, this.time]);
+    const word = Math.floor(t / 1.15), hit = t / 1.15 - word, stress = smooth(0, 0.16, hit) * (1 - smooth(0.24, 0.85, hit)) * (0.45 + 0.55 * Math.abs(at(word, 5))), nod = say * (Math.sin(t * 1.3) * 1.6 + Math.sin(t * 2.9 + 1) * 0.7 + stress * 3.2 * Math.sign(at(word, 6) + 0.45));
+    let { near, far } = now; const quiet = (v: number[]) => v.every((d) => Math.abs(d) < 0.5);
+    // and the hands say it too: one gesture, held a moment, and then perhaps the other hand
+    if (say > 0.01 && rig.arms.length && !a.only && !now.walk && quiet(near) && quiet(far)) { const g = gesture(t, say), v = rig.face ? 1 : 0.55; near = g.near.map((d) => d * v); far = g.far.map((d) => d * v); }
+    return { ...now, near, far, lean: now.lean + say * Math.sin(t * 1.15) * 0.9, head: now.head + nod, brow: now.brow + say * stress * 0.24, smile: now.smile + say * (0.16 * Math.sin(t * 6.1) + 0.1 * Math.sin(t * 9.7 + 2)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
   }
   private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean, blur = 0) {
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;

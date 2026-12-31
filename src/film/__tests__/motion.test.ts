@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import CAST from '../../data/filmCast.json';
-import { bend, meshesOf, poseAt, rigOf, type Actor } from '../puppets';
+import { bend, gesture, meshesOf, poseAt, rigOf, type Actor } from '../puppets';
 import { put, stepOf, legBones, type Gait } from '../limbs';
 
 // The film once faked breathing and walking by stretching and tilting whole drawings. These watch the
@@ -42,5 +42,11 @@ describe('a foot stays where it is put down', () => {
       const M = legBones(L, [1, 0, 0, 1, 0, 8], stepOf(p, 0.6, rigOf(id, 'q')!.h * 0.2, 60), 0, 1, 1);
       M.forEach((m, i) => { const a = put(m, L[i]), b = put(m, L[i + 1]); expect(Math.hypot(a[0] - b[0], a[1] - b[1])).toBeCloseTo(Math.hypot(L[i][0] - L[i + 1][0], L[i][1] - L[i + 1][1]), 2); });
     }
+  });
+});
+
+describe('hands while somebody speaks', () => {
+  it('never jump, and hang still when nobody speaks', () => {
+    for (let t = 0; t < 40; t += 1 / 60) { const a = gesture(t, 1), b = gesture(t + 1 / 60, 1); a.near.forEach((v, i) => expect(Math.abs(b.near[i] - v)).toBeLessThan(4)); a.far.forEach((v, i) => expect(Math.abs(b.far[i] - v)).toBeLessThan(4)); expect(gesture(t, 0).near.every((v) => v === 0)).toBe(true); }
   });
 });

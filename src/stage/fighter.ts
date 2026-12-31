@@ -152,7 +152,9 @@ export class Fighter {
 
   get height() { return this.sheet.height * this.size; }
   get midY() { return this.y + this.lift - this.height * 0.55; }
-  get cx() { return this.x + this.push; }
+  /** how far, and which way, a bystander gives ground while two others fight */
+  yieldX = 0;
+  get cx() { return this.x + this.push + this.aside * this.yieldX; }
 
   anim(name: string): Anim { return this.sheet.anims[name] ?? this.sheet.anims.idle; }
 

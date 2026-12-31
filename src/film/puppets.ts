@@ -159,7 +159,7 @@ export function gaitOf(a: Actor, ms: number, wide: number, beat: number): Gait {
   for (const k of keys) {
     const from = k.at ?? 0, long = Math.max(1, k.ms ?? 700), to = { x: k.x ?? at.x, y: k.y ?? at.y, h: k.h ?? at.h, walk: k.walk ?? at.walk }, h = (at.h + to.h) / 2;
     if (to.walk > 0 && ms > from) {
-      const far = (Math.abs(to.x - at.x) * wide + Math.abs(to.y - at.y) * 0.4) / h, steps = Math.max(long / beat, far / 0.86, 0.5), k1 = Math.min(1, (ms - from) / long);
+      const far = (Math.abs(to.x - at.x) * wide + Math.abs(to.y - at.y) * 0.4) / h, steps = Math.max(far / 0.86, Math.min(long / beat, Math.max(far / 0.56, long / (beat * 1.35))), 0.5), k1 = Math.min(1, (ms - from) / long);
       out = { phase: phase + steps * k1, stride: Math.max(0.12, (Math.abs(to.x - at.x) * wide) / h / steps), on: to.walk * smooth(0, 320, ms - from) * (1 - smooth(long - 60, long + 300, ms - from)) }; phase += steps * k1;
     }
     at = to;
@@ -179,12 +179,12 @@ function bendMan(rig: Rig & { limbs: Leg[] }, part: PartMesh, p: Now, t: number,
   let M = bodies.get(rig);
   if (!M) {
     const waist: P = [rig.neck[0], rig.waist], feet: P = [rig.neck[0], rig.h], hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
-    const hip = mul(mul(turn(hub, p.roll * dir), turn(feet, p.tip * dir)), still ? [1, 0, 0, 1, 0, 0] : manHips(rig as Man, gait, t, seed)), swing = on * Math.cos(ph) * (rig.face ? 1 : 0.25);
-    const chest = mul(hip, mul([1, 0, 0, 1, 0, -air * 3.4 * deep * u], turn(waist, p.lean * dir + (1 - on) * Math.sin(t * 0.47 + seed + 0.5) * 0.45 + on * (1.8 * dir + Math.sin(ph * 2) * 0.6 + Math.cos(ph) * 1.1) - air * 0.25 * deep * dir)));
-    const late = still ? 0 : lungs(t - every * 0.1, every), head = mul(chest, turn(rig.neck, p.head * dir - on * 1.2 * dir + Math.sin(t * 0.61 + 2) * 0.55 + Math.sin(t * 0.27 + seed) * 0.6 - (late - 0.5) * p.pant * 3 * dir));
+    const hip = mul(mul(turn(hub, p.roll * dir), turn(feet, p.tip * dir)), still ? [1, 0, 0, 1, 0, 0] : manHips(rig as Man, gait, t, seed)), swing = on * Math.cos(ph) * (rig.face ? 1 : 0.4);
+    const chest = mul(hip, mul([1, 0, 0, 1, 0, -air * 3.4 * deep * u], turn(waist, p.lean * dir + (1 - on) * Math.sin(t * 0.47 + seed + 0.5) * 0.45 + on * (rig.face ? 3 * dir + Math.sin(ph * 2) * 0.9 + Math.cos(ph) * 1.6 : Math.sin(ph) * 2.6) - air * 0.25 * deep * dir)));
+    const late = still ? 0 : lungs(t - every * 0.1, every), head = mul(chest, turn(rig.neck, p.head * dir - on * (rig.face ? 2.2 * dir + Math.sin(ph * 2 - 0.7) * 0.8 : Math.sin(ph - 0.3) * 1.9) + Math.sin(t * 0.61 + 2) * 0.55 + Math.sin(t * 0.27 + seed) * 0.6 - (late - 0.5) * p.pant * 3 * dir));
     M = [hip, chest, head];
     rig.arms.forEach((a, i) => {
-      const [s, e, h] = i ? p.far : p.near, out = rig.face ? dir : i ? -1 : 1, go = i ? swing : -swing, sway = Math.sin(t * 0.7 + i * 2 + seed) * 0.7 + go * 15 - air * deep * 0.5;
+      const [s, e, h] = i ? p.far : p.near, out = rig.face ? dir : i ? -1 : 1, go = i ? swing : -swing, sway = Math.sin(t * 0.7 + i * 2 + seed) * 0.7 + go * 19 - air * deep * 0.5;
       const up = mul(chest, turn(a[0], (-s - sway) * out)), lo = mul(up, turn(a[1], -(e + on * (6 + 7 * Math.max(0, go))) * out)), hand = mul(lo, turn(a[2], -(h + go * 5) * out)); M!.push(up, lo, hand);
     });
     while (M.length < LEG) M.push(chest);
@@ -230,7 +230,12 @@ export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: numbe
     const x = part.src[v * 2], y = part.src[v * 2 + 1]; let X = 0, Y = 0;
     for (let k = 0; k < 3; k++) { const w = part.w[v * 3 + k]; if (!w) continue; const m = M[part.bones[v * 3 + k]]; X += w * (m[0] * x + m[2] * y + m[4]); Y += w * (m[1] * x + m[3] * y + m[5]); }
     // from behind, with a tail over the legs: each foot is only picked up and put down
-    if (behind) { const side = step(-34, 34, x - rig.neck[0]), up = (q: number) => Math.max(0, Math.sin(t * 5.2 + q * Math.PI)) ** 1.2; Y -= step(rig.h * 0.66, rig.h * 0.84, y) * ((1 - side) * up(0) + side * up(1)) * rig.h * 0.03 * behind; X += Math.sin(t * 5.2) * rig.h * 0.006 * behind * (1 - step(rig.h * 0.5, rig.h * 0.8, y)); }
+    if (behind) {
+      const c = t * 5.2, dx = x - rig.neck[0], side = step(-34, 34, dx), up = (q: number) => Math.max(0, Math.sin(c + q * Math.PI)) ** 1.2, high = 1 - step(rig.h * 0.5, rig.h * 0.82, y);
+      Y -= step(rig.h * 0.62, rig.h * 0.86, y) * ((1 - side) * up(0) + side * up(1)) * rig.h * 0.05 * behind;
+      X += Math.sin(c) * rig.h * 0.013 * behind * high; Y -= Math.abs(Math.sin(c)) * rig.h * 0.008 * behind * high; // the weight goes over the leg that stands
+      const arm = step(rig.h * 0.1, rig.h * 0.17, Math.abs(dx)) * step(rig.h * 0.24, rig.h * 0.46, y) * (1 - step(rig.h * 0.6, rig.h * 0.68, y)); Y += arm * Math.sin(c) * Math.sign(dx) * rig.h * 0.016 * behind;
+    }
     // an animal has no joints in its legs: each of them swings from the belly down, a little after the one before it
     if (legs && y > rig.h * 0.56) { const k = (y - rig.h * 0.56) / (rig.h * 0.44), at = t * 5.2 + (x / rig.w) * 9.5; X += Math.sin(at) * k * rig.h * 0.075 * legs; Y -= Math.max(0, Math.cos(at)) * k * k * rig.h * 0.045 * legs; }
     out[v * 2] = X; out[v * 2 + 1] = Y;
@@ -240,6 +245,13 @@ export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: numbe
 
 /** how open a speaking mouth is */
 export const chatter = (t: number) => Math.max(0, 0.5 + 0.5 * Math.sin(t * 13.1) * Math.sin(t * 7.7 + 1) + 0.28 * Math.sin(t * 21 + 2)) * (Math.sin(t * 2.3) > -0.72 ? 1 : 0.12);
+/** Hands while somebody speaks, in degrees at the shoulder, the elbow and the wrist. They rise, stay a moment and sink; which hand it is, and how high, changes. */
+export function gesture(t: number, say: number): { near: number[]; far: number[] } {
+  const every = 2.3, n = Math.floor(t / every), q = t / every - n, pick = (s: number) => { const v = Math.sin(n * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const up = step(0.04, 0.3, q) * (1 - step(0.62, 0.98, q)), beat = Math.sin(step(0.3, 0.62, q) * Math.PI * 2) * 3.5, high = 0.55 + 0.45 * pick(1), both = pick(2) > 0.7, left = pick(3) > 0.45;
+  const arm = (on: number) => { const k = up * on * say; return [k * (13 + 9 * high), k * (34 * high + 18 + beat), k * (8 - beat)]; };
+  return { near: arm(both || left ? 1 : 0.12), far: arm(both || !left ? 0.9 : 0.12) };
+}
 /** eyelids on their own: a blink every few seconds */
 export const blink = (t: number, seed: number) => { const k = (t + seed * 3.7) % (3.1 + (seed % 1) * 1.9); return k < 0.17 ? Math.sin((k / 0.17) * Math.PI) : 0; };
 

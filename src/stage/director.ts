@@ -255,7 +255,7 @@ export class Director {
     const x1 = f.x, y1 = f.y;
     s.unfocus();
     const beast = far && f.fourLegged;
-    if (beast) { f.face *= -1; f.trailOn = true; f.leanTo = 0; void f.clip(st.clip, [[Math.max(2, hit - 1), 60]]); } else void f.rest(); // an animal turns and runs home
+    if (beast) { f.face *= -1; f.trailOn = true; f.leanTo = 0; void f.clip(st.clip, [[2, 60], [1, 85], [2, 85], [Math.max(2, hit - 1), 60]]); } else void f.rest(); // an animal turns and runs home
     await s.tween(far ? 310 : 140, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
     if (beast) { f.face *= -1; f.trailOn = false; void f.rest(); }
     f.front = false; this.aside(); f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
@@ -279,7 +279,8 @@ export class Director {
     fx.shock((one.x + two.x) / 2, one.y, C.bond, 0.9); s.shake(0.3);
     s.focus(t.x, t.midY, 1.16);
     sfx.whoosh(0, 1.6);
-    for (const f of [one, two]) { f.front = true; f.trailOn = true; f.leanTo = 0.2; fx.dust(f.x, f.y, 1, 9); }
+    this.aside(one, two, t);
+    for (const f of [one, two]) { f.glowTo = [...C.bond, 0.45]; f.front = true; f.trailOn = true; f.leanTo = 0.2; fx.dust(f.x, f.y, 1, 9); }
     void one.clip(lead, [[2, 150]]); void two.clip(wing, [[2, 150]]);
     const from = [one, two].map((f) => [f.x, f.y]);
     const reach = t.height * 0.34 + one.height * 0.12;
@@ -308,7 +309,7 @@ export class Director {
     for (const f of [one, two]) { f.trailOn = false; f.leanTo = 0; f.glowTo = [...C.bond, 0]; void f.rest(); }
     const back = [one, two].map((f) => [f.x, f.y]);
     two.face = -1;
-    if (two.fourLegged) void two.clip(wing, [[2, 60]]);
+    if (two.fourLegged) void two.clip(wing, [[2, 60], [1, 90], [2, 90]]);
     await s.tween(330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (i ? 0.45 : 0.1); }));
     this.aside();
     void two.rest();
@@ -317,7 +318,17 @@ export class Director {
   }
 
   /** While two of them are at it, the rest stand back in the shade. */
-  private aside(...busy: Fighter[]) { for (const f of this.s.fighters.values()) f.asideTo = busy.length && !busy.includes(f) ? 1 : 0; }
+  private aside(...busy: Fighter[]) {
+    const { s } = this, foe = busy.find((b) => b.side !== busy[0].side);
+    for (const f of s.fighters.values()) {
+      f.asideTo = busy.length && !busy.includes(f) ? 1 : 0;
+      if (!f.asideTo || f.mood === 'down') continue;
+      // whoever stands close to the blow gives ground, away from it: nobody is hidden behind the two who fight
+      const by = foe && f.side === foe.side ? foe.homeX : null, d = by === null ? 0 : f.homeX - by, ahead = (f.homeX - (by ?? 0)) * (busy[0].homeX - (by ?? 0)) > 0, room = Math.max(f.height, busy[0].height * 0.8) * (ahead ? 1.5 : 0.85); // on the striker's side he has to get right round behind him
+      const way = d || f.homeY - (foe?.homeY ?? 0) || 1, to = by === null ? 0 : Math.sign(way) * Math.max(0, room - Math.abs(d));
+      f.yieldX = Math.min(s.w * 0.97 - f.homeX, Math.max(s.w * 0.4 - f.homeX, to));
+    }
+  }
 
   private async stepIn(r: { from: string; to: string }, dir: number) {
     const from = this.f(r.from), to = this.f(r.to), s = this.s;
@@ -708,7 +719,7 @@ export class Director {
       case 'end':
         await s.wait(e.victory ? 620 : 900);
         s.desatTo = e.victory ? 0 : 0.8;
-        if (e.victory) { sfx.victory(); for (const id of ['mahery', 'companion']) { const p = this.f(id); if (p && p.mood !== 'down') fx.rise(p.x, p.y, p.height, C.gold, 26); } } else sfx.defeat();
+        if (e.victory) { sfx.victory(); for (const id of ['mahery', 'companion']) { const p = this.f(id); if (p && p.mood !== 'down') { fx.rise(p.x, p.y, p.height, C.gold, 26); const up = p.sheet.anims.cast ? 'cast' : 'special'; void p.clip(up, [[1, 200], [1, 650]]).then(() => p.rest()); p.glowTo = [...C.gold, 0.5]; sfx.roar(this.pan(p)); } } } else sfx.defeat();
         await s.wait(420);
         break;
       default: break;

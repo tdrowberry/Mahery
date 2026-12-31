@@ -96,7 +96,7 @@ export class Effects {
 
   impact(x: number, y: number, dir: number, color: RGB, power = 1) {
     const { p, u } = this;
-    this.light(x, y, mixc(color, [1, 0.8, 0.5], 0.4), 0.6 + 0.5 * power, 240 + 110 * power, 20 + 9 * power);
+    this.light(x, y, mixc(color, [1, 0.8, 0.5], 0.4), 0.4 + 0.32 * power, 240 + 110 * power, 20 + 9 * power);
     p.add({ x, y, size: u * 13 * power, stretch: 1.9, grow: -u * 34, kind: K.flare, life: 0.17, color: mixc(color, [1, 0.85, 0.6], 0.5), alpha: 0.2 * Math.min(1.3, power) });
     p.add({ x, y, size: u * 4 * power, grow: u * 12, kind: K.burst, life: 0.2, color: mixc(color, [1, 0.86, 0.6], 0.25), rot: rnd(0, 6), alpha: 0.46 });
     // what stays in the air after it: embers that slow down and fall, and a thin cloud driven off by the blow
