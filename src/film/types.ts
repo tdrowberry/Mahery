@@ -13,6 +13,7 @@ export interface Shot {
   clip: string;
   /** who is in the shot, furthest away first (see puppets.ts), and the light they stand in */
   cast?: Actor[]; lit?: PlaceId;
+  /** the endless line walks over the hill (see march.ts) */ march?: boolean;
   /** how much the country behind them moves with the camera: 1 when they stand on it, less when they are close to us */
   depth?: number; /** out of focus behind them, 0 to 1 */ blur?: number;
   /** what an upright phone should look at, where that is not the same for every use of the clip */

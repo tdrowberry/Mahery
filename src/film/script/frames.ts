@@ -1,29 +1,12 @@
-import { at, face, film, on, type Clan, type Frame, type Kit } from '../kit';
+import { at, face, film, on, type Kit } from '../kit';
 import type { PlaceId } from '../looks';
 import type { Act, Shot } from '../types';
 
 // Shots that stand behind menus: pieces of the film itself, framed to leave room for the words. On a
 // wide screen the words go to one side; on a phone held upright the film keeps to the top.
 
-const ANYWHERE = { via: 'dissolve', viaMs: 1900, ms: 14000 } as const;
-/** a slow push with the subject right of the middle on a wide screen (`side` -1: left of it) */
-const aside = (tall: boolean, side = 1, y = 0.5, h = 0.9): { from: Frame; end: Frame } => (tall ? { from: [0.5, 0.5, 1], end: [0.5, y, 0.9] } : { from: [0.5 - side * 0.14, y, h], end: [0.5 - side * 0.13, y, h * 0.92] });
-/** where a menu's one figure stands: in the middle of a phone, and clear of the words on a wide screen */
-const spot = (tall: boolean, side = 1) => (tall ? 0.5 : 0.5 + side * 0.2);
-const slow = { ...ANYWHERE, end: [0.5, 0.49, 0.93] as Frame };
-
-const LAIR: Record<Clan, [who: string, where: PlaceId]> = { snake: ['sessik', 'gulch'], spider: ['vethra', 'wood'], crocodile: ['drevik', 'river'], vulture: ['skarrow', 'icenight'], raven: ['corvath', 'ridge'] };
-
-export function titleReel(k: Kit, tall: boolean, enemy: Clan): Shot[] {
-  const [chief, where] = LAIR[enemy], x = spot(tall);
-  return [
-    film('p15', { ...ANYWHERE, via: 'black', viaMs: 2600, ...aside(tall, 0.6, 0.5, 0.96) }),
-    on('valley', [k.me(x, 'near', { look: -1 })], slow),
-    on(where, [face(chief, x, 'near', { look: -1, glow: [0.8, 0.12, 0.06] })], slow),
-    on('camp', [k.mate(x, 'near', { look: -1 })], slow),
-    at('n-snow', 'ice', [k.beside(x + (tall ? 0.24 : 0.17), 0.4, { look: -1, y: 0.92 }), k.meAt(x, 0.4, { view: 'b', y: 0.92 })], { ...slow, from: [0.5, 0.56, 0.86], end: [0.5, 0.55, 0.78] }),
-  ];
-}
+/** Behind the title: the animals and those who are bonded to them go over the hill, one pair after the other, and never stop. */
+export const titleReel = (tall: boolean): Shot[] => [film('n-hill', { march: true, lit: 'gulch', fore: null, via: 'black', viaMs: 2200, ms: 16000, hand: 0.25, from: [0.5, 0.5, 1], end: tall ? [0.5, 0.52, 0.96] : [0.5, 0.51, 0.965] })];
 
 /** Something is there, and that is all he can see. Which animal it is, the player says; it steps out into the light in the scene after. */
 export const bondShot = (k: Kit | null, tall: boolean): Shot[] => (k

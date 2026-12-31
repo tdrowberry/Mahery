@@ -2,19 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useGame } from '../state/gameStore';
 import { useUiStore } from '../state/uiStore';
 import { listSlots, type SlotNumber } from '../state/saveFormat';
-import { ANIMAL_ORDER, getAnimal, heroArtId } from '../data/animals';
+import { getAnimal, heroArtId } from '../data/animals';
 import { hasSeen, REELS } from '../data/sceneList';
 import { AI_BLURB } from '../data/terms';
 import { asset } from '../lib/asset';
 import { DIFFICULTY } from '../engine/combat';
 import { Portrait } from '../components/Portrait';
 import { playCue, setBeds, wakeBeds } from '../lib/score';
-import { kit, type Clan } from '../film/kit';
 import { Reel, useTall } from '../film/Reel';
 import { titleReel } from '../film/script/frames';
 
 const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
-const CLANS: Clan[] = ['snake', 'spider', 'crocodile', 'vulture', 'raven'];
 const where = (chapter: number) => (chapter > 6 ? 'Story complete' : `Chapter ${NUMBER[chapter]}`);
 
 /** The curtain only goes up once: coming back from a game lands on the menu. */
@@ -41,9 +39,7 @@ export function TitleScreen() {
   const seenIn = (id: string) => [...used].sort((a, b) => +new Date(b.save!.savedAt) - +new Date(a.save!.savedAt)).find((s) => hasSeen(s.save!, id))?.slot;
   useEffect(() => { watching = false; }, []);
 
-  const [bond] = useState(() => latest?.save?.animalId ?? ANIMAL_ORDER[Math.floor(Math.random() * ANIMAL_ORDER.length)]);
-  const [enemy] = useState(() => CLANS[Math.floor(Math.random() * CLANS.length)]);
-  const reel = useMemo(() => titleReel(kit(getAnimal(bond)), tall, enemy), [bond, tall, enemy]);
+  const reel = useMemo(() => titleReel(tall), [tall]);
 
   const raise = () => { if (raised) return; raised = true; wakeBeds(); playCue('title', 0.9); setOpen(true); };
   useEffect(() => { if (open) setBeds({ wind: 0.4, fire: 0.25 }); return () => setBeds({}); }, [open]);
