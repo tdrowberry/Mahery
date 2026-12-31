@@ -39,6 +39,10 @@ def cut(who, view, rig, dbg):
         legs.append([[hip, H * .56], [knee, H * .74], [ankle, H * .9]])
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); yy += oy; xx += ox
     d = np.stack([np.min([dist(xx, yy, l[0], l[1]), dist(xx, yy, l[1], l[2]), dist(xx, yy, l[2], (l[2][0], H))], axis=0) for l in legs]); mine = d.argmin(0); unit = H * .02
+    for i in range(2):  # a claw that reaches across to the other foot still belongs to its own
+        n, lb, st, _ = cv2.connectedComponentsWithStats(((mine == i) & (a > 110) & (yy > H * .86)).astype(np.uint8))
+        for j in range(1, n):
+            if j != 1 + st[1:, 4].argmax() and st[j, 4] < 5000: g = cv2.dilate((lb == j).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0; mine[g] = 1 - i; d[1 - i][g] = np.minimum(d[1 - i][g], 20)
     tops = TOP.get((who, view), (.7, .7)); grow = .1 if who.split('-')[-1] in TAILED else .3; parts, body = [], a.copy()
     for i, l in enumerate(legs):
         top = H * tops[i]; foot = yy > H * .9; ok = (mine == i) & (a > 110)
