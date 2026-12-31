@@ -43,7 +43,7 @@ describe('the line over the hill', () => {
         if (planted(i, q)) { expect(under - t[1], 'a foot that is down is on the hill').toBeLessThan(tall * 0.045); expect(Math.abs(b[i]![0] - t[0]), 'and stays where it is').toBeLessThan(tall * 0.012 + 0.2); } });
     }
   });
-  it('never moves the picture itself: only they move', () => { for (const s of titleReel()) { expect(s.hand).toBe(0); expect(s.to).toEqual(s.cam); expect(s.roll ?? 0).toBe(0); expect(s.rollTo ?? 0).toBe(0); } });
+  it('never moves the picture itself: only they move', () => { for (const s of titleReel()) { expect(s.to).toEqual(s.cam); expect(s.roll ?? 0).toBe(0); expect(s.rollTo ?? 0).toBe(0); } });
   it.each(WALKERS.filter((w) => !w.bird).map((w) => [w.actor.who, w] as const))('%s is carried softly, without a jolt when a foot comes down', (_, w) => {
     const rig = rigOf(w.actor.who, w.actor.view!)!, mh = 1000, mw = mh * WIDE, size = (w.actor.h * mh) / tallOf(rig), n = 60, neck = rig.neck as [number, number];
     // the same sixty moments of every step, so that a quick small animal is measured like a slow large one

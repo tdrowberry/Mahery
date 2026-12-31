@@ -20,7 +20,7 @@ type FilmExtra = Partial<Omit<Shot, 'clip' | 'cam' | 'to'>> & { from?: Frame; en
 /** A piece of drawn film. `from` and `end` are framings inside it: middle x, middle y, share of the height. */
 export const film = (clip: string, o: FilmExtra = {}): Shot => {
   const { from = [0.5, 0.5, 1], end = [from[0], from[1], from[2] * 0.93], ...rest } = o, cam = ([x, y, h]: Frame): Cam => ({ x, y, h });
-  return { look: 'film', clip, cam: cam(from), to: cam(end), ms: 9000, ease: 'out', hand: 0.4, ...rest };
+  return { look: 'film', clip, cam: cam(from), to: cam(end), ms: 9000, ease: 'out', ...rest };
 };
 
 /** how much of somebody is in the picture: the length of the head, and where the eyes are */

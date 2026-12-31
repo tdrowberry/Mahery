@@ -313,15 +313,7 @@ export class Director {
 
   /** While two of them are at it, the rest stand back in the shade. */
   private aside(...busy: Fighter[]) {
-    const { s } = this, foe = busy.find((b) => b.side !== busy[0].side);
-    for (const f of s.fighters.values()) {
-      f.asideTo = busy.length && !busy.includes(f) ? 1 : 0;
-      if (!f.asideTo || f.mood === 'down') continue;
-      // whoever stands close to the blow gives ground, away from it: nobody is hidden behind the two who fight
-      const by = foe && f.side === foe.side ? foe.homeX : null, d = by === null ? 0 : f.homeX - by, ahead = (f.homeX - (by ?? 0)) * (busy[0].homeX - (by ?? 0)) > 0, room = Math.max(f.height, busy[0].height * 0.8) * (ahead ? 1.5 : 0.85); // on the striker's side he has to get right round behind him
-      const way = d || f.homeY - (foe?.homeY ?? 0) || 1, to = by === null ? 0 : Math.sign(way) * Math.max(0, room - Math.abs(d));
-      f.yieldX = Math.min(s.w * 0.97 - f.homeX, Math.max(s.w * 0.4 - f.homeX, to));
-    }
+    for (const f of this.s.fighters.values()) f.asideTo = busy.length && !busy.includes(f) ? 1 : 0;
   }
 
   private async stepIn(r: { from: string; to: string }, dir: number) {
@@ -354,7 +346,6 @@ export class Director {
         from.flash = [1, 0.96, 0.85, 0.12];
         t.hitFrom(dir, blocked ? power * 0.4 : power);
         if (t.mood !== 'staggered' && t.mood !== 'charging' && !blocked) { const at = t.anim('death').at; void t.run([{ to: at + 1, ms: 45 }, { to: at + 1, ms: 150 }, { to: t.stand, ms: 170 }]); }
-        if (t.mood === 'charging') t.tremble = 1.4;
         if (e.absorbed > 0) { fx.ward(t.x, t.y, t.height, C.ice); sfx.block(pan); }
         if (st.mark === 'claws') { fx.claws(x, y, dir, st.color, power); sfx.claw(pan); }
         else if (st.mark === 'slash') fx.slash(x, y + t.height * 0.12, dir, st.color, power * 1.1, 0.25);
@@ -531,7 +522,7 @@ export class Director {
     const s = this.s, fx = s.fx;
     sfx.charge(); sfx.roar(this.pan(f));
     f.setMood('charging');
-    f.leanTo = -f.face * 0.1; f.tremble = 1;
+    f.leanTo = -f.face * 0.1;
     f.glowTo = [...C.fire, 1];
     fx.gather(f.x, f.midY, C.fire, 0.8, 22, 44);
     fx.dust(f.x, f.y, 1, 5); fx.dust(f.x, f.y, -1, 5);
@@ -647,7 +638,7 @@ export class Director {
         v.patch(e.unit, { footing: 0 });
         v.setStatus(e.unit, 'charging', false, state);
         v.setStatus(e.unit, 'staggered', true, state);
-        f.tremble = 0; f.leanTo = 0; f.glowTo = [...C.white, 0];
+        f.leanTo = 0; f.glowTo = [...C.white, 0];
         f.setMood('staggered');
         fx.shock(f.x, f.midY, C.gold, 0.8, true); fx.debris(f.x, f.y, [0.85, 0.75, 0.5], 14, 0.8);
         fx.p.add({ x: f.x, y: f.midY, size: fx.u * 8, grow: fx.u * 34, kind: K.burst, life: 0.26, color: C.fire, alpha: 0.5 });
@@ -670,7 +661,7 @@ export class Director {
         if (!f) break;
         await s.wait(240);
         v.setStatus(e.unit, 'staggered', false, state);
-        f.setMood('idle'); f.tremble = 0; f.glowTo = [...C.fire, 1];
+        f.setMood('idle'); f.glowTo = [...C.fire, 1];
         this.say(e.name, 'boss', e.line && `“${e.line}”`);
         sfx.roar(this.pan(f)); s.flashScreen([0, 0, 0], 0.55); s.desatTo = 0.45;
         fx.gather(f.x, f.midY, C.fire, 0.7, 26, 50);
@@ -721,12 +712,12 @@ export class Director {
   /** Statuses that change how a fighter stands. */
   private mood(f: Fighter, id: StatusId, on: boolean) {
     if (id === 'staggered' && !on && f.mood === 'staggered') f.setMood('idle');
-    if (id === 'charging' && !on && f.mood === 'charging') { f.setMood('idle'); f.tremble = 0; f.leanTo = 0; f.glowTo = [...C.fire, 0]; }
+    if (id === 'charging' && !on && f.mood === 'charging') { f.setMood('idle'); f.leanTo = 0; f.glowTo = [...C.fire, 0]; }
   }
 
   private async fall(f: Fighter) {
     const s = this.s, fx = s.fx;
-    f.mood = 'down'; f.tremble = 0; f.leanTo = 0; f.glowTo = [1, 1, 1, 0];
+    f.mood = 'down'; f.leanTo = 0; f.glowTo = [1, 1, 1, 0];
     sfx.down(this.pan(f));
     await f.clip('death', [[1, 90], [2, 140], [3, 140], [4, 130], [5, 150]]);
     if (f.mood !== 'down') return;
@@ -755,7 +746,7 @@ export class Director {
       this.showSigns(f, u); f.health(u.health, u.maxHealth);
       f.alpha = 1; f.dissolve = 0;
       if (u.statuses.some((x) => x.id === 'staggered')) f.setMood('staggered');
-      else if (u.charged) { f.setMood('charging'); f.tremble = 1; f.leanTo = -f.face * 0.1; f.glowTo = [...C.fire, 0.85]; }
+      else if (u.charged) { f.setMood('charging'); f.leanTo = -f.face * 0.1; f.glowTo = [...C.fire, 0.85]; }
       else f.setMood('idle');
       if (f.mood === 'idle') { f.x = f.homeX; f.y = f.homeY; f.lift = air ? f.lift : 0; }
       f.face = f.side === 'player' ? 1 : -1;
