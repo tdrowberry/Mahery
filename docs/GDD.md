@@ -260,11 +260,21 @@ These were made up for the script. They were listed for Tyler, who approved the 
 - Orren's wolf lay down beside him and died too.
 - Yorrun says something to his son that Mahery does not hear.
 
+### Decided, not built yet
+
+Tyler asked for these on 31 December 2026. Until they are built, the sections above describe the game as it still is.
+
+- **One ending in one save.** A save sees the ending the player chose, and not the other.
+- **The player only chooses Mahery's abilities.** The companion's come by themselves, balanced between attacking, healing, buffs and debuffs. When the player plays as the companion, they see its abilities and fight with them.
+- **Companions share much the same abilities under different names**, but some are better at healing and others at attacking. That should show when the player chooses an animal.
+- **More variety in abilities, closer to Sonny 2**, for all characters and companions, so that they can be used in different ways to win.
+- **Every ability has its own icon**, with a design that no other ability shares.
+
+How the game will make money is left for later. One thing to remember then: on Google Play, a free app can never become a paid one ([PLAY_STORE.md](PLAY_STORE.md)).
+
 ## Questions for Tyler
 
-1. **Should one save be able to see both endings?** At present the choice comes once per save.
-2. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
-3. **What will the game cost?** It is meant to be paid for, on Google Play and without adverts. The price has to be set before the first public release, because a free app there can never become a paid one ([PLAY_STORE.md](PLAY_STORE.md)). Nothing in the code depends on it.
+1. **Is mixing in a second animal's abilities still wanted?** It was left open in the first plan and nothing in the code prepares for it.
 
 ## Known problems
 
