@@ -252,6 +252,7 @@ Tyler settled these on 30 and 31 December 2026, and the script follows them. If 
 - **About four of Yorrun's camps were burned.**
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
 - **Mahery does not die in the dark ending.** It is left open for a second game.
+- **One ending in one save.** The choice is asked once, and that save only ever shows the ending the player chose.
 
 These were made up for the script. They were listed for Tyler, who approved the update on 31 December without commenting on them, so they can still be changed:
 
@@ -264,7 +265,6 @@ These were made up for the script. They were listed for Tyler, who approved the 
 
 Tyler asked for these on 31 December 2026. Until they are built, the sections above describe the game as it still is.
 
-- **One ending in one save.** A save sees the ending the player chose, and not the other.
 - **The player only chooses Mahery's abilities.** The companion's come by themselves, balanced between attacking, healing, buffs and debuffs. When the player plays as the companion, they see its abilities and fight with them.
 - **Companions share much the same abilities under different names**, but some are better at healing and others at attacking. That should show when the player chooses an animal.
 - **More variety in abilities, closer to Sonny 2**, for all characters and companions, so that they can be used in different ways to win.
