@@ -98,11 +98,11 @@ export class Effects {
     const { p, u } = this;
     this.light(x, y, mixc(color, [1, 0.8, 0.5], 0.4), 1 + 0.8 * power, 240 + 110 * power, 20 + 9 * power);
     p.add({ x, y, size: u * 13 * power, stretch: 1.9, grow: -u * 34, kind: K.flare, life: 0.17, color: mixc(color, [1, 0.85, 0.6], 0.5), alpha: 0.32 * Math.min(1.3, power) });
-    p.add({ x, y, size: u * 7.5 * power, grow: u * 16, kind: K.burst, life: 0.26, color: mixc(color, [1, 0.9, 0.7], 0.25), rot: rnd(0, 6), alpha: 0.85 });
+    p.add({ x, y, size: u * 6 * power, grow: u * 15, kind: K.burst, life: 0.24, color: mixc(color, [1, 0.86, 0.6], 0.25), rot: rnd(0, 6), alpha: 0.7 });
     // what stays in the air after it: embers that slow down and fall, and a thin cloud driven off by the blow
     for (let i = 0; i < 9 * power; i++) { const a = rnd(-1.4, 1.4) + (dir > 0 ? 0 : Math.PI), v = rnd(6, 30) * u; p.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - u * 10, size: rnd(0.16, 0.42) * u, kind: K.glow, life: rnd(0.5, 1.15), color: mixc(color, [1, 0.75, 0.4], 0.4), drag: 2.4, gravity: u * 26, sway: u * 3 }); }
     for (let i = 0; i < 4; i++) p.add({ x, y: y + rnd(-1, 2) * u, vx: dir * rnd(5, 22) * u, vy: rnd(-9, 2) * u, size: rnd(1.6, 3) * u * power, grow: rnd(8, 15) * u, kind: K.smoke, life: rnd(0.4, 0.75), color: mixc(this.ground, color, 0.25), alpha: 0.26, drag: 4, add: false, spin: rnd(-1.5, 1.5) });
-    p.add({ x, y, size: u * 6 * power, grow: u * 8, kind: K.glow, life: 0.2, color, alpha: 0.22 });
+    p.add({ x, y, size: u * 5 * power, grow: u * 8, kind: K.glow, life: 0.2, color, alpha: 0.16 });
     for (let i = 0; i < 18 * power; i++) {
       const a = rnd(-1.15, 1.15) + (dir > 0 ? 0 : Math.PI), v = rnd(24, 95) * u * 0.62 * power;
       p.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - u * 7, size: rnd(0.3, 0.75) * u * 0.6, stretch: rnd(6, 14), kind: K.spark, life: rnd(0.18, 0.55), color: mixc(color, [1, 0.9, 0.6], rnd(0, 0.7)), drag: 3.5, gravity: u * 55, align: true });
@@ -115,7 +115,7 @@ export class Effects {
   slash(x: number, y: number, dir: number, color: RGB, power = 1, tilt = 0) {
     const { p, u } = this;
     for (const [d, a] of [[0, -0.45 + tilt], [0.05, 0.5 + tilt]] as const) {
-      p.add({ x: x - dir * u, y, size: u * 13 * power, grow: u * 9, stretch: dir * 1.25, rot: dir * a, kind: K.slash, life: 0.27, color, delay: d, alpha: 0.8 });
+      p.add({ x: x - dir * u, y, size: u * 10.5 * power, grow: u * 9, stretch: dir * 1.25, rot: dir * a, kind: K.slash, life: 0.25, color, delay: d, alpha: 0.5 });
     }
   }
   /** the path a limb leaves in the air as it comes round */
@@ -136,7 +136,7 @@ export class Effects {
   }
   blood(x: number, y: number, dir: number, n = 9) {
     const { p, u } = this;
-    for (let i = 0; i < n; i++) p.add({ x, y, vx: dir * rnd(4, 34) * u, vy: rnd(-30, 4) * u, size: rnd(0.18, 0.55) * u, stretch: 1.9, kind: K.drop, life: rnd(0.35, 0.7), color: [0.62, 0.05, 0.05], alpha: 0.95, gravity: u * 110, align: true, add: false });
+    for (let i = 0; i < n; i++) p.add({ x, y, vx: dir * rnd(8, 58) * u, vy: rnd(-34, 2) * u, size: rnd(0.1, 0.36) * u, stretch: rnd(2.6, 4.6), kind: K.drop, life: rnd(0.35, 0.7), color: [0.62, 0.05, 0.05], alpha: 0.95, gravity: u * 110, align: true, add: false });
   }
   dust(x: number, y: number, dir: number, n = 6, color: RGB = this.ground) {
     const { p, u } = this;

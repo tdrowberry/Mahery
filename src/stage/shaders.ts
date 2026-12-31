@@ -374,7 +374,8 @@ void main(){
     float tail=smoothstep(-.35,.35,vP.x-mix(-1.7,1.2,smoothstep(.3,1.,vLife)));
     float streak=.35+1.05*vnoise(vec2(r*58.,an*1.6+vSeed));
     float lip=smoothstep(.75,.825,r);
-    a=body*open*tail*mix(streak,1.2,lip*.7)*1.3; c=mix(c,vec3(1.),lip*.7); hot=1.+1.3*lip*(1.-vLife); }
+    float tip=smoothstep(.5,-.3,vP.y); // both ends run out to a point
+    a=body*open*tail*tip*mix(streak,1.1,lip*.6)*1.25; c=mix(c,vec3(1.),lip*.5); hot=1.+1.3*lip*(1.-vLife); }
   else if(k==12){ // claw marks: three torn lines side by side
     float s=0., in_=0.;
     for(int i=-1;i<=1;i++){ float f=float(i), y=vP.y-f*.36-.16*(1.-vP.x*vP.x)+.05*f*vP.x; float len=.92-.12*abs(f); float rag=.75+.5*vnoise(vec2(vP.x*9.+f*7.,vSeed)); float w=.115*rag*pow(max(0.,1.-abs(vP.x)/len),.6)*(1.-.75*vLife); s=max(s, smoothstep(w,w*.35,abs(y))*step(.003,w)); in_=max(in_, smoothstep(w*.5,0.,abs(y))*step(.003,w)); }
