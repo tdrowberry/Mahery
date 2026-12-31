@@ -25,13 +25,17 @@ describe('signature moves', () => {
   });
 
   it("Bear: every enemy turns on Mahery, who takes less and throws some back", () => {
-    const s = ready('bear', { enemies: [dummy(), dummy()] });
-    for (const id of s.enemyIds) s.units[id].intent = { moveId: 'fang', targetId: 'companion' };
-    const on = cast(s, 'bear');
-    expect(on.enemyIds.map((id) => on.units[id].intent?.targetId)).toEqual(['mahery', 'mahery']);
-    const after = until(on, 'mahery');
-    expect(lost(on, after, 'mahery')).toBeLessThan(2 * 10 * 0.7);
-    expect(lost(on, after, FOE) + lost(on, after, 'dummy_1')).toBeGreaterThan(0);
+    let took = 0;
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const s = ready('bear', { enemies: [dummy(), dummy()], seed });
+      for (const id of s.enemyIds) s.units[id].intent = { moveId: 'fang', targetId: 'companion' };
+      const on = cast(s, 'bear');
+      expect(on.enemyIds.map((id) => on.units[id].intent?.targetId)).toEqual(['mahery', 'mahery']);
+      const after = until(on, 'mahery');
+      took += lost(on, after, 'mahery') / 6;
+      expect(lost(on, after, FOE) + lost(on, after, 'dummy_1')).toBeGreaterThan(0);
+    }
+    expect(took).toBeLessThan(2 * 10 * 1.12 * 0.65);
   });
   it('Moose: hits the one behind too, with enough weight to break a stance', () => {
     const s = ready('moose', { enemies: [dummy(), dummy()] }), after = cast(s, 'moose');

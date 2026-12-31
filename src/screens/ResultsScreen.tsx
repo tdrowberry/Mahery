@@ -4,6 +4,7 @@ import { getAnimal } from '../data/animals';
 import { getEncounter } from '../data/encounters';
 import { getGem } from '../data/gems';
 import { xpToNextLevel } from '../data/progression';
+import { AbilityIcon } from '../components/AbilityIcon';
 import { GemFace, gemEffect } from '../components/GemChip';
 import { kit } from '../film/kit';
 import { Reel, useTall } from '../film/Reel';
@@ -43,6 +44,12 @@ export function ResultsScreen() {
           <div className="level-up">
             <b>Level {results.newLevel}</b>
             <span>{points(results.abilityPointsGained, 'Ability')} and {points(results.attributePointsGained, 'Attribute')} to spend under Abilities.</span>
+          </div>
+        )}
+        {(results.companion.learned.length > 0 || results.companion.stronger) && (
+          <div className="companion-news">
+            {results.companion.learned.map((k) => <div className="spoil" key={k.id}><AbilityIcon id={k.id} size={48} /><div><b>Your {getAnimal(save.animalId).name.toLowerCase()} learned {k.name}</b><i>{k.ranks[0].summary}</i></div></div>)}
+            {results.companion.stronger && <p>All of your {getAnimal(save.animalId).name.toLowerCase()}'s abilities grew stronger.</p>}
           </div>
         )}
         <div className="spoils">

@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_ORDER, getAnimal } from '../../data/animals';
-import { COMPANION_SKILL_COLUMNS } from '../../data/companionSkills';
 import { ENCOUNTERS } from '../../data/encounters';
 import { getEnemy } from '../../data/enemies';
 import { shopLevelCap, shopPrice } from '../../data/gems';
-import { gainXp, MAX_LEVEL, MAX_TOTAL_ABILITY_POINTS, totalAbilityPointsAtLevel, xpToNextLevel } from '../../data/progression';
+import { COST_OF_EVERYTHING, gainXp, MAX_LEVEL, totalAbilityPointsAtLevel, xpToNextLevel } from '../../data/progression';
 import { SKILL_COLUMNS } from '../../data/sharedSkills';
-import { checkUnlock, getAnimalSkills, getCompanionSkills } from '../skills';
+import { checkUnlock, getAnimalSkills } from '../skills';
 
-const BEAR = getAnimalSkills(getAnimal('bear')), CUB = getCompanionSkills(getAnimal('bear'));
+const BEAR = getAnimalSkills(getAnimal('bear'));
 
 describe('growing stronger', () => {
   it('levels up and hands out points', () => {
@@ -17,29 +16,28 @@ describe('growing stronger', () => {
     expect(r.state).toEqual({ level: 2, xp: 0, abilityPoints: 4, attributePoints: 2 });
     expect(xpToNextLevel(2)).toBe(150);
   });
-  it('the points of a whole run buy exactly the whole tree', () => {
-    expect(totalAbilityPointsAtLevel(MAX_LEVEL)).toBe(MAX_TOTAL_ABILITY_POINTS);
+  it('a whole run pays for about two paths out of four, so what to learn is a real choice', () => {
+    const all = totalAbilityPointsAtLevel(MAX_LEVEL) / COST_OF_EVERYTHING;
+    expect(all).toBeGreaterThan(0.4);
+    expect(all).toBeLessThan(0.75);
   });
-  it('both trees are straight columns with no forks', () => {
-    for (const [defs, columns, root, prefix] of [[BEAR, SKILL_COLUMNS, 'basicStrike', 'bear'], [CUB, COMPANION_SKILL_COLUMNS, 'nudge', 'bear.companion']] as const) {
-      for (const column of columns) column.forEach((kind, i) => {
-        expect(defs.find((k) => k.sharedKind === kind)!.requires).toEqual([{ skillId: `${prefix}.${i ? column[i - 1] : root}`, rank: 1 }]);
-      });
-    }
+  it('the four paths are straight columns with no forks', () => {
+    expect(SKILL_COLUMNS).toHaveLength(4);
+    for (const column of SKILL_COLUMNS) column.forEach((kind, i) => {
+      expect(BEAR.find((k) => k.sharedKind === kind)!.requires).toEqual([{ skillId: `bear.${i ? column[i - 1] : 'basicStrike'}`, rank: 1 }]);
+    });
   });
-  it('finishing any one branch opens the signature move, for both fighters', () => {
-    for (const [defs, columns, id, prefix] of [[BEAR, SKILL_COLUMNS, 'bear.unique', 'bear'], [CUB, COMPANION_SKILL_COLUMNS, 'bear.companion.signature', 'bear.companion']] as const) {
-      const def = defs.find((k) => k.id === id)!;
-      const none = checkUnlock(def, {}, 5, 5, 1, defs);
-      expect(none.ok).toBe(false);
-      expect(none.reason).toMatch(/^Finish any one branch first: .+ or .+\.$/);
-      for (const column of columns) {
-        const ranks = { [`${prefix}.${column[column.length - 1]}`]: 1 };
-        expect(checkUnlock(def, ranks, 5, 5, 1, defs).ok).toBe(true);
-        expect(checkUnlock(def, ranks, 1, 5, 1, defs).reason).toMatch(/level 2/);
-      }
-      expect(checkUnlock(def, { [id]: 5 }, 20, 9, 1, defs).ok).toBe(false);
+  it('finishing any one path opens the signature move', () => {
+    const def = BEAR.find((k) => k.id === 'bear.unique')!;
+    const none = checkUnlock(def, {}, 5, 5, 1, BEAR);
+    expect(none.ok).toBe(false);
+    expect(none.reason).toMatch(/^Finish any one path first: .+ or .+\.$/);
+    for (const column of SKILL_COLUMNS) {
+      const ranks = { [`bear.${column[column.length - 1]}`]: 1 };
+      expect(checkUnlock(def, ranks, 5, 5, 1, BEAR).ok).toBe(true);
+      expect(checkUnlock(def, ranks, 1, 5, 1, BEAR).reason).toMatch(/level 2/);
     }
+    expect(checkUnlock(def, { 'bear.unique': 5 }, 20, 9, 1, BEAR).ok).toBe(false);
   });
   it('a player who heads straight for the signature move has it by level 3', () => {
     for (const animal of ANIMAL_ORDER) {

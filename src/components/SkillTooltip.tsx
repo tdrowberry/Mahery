@@ -6,6 +6,8 @@ const TARGET_TEXT: Record<SkillDef['target'], string> = {
   allEnemies: 'all enemies',
   self: 'self',
   ally: 'ally',
+  friend: 'yourself or your ally',
+  anyone: 'anyone, friend or enemy',
   allAllies: 'all allies',
 };
 

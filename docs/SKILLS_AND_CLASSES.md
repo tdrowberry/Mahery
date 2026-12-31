@@ -1,7 +1,11 @@
 # Mahery: Skills and Classes
 
 ## Design Rule
-Every animal shares the same 4 skill types with the same numbers, just a different name and flavor text. That is what makes "bear slash and eagle claw are the same move" work, and it means those 4 skills only need to be balanced once for all 11 animals. Each animal also gets 1 signature skill nothing else has, grounded in a real trait of that animal.
+Mahery has 18 abilities whatever his animal: a basic attack, four paths of four, and one signature. The 17 shared ones work the same for every animal and only change their name, flavor and picture, so they are balanced once for all 11. The signature belongs to that animal alone.
+
+The model is the variety of Sonny 2: abilities that set each other up, abilities with two uses, and more than one way to win a fight. Names, pictures and words are Mahery's own.
+
+Every ability has its own painting, enemy moves included. `tools/art/ability-icons.mjs` paints them from the game's own art into `public/art/abilities`. A test fails if an ability has none.
 
 This isn't just a moveset choice. The bond changes Mahery physically and mentally toward whichever animal he picked. Build the traits below into his character art and his dialogue and combat lines.
 
@@ -26,40 +30,158 @@ Heads up: 11 distinct personalities means 11 versions of how Mahery reacts to th
 ## Stats Recap
 Vitality (Health), Strength (physical damage), Instinct (special effects and Spirit), Speed (turn order, crit and evasion). Full formulas are in GDD.md.
 
-## Shared Skills (one formula, reflavored per animal)
+## The four paths
+Each path is learned from top to bottom. Finishing any one opens the signature. A whole playthrough pays for a little over half of everything, so what to learn is a real choice.
 
-| Animal | Basic Strike (Strength) | Guard Stance (Vitality) | Instinct Surge (self buff) | Second Wind (cheap sustain) |
-|---|---|---|---|---|
-| Bear | Bear Slash | Thick Hide | Bear's Roar | Den Recovery |
-| Moose | Antler Jab | Broadside Stance | Bull Bugle | Forest Graze |
-| Boar | Tusk Stab | Bristled Hide | Charging Snort | Root and Forage |
-| Wolf | Fang Rake | Bristle Guard | Howling Call | Lick Wounds |
-| Elk | Antler Gore | Herd Stance | Bugling Cry | Meadow Graze |
-| Platypus | Bill Strike | Webbed Guard | Alert Chirp | Riverbank Rest |
-| Mountain Lion | Claw Swipe | Low Crouch | Predator's Snarl | Shake It Off |
-| Bobcat | Rake Claw | Coiled Stance | Warning Hiss | Quick Grooming |
-| Buffalo | Horn Strike | Bulwark Stance | Stampede Bellow | Graze and Recover |
-| Eagle | Eagle Claw | Wing Shield | Piercing Screech | Preen and Mend |
-| Falcon | Talon Strike | Feather Ward | Sky Shriek | Wind Rest |
+### Hunt: Pick one enemy and drop it.
+| Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
+| --- | --- | --- | --- |
+| Bone-Deep Swipe | Deal 90% Strength damage. Weaken by 18% for 3 turns. | 5 | 2 |
+| Scent of Prey | Mark: the target takes 20% more damage for 2 turns. Does not end the turn. | 4 | 4 |
+| Bear's Roar | +30% Strength for 3 turns. +30% Instinct for 3 turns. | 7 | 5 |
+| Crushing Blow | Deal 130% Strength damage, +34% per stack of Weaken. | 8 | 2 |
 
-## Unique Skills (one signature move per animal)
+### Wound: Make them bleed, then tear it open.
+| Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
+| --- | --- | --- | --- |
+| Raking Claw | Deal 80% Strength damage. Bleed for 25% Strength a turn over 3 turns (stacks 3 times). | 6 | 2 |
+| Grave-Dirt Claws | Deal 80% Strength damage. Poison for 40% Instinct a turn over 3 turns (stacks 3 times). Rot: healing is cut by 50% for 3 turns. | 6 | 3 |
+| Winter Hunger | Your attacks heal you for 32% of their damage for 3 turns, but you take 10% more. Does not end the turn. | 6 | 6 |
+| Tear It Wide | Deal 80% Strength damage. Every Bleed and Poison on it does all its remaining damage at once, times 1.5. | 8 | 3 |
 
-| Animal | Signature Skill | Effect | Playstyle |
-|---|---|---|---|
-| Bear | Hibernator's Resolve | Heavy damage reduction plus reflect for 2 turns | Tank, sustain |
-| Moose | Antler Charge | Close the gap, hit the target and whoever stands behind it, chance to stun | Bruiser, control |
-| Boar | Reckless Rampage | Damage climbs as Mahery's own Health drops | Glass cannon |
-| Wolf | Pack Instinct | More damage for every negative effect already on the target | Debuff synergy |
-| Elk | Herd's Blessing | Buffs a companion's Strength and Speed, or Mahery's Instinct and a shield if solo | Support |
-| Platypus | Venom Spur | Poison over several turns plus a Speed debuff | Control, poison |
-| Mountain Lion | Ambush Pounce | Bonus damage as the opening move, becomes an execute on badly wounded targets later | Burst |
-| Bobcat | Shadow Stalk | Guaranteed crit plus bleed, costs extra Spirit | Crit, bleed |
-| Buffalo | Unstoppable Stampede | Hits all enemies, clears negative effects on self, small self heal | Tank, AOE |
-| Eagle | Skyfall Dive | Leap up, strike next turn for a big hit that ignores some defense | Delayed burst |
-| Falcon | Wind Sprint | Take an extra action this turn | Tempo |
+### Stone: Outlast them, and hit with your shield.
+| Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
+| --- | --- | --- | --- |
+| Thick Hide | Give yourself or your ally a shield of 130% Vitality for 2 turns. Throw 15% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. | 5 | 3 |
+| Den Recovery | Clear Poison and Bleed. Heal yourself or your ally for 200% Instinct. | 6 | 3 |
+| Falling Timber | Deal 110% Strength damage, plus 70% of the shield you are holding, which is spent. | 5 | 2 |
+| Den Call | A fallen ally stands back up at 25% Health. Clear every negative effect. Heal your ally for 180% Instinct. | 8 | 3 |
 
-## Rank Up
-Every skill ranks up 3 times as Ability Points are spent, matching Sonny 2's pattern of showing the current rank and a preview of the next one. Shared skills rank identically across all 11 animals. Unique skills rank on their own curve, since there's no other animal's version to compare against.
+### Wind: Move first and break what they plan.
+| Ability (Bear's name) | What rank 1 does | Cost | Cooldown |
+| --- | --- | --- | --- |
+| Sudden Lunge | +40% Speed for 3 turns. +6 Bond. Does not end the turn. | 4 | 4 |
+| Leg-Breaker | Deal 80% Strength damage. +3 Impact against an enemy winding up. Slow by 30% for 2 turns. | 6 | 3 |
+| Steady Breath | Restore 10 Spirit. Does not end the turn. | 0 | 5 |
+| Strip the Bark | On an enemy: Strip its shield and buffs. Deal 100% Strength damage. On a friend: Clear every negative effect. Heal them for 120% Instinct. | 5 | 2 |
 
-## Balancing Note
-Treat every number above as a first draft, not a tested value. Because the 4 shared skills are one formula used 11 times, tuning that formula once improves every animal's basic kit at the same time. Spend real playtesting time on the 11 unique skills individually, since that is where actual balance problems will turn up.
+Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tear It Wide. A shield, then Falling Timber. Strip the Bark strips an enemy or cleans a friend.
+
+## Names per animal
+
+**Hunt**
+
+| Animal | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Bear | Bone-Deep Swipe | Scent of Prey | Bear's Roar | Crushing Blow |
+| Moose | Trampling Kick | Lowered Stare | Bull Bugle | Full Charge |
+| Boar | Savage Bite | Red Stare | Charging Snort | Gutting Tusk |
+| Wolf | Hamstring Rake | Single It Out | Howling Call | Killing Bite |
+| Elk | Staggering Blow | Leader's Eye | Bugling Cry | Full Antler Drive |
+| Platypus | Numbing Jab | Read the Current | Alert Chirp | Barbed Strike |
+| Mountain Lion | Tendon Strike | Patient Eyes | Predator's Snarl | Killing Blow |
+| Bobcat | Crippling Rake | Picked You | Warning Hiss | Precise Strike |
+| Buffalo | Bone-Jarring Hit | Lowered Horns | Stampede Bellow | Full Horn Drive |
+| Eagle | Talon Rend | Eye From Above | Piercing Screech | Diving Strike |
+| Falcon | Slashing Pass | Locked On | Sky Shriek | Full Speed Strike |
+
+**Wound**
+
+| Animal | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Bear | Raking Claw | Grave-Dirt Claws | Winter Hunger | Tear It Wide |
+| Moose | Raking Hoof | Bog Water | Rut Fury | Snap the Branch |
+| Boar | Tusk Drag | Mud in the Wound | Blood Up | Rip It Open |
+| Wolf | Rending Bite | Bad Blood | First Taste | Pull It Down |
+| Elk | Raking Antler | Frostbitten Cut | Autumn Fury | Break the Line |
+| Platypus | Raking Spur | Slow Venom | Cold Hunger | Twist the Spur |
+| Mountain Lion | Raking Claw | Old Wound | Taste of the Hunt | The Long Cut |
+| Bobcat | Raking Claw | Dirty Claws | Night Hunger | Every Line at Once |
+| Buffalo | Raking Horn | Trampled Dirt | Red Dust | Gore Wide |
+| Eagle | Raking Talon | Rusted Talon | Blood on the Wind | Tear Free |
+| Falcon | Raking Pass | Ragged Cut | Chase Hunger | Pull the Thread |
+
+**Stone**
+
+| Animal | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Bear | Thick Hide | Den Recovery | Falling Timber | Den Call |
+| Moose | Broadside Stance | Forest Graze | Rolling Shoulder | Herd Bugle |
+| Boar | Bristled Hide | Root and Forage | Bristle Rush | Root Share |
+| Wolf | Bristle Guard | Lick Wounds | Shoulder Check | Pack Call |
+| Elk | Herd Stance | Meadow Graze | Crown Slam | Rally Cry |
+| Platypus | Webbed Guard | Riverbank Rest | Tail Slam | Shared Current |
+| Mountain Lion | Low Crouch | Shake It Off | Ledge Drop | Silent Signal |
+| Bobcat | Coiled Stance | Quick Grooming | Spring Back | Quiet Support |
+| Buffalo | Bulwark Stance | Graze and Recover | Weight of the Herd | Bellow of Aid |
+| Eagle | Wing Shield | Preen and Mend | Wingbeat Slam | Sky Call |
+| Falcon | Feather Ward | Wind Rest | Air Brake | Updraft Call |
+
+**Wind**
+
+| Animal | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Bear | Sudden Lunge | Leg-Breaker | Steady Breath | Strip the Bark |
+| Moose | Sudden Charge | Leg Sweep | Long Exhale | Shed the Velvet |
+| Boar | Sudden Rush | Ankle Bite | Snorting Breath | Root It Out |
+| Wolf | Sudden Dash | Trip the Stride | Steadying Breath | Shake the Scruff |
+| Elk | Sudden Stride | Buckling Kick | Measured Breath | Clear the Field |
+| Platypus | Sudden Dart | Sapping Strike | Slow Breath | Rinse Clean |
+| Mountain Lion | Sudden Burst | Hock Strike | Even Breath | Peel the Hide |
+| Bobcat | Sudden Spring | Ankle Rake | Quick Breath | Shred |
+| Buffalo | Sudden Push | Hoof Stomp | Deep Breath | Break the Fence |
+| Eagle | Sudden Rise | Talon Snare | Wingbeat Rest | Scattering Gale |
+| Falcon | Tailwind | Wing Clip | Snap Breath | Crosswind |
+
+## Basic attack and signature
+| Animal | Basic attack | Signature | What rank 1 does | Playstyle |
+| --- | --- | --- | --- | --- |
+| Bear | Bear Slash | Hibernator's Resolve | For 2 turns every enemy turns on you. Take 40% less damage and throw 25% of it back. | Tank, sustain |
+| Moose | Antler Jab | Antler Charge | Deal 140% Strength damage, then 70% to another enemy behind. Hits like a falling tree: 4 Impact. | Bruiser, control |
+| Boar | Tusk Stab | Reckless Rampage | Deal 110% Strength damage, plus up to 140% more the lower your Health. | Glass cannon |
+| Wolf | Fang Rake | Pack Instinct | Deal 125% Strength damage, +30% for each negative effect or stack on the target (up to 5). Staggered counts. | Debuff synergy |
+| Elk | Antler Gore | Herd's Blessing | Mahery and the companion gain +25% Strength and Speed for 3 turns, and +10 Bond. Alone: +25% Instinct and a 200% Vitality shield. | Support |
+| Platypus | Bill Strike | Venom Spur | Deal 70% Strength damage, Poison for 60% Instinct a turn over 4 turns (stacks 3 times), and Slow by 30% for 2 turns. | Control, poison |
+| Mountain Lion | Claw Swipe | Ambush Pounce | Deal 150% Strength damage. +50% in round 1; +70% against targets under 35% Health. | Burst |
+| Bobcat | Rake Claw | Shadow Stalk | Deal 120% Strength damage, always critical, and Bleed for 25% Strength a turn over 3 turns. | Crit, bleed |
+| Buffalo | Horn Strike | Unstoppable Stampede | Deal 90% Strength damage to every enemy, 2 Impact each. Clear your negative effects and heal 100% Instinct. | Tank, AOE |
+| Eagle | Eagle Claw | Skyfall Dive | Leap out of reach. Next turn, before you act: 220% Strength damage that ignores 50% of shields, with 4 Impact. | Delayed burst |
+| Falcon | Talon Strike | Wind Sprint | Act again this turn, with +20% Speed and +10% Strength for 2 turns. | Tempo |
+
+## The companion
+The player never picks the companion's abilities. Every companion has the same seven, under its own names, and learns them as Mahery levels. All seven get stronger at levels 8 and 14. Left alone it chooses for itself, leaning towards what it is good at. When the player plays as the animal, the seven are on the bar.
+
+Each animal has four talents from 1 to 5 that always add up to 12, so none is simply better. They show on the bond screen and on the companion's own page.
+
+| Animal | Role | Attack | Healing | Buffs | Debuffs |
+| --- | --- | --- | --- | --- | --- |
+| Bear | Protector | 3 | 3 | 5 | 1 |
+| Moose | Protector | 2 | 2 | 4 | 4 |
+| Boar | Attacker | 5 | 1 | 3 | 3 |
+| Wolf | Hunter | 3 | 2 | 3 | 4 |
+| Elk | Healer | 2 | 5 | 4 | 1 |
+| Platypus | Healer | 2 | 5 | 1 | 4 |
+| Mountain Lion | Attacker | 5 | 2 | 1 | 4 |
+| Bobcat | Hunter | 4 | 1 | 2 | 5 |
+| Buffalo | Protector | 2 | 4 | 5 | 1 |
+| Eagle | Attacker | 4 | 2 | 3 | 3 |
+| Falcon | Attacker | 4 | 3 | 4 | 1 |
+
+| Animal | Attack (level 1) | Attack (level 3) | Debuffs (level 2) | Healing (level 1) | Buffs (level 5) | Signature (level 7) | Buffs (level 1) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Bear | Paw Swat | Jaw Clamp | Hobbling Bite | Den Nuzzle | Bear's Bellow | Guardian's Embrace | Body Block |
+| Moose | Antler Nudge | Hoof Strike | Leg Check | Muzzle Press | Herd Bellow | Herd's Wall | Stand Between |
+| Boar | Snout Shove | Tusk Gore | Ankle Gore | Rough Nudge | Dirt Kick | No Way Back | Body in the Way |
+| Wolf | Fang Nip | Throat Hold | Heel Snap | Pack Nuzzle | Short Bark | The Pack Is Two | Between You and It |
+| Elk | Antler Nudge | Antler Drive | Foreleg Strike | Herd Nuzzle | Lead the Way | Herd of Two | Herd Shield |
+| Platypus | Bill Nudge | Heel Spur | Numb the Legs | Bill Press | Morning Chirp | Underestimated | Slippery Cover |
+| Mountain Lion | Claw Tap | Neck Bite | Low Cut | Silent Check | Slow Blink | The Wait Is Over | Between the Lines |
+| Bobcat | Quick Rake | Neat Bite | Tangle Underfoot | Grudging Nuzzle | Impatient Hiss | Nowhere to Hide | Reluctant Cover |
+| Buffalo | Horn Nudge | Head Down | Shake the Ground | Heavy Nuzzle | Low Rumble | Immovable | Bulwark |
+| Eagle | Talon Tap | Hooked Beak | Pinning Grip | Wing Brush | Cry From Above | Out of the Sun | Wing Cover |
+| Falcon | Quick Jab | Folded Dive | Buzz the Eyes | Fast Check | Come On, Come On | Never Stops | Feather Screen |
+
+The signature follows the role: **Attacker**: Deal 217% Strength damage, +40% under 35% Health, ignoring 50% of shields. **Healer**: Clear every negative effect. Heal all allies for 198% Instinct. Regain 62% Instinct a turn for 3 turns. **Protector**: Give all allies a shield of 186% Vitality for 2 turns. Throw 25% of each blow back for 2 turns. Brace: a heavy attack that lands on you jars the attacker for 3 Impact. **Hunter**: Deal 110% Strength damage. Mark: the target takes 22% more damage for 2 turns. Bleed for 27% Strength a turn over 3 turns (stacks 3 times). (Numbers move with the talents.)
+
+## Balance
+The tests play thousands of fights. A careful player usually wins, one who presses at random usually loses to a boss, basic attacks alone never beat one, and each of the four paths can beat every boss.

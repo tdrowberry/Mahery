@@ -2,19 +2,23 @@
 // everything flows from data/ through engine/.
 
 export type Scaling = 'strength' | 'instinct' | 'vitality';
-export type TargetRule = 'enemy' | 'allEnemies' | 'self' | 'ally' | 'allAllies';
+/** 'friend' is either of the pair, the caster included. 'anyone' is a friend or an enemy, and the move
+ * does something different to each (see `on` in Effect). */
+export type TargetRule = 'enemy' | 'allEnemies' | 'self' | 'ally' | 'allAllies' | 'friend' | 'anyone';
 export type SharedKind =
-  | 'basicStrike' | 'guardStance' | 'instinctSurge' | 'secondWind'
-  | 'powerStrike' | 'weaken' | 'rally'
-  | 'secondBreath' | 'quickStrike' | 'rendingClaw' | 'hamstring';
+  | 'basicStrike'
+  | 'weaken' | 'markPrey' | 'instinctSurge' | 'powerStrike'
+  | 'rendingClaw' | 'foulWound' | 'bloodFrenzy' | 'rupture'
+  | 'guardStance' | 'secondWind' | 'slam' | 'rally'
+  | 'quickStrike' | 'hamstring' | 'secondBreath' | 'unmake';
 
-/** The companion's own move pool (see data/companionSkills.ts) - deliberately not the same
- * kinds as SharedKind: it's a genuinely different, support/healing-leaning kit, not just an
- * independently-leveled copy of Mahery's. */
-export type CompanionSharedKind =
-  | 'nudge' | 'bite' | 'pounce'
-  | 'nuzzle' | 'shieldAlly' | 'lick' | 'share' | 'calm'
-  | 'rallyCry' | 'quicken' | 'harry';
+/** The companion's own moves (see data/companionSkills.ts). Nobody picks these: every companion has the
+ * same ones under its own names, learns them as Mahery levels, and chooses between them itself. */
+export type CompanionKind = 'nudge' | 'bite' | 'harry' | 'nuzzle' | 'rallyCry' | 'stand' | 'signature';
+
+/** What a companion is good at, 1 to 5. They always add up to the same total. */
+export type CompanionTalent = 'attack' | 'heal' | 'boost' | 'hinder';
+export type CompanionRole = 'striker' | 'mender' | 'guardian' | 'tracker';
 
 /** The player is one of the two fighters each round. The other acts on its own, leaning the way the
  * player asked it to. */
@@ -36,7 +40,8 @@ export type ArtId =
   | 'enemy-crocodile' | 'enemy-vulture' | 'enemy-raven' | 'clanWarrior' | 'oldChief'
   | 'beast-snake' | 'beast-spider' | 'beast-crocodile' | 'beast-vulture' | 'beast-raven';
 
-/** Skill glyphs available in components/Icon.tsx */
+/** What family a move belongs to: it decides the light and sparks the battle stage gives it, and the
+ * plain line glyph. The painted picture of each ability is its own (see components/AbilityIcon.tsx). */
 export type IconId =
   | 'slash' | 'shield' | 'roar' | 'heal' | 'guardAlly'
   | 'resolve' | 'charge' | 'rampage' | 'pack' | 'blessing' | 'venom'
@@ -76,6 +81,9 @@ export type StatusId =
   | 'blur'          // magnitude = how many single-target hits will miss outright
   | 'protect'       // an enemy standing in front of its allies: it takes hits meant for them
   | 'armor'         // magnitude = damage reduction fraction; gone while staggered
+  | 'thorns'        // magnitude = share of each blow thrown back at whoever struck
+  | 'frenzy'        // magnitude = share of damage dealt that heals, extra = extra damage taken meanwhile
+  | 'undying'       // cannot fall below 1 Health
   | 'brace';        // set for the next blow: a heavy attack that lands here jars the attacker
 
 export interface Attributes {
@@ -102,7 +110,7 @@ export type SpecialKey =
   | 'lifesteal'        // deal damage to the target and heal the caster by a fraction of it (params.multiplier, drainPct)
   | 'telegraph';       // wind up now, strike at the start of the caster's next turn for bonus damage - unless staggered first (params.multiplier, ignoreGuardPct, breakThresholdPct)
 
-export type Effect =
+type EffectBody =
   | {
       kind: 'damage'; scaling: Scaling; multiplier: number; ignoreGuardPct?: number;
       /** rewards setting the target up first: `multiplier` is a bonus fraction added per stack
@@ -115,6 +123,8 @@ export type Effect =
       execute?: { belowPct: number; bonus: number };
       /** share of the damage dealt that comes back to the caster as Health */
       drainPct?: number;
+      /** spend the caster's own shield: this share of it is added to the blow */
+      spendGuardPct?: number;
     }
   | { kind: 'heal'; scaling: Scaling; multiplier: number }
   | { kind: 'restoreSpirit'; amount: number }
@@ -131,6 +141,8 @@ export type Effect =
       scaling?: Scaling;
     }
   | { kind: 'cleanse'; only?: StatusId[] } // remove negative statuses (all of them, or just these)
+  /** every Bleed and Poison on the target does all of its remaining damage at once, times this */
+  | { kind: 'rupture'; multiplier: number }
   | { kind: 'purge' }                       // strip shields and buffs from the target
   | { kind: 'stealSpirit'; amount: number }
   | { kind: 'stunIf'; status: StatusId }    // the target loses its next turn, but only if already set up
@@ -139,6 +151,9 @@ export type Effect =
   | { kind: 'revive'; pct: number }         // a downed ally stands back up
   | { kind: 'bond'; amount: number }        // fill the Bond gauge
   | { kind: 'special'; key: SpecialKey; params?: Record<string, number> };
+
+/** `on` splits a move that can be aimed at anyone: this part is only for foes, or only for friends. */
+export type Effect = EffectBody & { on?: 'foe' | 'friend' };
 
 export interface RankDef {
   spiritCost: number;
@@ -158,9 +173,9 @@ export interface SkillDef {
   icon: IconId;
   anim: AnimStyle;
   kind: 'shared' | 'unique' | 'companion';
-  /** Set for Mahery's shared-pool skills or the companion's own pool - whichever one this
-   * SkillDef came from (the two kind spaces don't overlap, so one optional field covers both). */
-  sharedKind?: SharedKind | CompanionSharedKind;
+  /** which of Mahery's shared abilities, or of the companion's, this is */
+  sharedKind?: SharedKind;
+  companionKind?: CompanionKind;
   target: TargetRule;
   /** shared skills are always exactly 3 (MAX_RANK); a unique skill can go further - see maxRank */
   ranks: RankDef[];
@@ -177,6 +192,8 @@ export interface SkillDef {
 /** A skill resolved to one rank, ready for the combat engine. */
 export interface ActiveSkill {
   id: string;
+  /** how good the companion using it is at this kind of thing, 1 to 5: it reaches for what it does well */
+  talent?: number;
   name: string;
   icon: IconId;
   anim: AnimStyle;
@@ -192,20 +209,6 @@ export interface ActiveSkill {
 
 export interface SharedSkillTemplate {
   sharedKind: SharedKind;
-  icon: IconId;
-  anim: AnimStyle;
-  target: TargetRule;
-  ranks: [RankDef, RankDef, RankDef];
-  requires?: { skillId: string; rank: number }[];
-  /** one of `requires` is enough */
-  requiresAny?: boolean;
-  minLevel?: number;
-}
-
-/** Same shape as SharedSkillTemplate, for the companion's own move pool (see
- * data/companionSkills.ts) - a separate type only because the kind values differ. */
-export interface CompanionSkillTemplate {
-  sharedKind: CompanionSharedKind;
   icon: IconId;
   anim: AnimStyle;
   target: TargetRule;
@@ -240,12 +243,10 @@ export interface AnimalDef {
   baseStatMods: Attributes;
   sharedSkillFlavor: Record<SharedKind, { name: string; flavor: string }>;
   uniqueSkill: SkillDef;
-  /** Names/flavor for the companion's own move pool (see data/companionSkills.ts) - same
-   * template numbers for every animal, reflavored per animal exactly like sharedSkillFlavor. */
-  companionSkillFlavor: Record<CompanionSharedKind, { name: string; flavor: string }>;
-  /** Name/flavor for the companion's signature move - templated numbers (see
-   * COMPANION_SIGNATURE_RANKS), not bespoke per animal like Mahery's uniqueSkill. */
-  companionSignatureFlavor: { name: string; flavor: string };
+  /** This animal's names for the moves every companion has. */
+  companionSkillFlavor: Record<CompanionKind, { name: string; flavor: string }>;
+  companionRole: CompanionRole;
+  companionTalents: Record<CompanionTalent, number>;
   voice: VoiceLines;
 }
 

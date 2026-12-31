@@ -109,7 +109,7 @@ describe('conditions', () => {
     const s = mine(fight());
     const plain = typically(s, 'bear.powerStrike', FOE);
     s.units[FOE].statuses.push({ id: 'weaken', remainingTurns: 3, magnitude: 0.5, stacks: 3, sourceId: 'mahery', fresh: false });
-    expect(typically(s, 'bear.powerStrike', FOE) / plain).toBeCloseTo(1.84, 1);
+    expect(typically(s, 'bear.powerStrike', FOE) / plain).toBeCloseTo(1 + 3 * 0.34, 1);
   });
   it('a shield takes the damage first', () => {
     const s = mine(fight());
@@ -121,8 +121,8 @@ describe('conditions', () => {
   it('Marked raises damage taken; Blur makes single hits miss and is used up', () => {
     const plain = typically(mine(fight()), 'bear.basicStrike', FOE);
     expect(typically(give(mine(fight()), FOE, 'marked', 0.5), 'bear.basicStrike', FOE) / plain).toBeCloseTo(1.5, 1);
-    const blurred = playerUseSkill(give(mine(fight()), FOE, 'blur', 1), 'bear.basicStrike', FOE);
-    expect(blurred.units[FOE].health).toBe(1000);
+    const before = give(mine(fight()), FOE, 'blur', 1), blurred = playerUseSkill(before, 'bear.basicStrike', FOE);
+    expect(lost(before, blurred, FOE)).toBe(0);
     expect(hasStatus(blurred.units[FOE], 'blur')).toBe(false);
   });
   it('Rot cuts healing, and Second Wind clears Poison', () => {
@@ -133,8 +133,8 @@ describe('conditions', () => {
       if (rot) give(s, 'mahery', 'rot', 0.5);
       return playerUseSkill(s, 'bear.secondWind');
     };
-    expect(hurt(false).units.mahery.health).toBe(42);
-    expect(hurt(true).units.mahery.health).toBe(31);
+    expect(hurt(false).units.mahery.health).toBe(40);
+    expect(hurt(true).units.mahery.health).toBe(30);
     expect(hasStatus(hurt(false).units.mahery, 'poison')).toBe(false);
   });
 });
@@ -299,7 +299,7 @@ describe('playing one of the two', () => {
       const kinds: Record<string, number> = {};
       let attacks = 0, total = 0;
       for (let seed = 1; seed <= 40; seed++) {
-        const s = fight({ stance, seed });
+        const s = fight({ stance, seed, animal: 'wolf' });
         s.units.mahery.health *= 0.6; s.units.companion.health *= 0.7;
         until(playerWait(until(s, 'mahery')), 'mahery', (_, b) => {
           const a = doer(b);

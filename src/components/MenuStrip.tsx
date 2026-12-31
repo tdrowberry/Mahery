@@ -14,7 +14,7 @@ export function MenuStrip({ current }: { current: Screen }) {
   const [confirmingQuit, setConfirmingQuit] = useState(false);
   if (!save) return null;
   const m = save.mahery, need = xpToNextLevel(m.level);
-  const unspent = m.abilityPoints + m.attributePoints + save.companion.abilityPoints;
+  const unspent = m.abilityPoints + m.attributePoints;
   const bag = save.inventory.items.length;
   const tab = (screen: Screen, label: string, testid: string, pip = 0) => (
     <button className={`nav-btn ${current === screen ? 'on' : ''}`} aria-current={current === screen ? 'page' : undefined} onClick={() => goTo(screen)} data-testid={testid}>

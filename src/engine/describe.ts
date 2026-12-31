@@ -14,6 +14,8 @@ const STATUS_WORD: Partial<Record<StatusId, string>> = {
 function who(target: TargetRule, enemySide: boolean) {
   switch (target) {
     case 'self': return 'yourself';
+    case 'friend': return enemySide ? 'itself or an ally' : 'yourself or your ally';
+    case 'anyone': return 'them';
     case 'ally': return enemySide ? 'an ally' : 'your ally';
     case 'allAllies': return 'all allies';
     case 'allEnemies': return enemySide ? 'both of you' : 'every enemy';
@@ -34,6 +36,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
       }
       if (e.execute) s += `, +${pct(e.execute.bonus)} under ${pct(e.execute.belowPct)} Health`;
       if (e.ignoreGuardPct) s += e.ignoreGuardPct >= 1 ? ', ignoring shields' : `, ignoring ${pct(e.ignoreGuardPct)} of shields`;
+      if (e.spendGuardPct) s += `, plus ${pct(e.spendGuardPct)} of the shield you are holding, which is spent`;
       if (e.drainPct) s += `, and drain ${pct(e.drainPct)} of it as Health`;
       return s;
     }
@@ -41,6 +44,7 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
     case 'restoreSpirit': return `restore ${e.amount} Spirit`;
     case 'shield': return `give ${t} a shield of ${pct(e.multiplier)} ${ATTR[e.scaling]} for ${turns(e.duration)}`;
     case 'cleanse': return e.only ? `clear ${e.only.map((s) => STATUS_WORD[s] ?? s).join(' and ')}` : 'clear every negative effect';
+    case 'rupture': return `every Bleed and Poison on it does all its remaining damage at once, times ${e.multiplier}`;
     case 'purge': return 'strip its shield and buffs';
     case 'stealSpirit': return `steal ${e.amount} Spirit`;
     case 'stunIf': return `Stun a target that is already ${e.status === 'speedDown' ? 'Slowed' : 'marked by it'}`;
@@ -64,7 +68,11 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
         case 'blur': return `Blur: the next ${e.magnitude} single hits miss`;
         case 'protect': return `stand in front of allies and take hits meant for them${over}`;
         case 'brace': return 'Brace: a heavy attack that lands on you jars the attacker for 3 Impact';
-        case 'standTogether': return `take every hit aimed at Mahery until your next turn`;
+        case 'thorns': return `throw ${pct(e.magnitude)} of each blow back${over}`;
+        case 'frenzy': return `your attacks heal you for ${pct(e.magnitude)} of their damage${over}, but you take ${pct(e.extra ?? 0)} more`;
+        case 'undying': return `cannot fall below 1 Health${over}`;
+        case 'armor': return `take ${pct(e.magnitude)} less damage${over}, until staggered`;
+        case 'standTogether': return 'every single-target hit aimed at Mahery strikes the companion instead, until its next turn';
         case 'resolve': return `take ${pct(e.magnitude)} less damage and reflect ${pct(e.extra ?? 0)} of it${over}`;
         case 'stun': return 'Stun the target';
         default: return `${e.status}${over}`;
@@ -75,8 +83,11 @@ function one(e: Effect, target: TargetRule, enemySide: boolean): string {
 }
 
 export function describe(effects: Effect[], target: TargetRule, opts: { free?: boolean; windup?: boolean; enemySide?: boolean } = {}): string {
-  const parts = effects.map((e) => one(e, target, !!opts.enemySide)).filter(Boolean);
-  let s = parts.length ? parts.map((p) => p[0].toUpperCase() + p.slice(1)).join('. ') + '.' : '';
+  const say = (list: Effect[]) => {
+    const parts = list.map((e) => one(e, target, !!opts.enemySide)).filter(Boolean);
+    return parts.length ? parts.map((p) => p[0].toUpperCase() + p.slice(1)).join('. ') + '.' : '';
+  };
+  let s = target === 'anyone' ? `On an enemy: ${say(effects.filter((e) => e.on !== 'friend'))} On a friend: ${say(effects.filter((e) => e.on !== 'foe'))}` : say(effects);
   if (opts.windup) s = `Winds up for a turn, then: ${s[0].toLowerCase()}${s.slice(1)}`;
   if (opts.free) s += ' Does not end the turn.';
   return s;

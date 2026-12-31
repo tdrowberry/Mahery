@@ -1,14 +1,14 @@
 import type {
   ActiveSkill, AnimalDef, ArtId, Attributes, BossPhase, Difficulty, Effect, EnemyDef, EnemyMove, EnemyRole, Stance, StatusId, VoiceLines,
 } from '../data/types';
-import { COMPANION_RATIOS, STAND_TOGETHER } from '../data/companion';
+import { COMPANION_RATIOS } from '../data/companion';
 import { heroArtId } from '../data/animals';
 import { getEnemy } from '../data/enemies';
 import { createRng, type Rng } from './rng';
 import {
   applyVariance, CRIT_MULTIPLIER, critChance, DAMAGE_VARIANCE, evasionChance, maxHealth, maxSpirit, round, scaledValue,
 } from './formulas';
-import { resolveActionBar, resolveCompanionActionBar, resolveCompanionSkills, resolveSkill } from './skills';
+import { resolveActionBar, resolveCompanionSkills } from './skills';
 import { chooseIntent } from './ai';
 import { planAction } from './planner';
 import type { BattleEvent } from './events';
@@ -33,6 +33,8 @@ import type { BattleEvent } from './events';
 //    brace for it, or have the companion take it.
 //  - SETUPS. Many moves pay off a status someone else applied, on both sides. Clearing Slow
 //    before the spider bites matters as much as stacking Weaken before a Power Strike.
+//  - TWO USES. Some moves can go to either of the pair, and Unmake can go to anyone: it strips an
+//    enemy bare or washes a friend clean. The same bar plays differently in every fight.
 //  - BOND. Fighting fills a shared gauge. Full, it buys one strike from both fighters at once.
 
 export type UnitId = string;
@@ -77,6 +79,10 @@ export interface Unit {
   damageReductionPct?: number;
   critChanceBonus?: number;
   spiritRegenBonus?: number;
+  /** Bleed and Poison this fighter causes do this much more */
+  woundBonusPct?: number;
+  /** share of its own Health it gets back when an enemy falls */
+  killHealPct?: number;
   statuses: StatusInstance[];
   cooldowns: Record<string, number>;
   usedOnce: Record<string, boolean>;
@@ -150,15 +156,15 @@ export const PROTECT_REDUCTION = 0.25;
 export const SEEN_IT = 0.75;
 export const MAX_ENEMIES = 4;
 export const NEGATIVE_STATUSES: StatusId[] = ['poison', 'bleed', 'weaken', 'speedDown', 'stun', 'marked', 'rot'];
-const BUFFS: StatusId[] = ['guard', 'strengthUp', 'instinctUp', 'speedUp', 'regen', 'blur', 'protect', 'armor', 'resolve', 'brace'];
+const BUFFS: StatusId[] = ['guard', 'strengthUp', 'instinctUp', 'speedUp', 'regen', 'blur', 'protect', 'armor', 'resolve', 'brace', 'thorns', 'frenzy', 'undying'];
 export const INVALID_TARGET_MESSAGE = 'There is no one that move can reach.';
 const AIRBORNE_EVASION = 0.6;
 const PARTY_IDS: PartyId[] = ['mahery', 'companion'];
 
 export const DIFFICULTY: Record<Difficulty, { label: string; health: number; damage: number; footing: number; blurb: string }> = {
-  story: { label: 'Wanderer', health: 0.75, damage: 0.65, footing: -1, blurb: 'For the story. Enemies are softer and forgive mistakes.' },
-  hunter: { label: 'Hunter', health: 1, damage: 1.02, footing: 0, blurb: 'The intended fight. Read what is coming and answer it.' },
-  heroic: { label: 'Heroic', health: 1.15, damage: 1.14, footing: 1, blurb: 'Every turn counts. Expect to lose, learn and come back.' },
+  story: { label: 'Wanderer', health: 0.76, damage: 0.68, footing: -1, blurb: 'For the story. Enemies are softer and forgive mistakes.' },
+  hunter: { label: 'Hunter', health: 1.12, damage: 1.18, footing: 0, blurb: 'The intended fight. Read what is coming and answer it.' },
+  heroic: { label: 'Heroic', health: 1.26, damage: 1.32, footing: 1, blurb: 'Every turn counts. Expect to lose, learn and come back.' },
 };
 
 // ---------- Setup ----------
@@ -173,8 +179,12 @@ export interface MaherySetup {
   critChanceBonus?: number;
   evasionBonus?: number;
   spiritRegenBonus?: number;
+  woundBonusPct?: number;
+  killHealPct?: number;
 }
-export interface CompanionSetup { skillRanks: Record<string, number>; actionBar: (string | null)[] }
+/** What the companion knows follows from the level alone. `none` leaves it standing there with no
+ * moves at all, for tests that need Mahery's numbers on their own. */
+export interface CompanionSetup { level: number; none?: boolean }
 export interface BattleSetup {
   encounterId: string;
   animal: AnimalDef;
@@ -221,7 +231,8 @@ export function createBattle(setup: BattleSetup): BattleState {
     id: 'mahery', name: 'Mahery', side: 'player', kind: 'mahery', color: '#c98a4b', art: heroArtId(animal.id), slot: 0, scale: 1,
     attributes: { ...mAttrs }, maxHealth: mHealth, health: mHealth, maxSpirit: mSpirit, spirit: mSpirit,
     evasionBonus: mahery.evasionBonus ?? 0, damageReductionPct: mahery.damageReductionPct,
-    critChanceBonus: mahery.critChanceBonus, spiritRegenBonus: mahery.spiritRegenBonus, skills, isBoss: false,
+    critChanceBonus: mahery.critChanceBonus, spiritRegenBonus: mahery.spiritRegenBonus,
+    woundBonusPct: mahery.woundBonusPct, killHealPct: mahery.killHealPct, skills, isBoss: false,
   };
   const cAttrs: Attributes = {
     vitality: Math.round(mAttrs.vitality * COMPANION_RATIOS.vitality),
@@ -235,9 +246,7 @@ export function createBattle(setup: BattleSetup): BattleState {
     ...blankCombat, statuses: [], cooldowns: {}, usedOnce: {}, lastMoves: [],
     id: 'companion', name: animal.name, side: 'player', kind: 'companion', color: animal.color, art: animal.art, slot: 1, scale: 1,
     attributes: cAttrs, maxHealth: cHealth, health: cHealth, maxSpirit: cSpirit, spirit: cSpirit, evasionBonus: 0,
-    skills: companionSetup
-      ? [...resolveCompanionActionBar(animal, companionSetup.actionBar, companionSetup.skillRanks), resolveSkill(STAND_TOGETHER, 1)]
-      : resolveCompanionSkills(animal, mahery.skillRanks),
+    skills: companionSetup?.none ? [] : resolveCompanionSkills(animal, companionSetup?.level ?? 1),
     isBoss: false,
   };
 
@@ -352,6 +361,10 @@ export function validTargets(s: BattleState, casterId: UnitId, rule: ActiveSkill
         return isAlive(s.units[other]) || canRevive(skill) ? [other] : [];
       }
       return aliveEnemies(s).filter((u) => u.id !== casterId).map((u) => u.id);
+    case 'friend':
+      if (caster.side === 'player') return [casterId, ...alivePartyIds(s).filter((id) => id !== casterId)];
+      return [casterId, ...aliveEnemies(s).filter((u) => u.id !== casterId).map((u) => u.id)];
+    case 'anyone': return [...validTargets(s, casterId, 'enemy'), ...validTargets(s, casterId, 'friend')];
     case 'enemy':
     case 'allEnemies':
       return caster.side === 'player' ? aliveEnemies(s).map((u) => u.id) : alivePartyIds(s);
@@ -359,7 +372,9 @@ export function validTargets(s: BattleState, casterId: UnitId, rule: ActiveSkill
 }
 
 /** true when the player must pick a target for this skill */
-export const needsTargetPick = (skill: ActiveSkill) => skill.target === 'enemy';
+export const needsTargetPick = (skill: ActiveSkill) => skill.target === 'enemy' || skill.target === 'friend' || skill.target === 'anyone';
+/** Moves that go to one chosen friend rather than to the caster. */
+const helpsTarget = (rule: ActiveSkill['target']) => rule === 'ally' || rule === 'allAllies' || rule === 'friend' || rule === 'anyone';
 
 export function checkSkillUsable(s: BattleState, casterId: UnitId, skill: ActiveSkill): string | null {
   const caster = s.units[casterId];
@@ -370,6 +385,11 @@ export function checkSkillUsable(s: BattleState, casterId: UnitId, skill: Active
 }
 
 // ---------- Damage ----------
+
+/** Take Health away, honoring anything that will not let this fighter fall. */
+function loseHealth(u: Unit, amount: number, floor = 0) {
+  u.health = Math.max(Math.min(u.health, hasStatus(u, 'undying') ? 1 : floor), u.health - amount);
+}
 
 interface DamageOpts {
   canMiss?: boolean; canCrit?: boolean; forceCrit?: boolean; ignoreGuardPct?: number;
@@ -386,6 +406,8 @@ function mitigation(target: Unit, heavy: boolean): number {
   if (isStaggered(target)) m *= 1 + STAGGER_BONUS;
   const mark = getStatus(target, 'marked');
   if (mark) m *= 1 + mark.magnitude;
+  const frenzy = getStatus(target, 'frenzy');
+  if (frenzy?.extra) m *= 1 + frenzy.extra;
   m *= 1 - armorOf(target);
   if (target.damageReductionPct) m *= 1 - target.damageReductionPct;
   const resolve = getStatus(target, 'resolve');
@@ -446,11 +468,14 @@ function dealDamage(s: BattleState, attackerId: UnitId, targetId: UnitId, base: 
   let amount = withRng(s, (rng) => applyVariance(base * (crit ? CRIT_MULTIPLIER : 1), rng.next()));
 
   const resolve = getStatus(target, 'resolve');
-  if (resolve?.extra) {
-    const back = round(amount * resolve.extra);
+  const thorns = isStaggered(target) ? undefined : getStatus(target, 'thorns');
+  const thrown = (resolve?.extra ?? 0) + (thorns?.magnitude ?? 0);
+  if (thrown > 0) {
+    const back = round(amount * thrown);
     if (back > 0 && isAlive(attacker)) {
-      attacker.health = Math.max(0, attacker.health - back);
-      emit(s, { t: 'tick', unit: attackerId, amount: back, status: 'resolve', health: attacker.health });
+      // Thorns hurt, but nobody the player cares for dies by their own blow.
+      loseHealth(attacker, back, attacker.side === 'player' ? 1 : 0);
+      emit(s, { t: 'tick', unit: attackerId, amount: back, status: thorns ? 'thorns' : 'resolve', health: attacker.health });
       pushLog(s, 'damage', `${target.name} throws ${back} back at ${attacker.name}.`);
     }
   }
@@ -464,7 +489,7 @@ function dealDamage(s: BattleState, attackerId: UnitId, targetId: UnitId, base: 
     amount -= absorbed;
     if (guard.magnitude <= 0.5) removeStatus(s, target, 'guard');
   }
-  target.health = Math.max(0, target.health - amount);
+  loseHealth(target, amount);
   emit(s, { t: 'hit', unit: target.id, from: attackerId, amount, absorbed, crit, heavy, seen: attacker.stale || undefined, health: target.health, guard: guardOf(target) });
   pushLog(s, 'damage', `${attacker.name} hits ${target.name} for ${amount}${absorbed ? ` (${absorbed} blocked)` : ''}${crit ? ' - critical!' : ''}${attacker.stale ? ' They saw it coming' : ''}.`);
 
@@ -476,6 +501,8 @@ function dealDamage(s: BattleState, attackerId: UnitId, targetId: UnitId, base: 
   gainBond(s, target.side === 'player' ? 5 : 4);
   if (!isAlive(target)) onUnitDown(s, target); else checkPhase(s, target);
   if (!isAlive(attacker)) onUnitDown(s, attacker);
+  const hunger = getStatus(attacker, 'frenzy');
+  if (hunger && amount > 0) healUnit(s, attacker, amount * hunger.magnitude);
   return { landedId: target.id, dealt: amount, hit: true, crit };
 }
 
@@ -541,7 +568,9 @@ function onUnitDown(s: BattleState, u: Unit) {
   u.intent = undefined;
   emit(s, { t: 'down', unit: u.id });
   pushLog(s, 'system', `${u.name} is down.`);
-  if (u.side === 'enemy') gainBond(s, 10);
+  if (u.side !== 'enemy') return;
+  gainBond(s, 10);
+  for (const id of alivePartyIds(s)) { const p = s.units[id]; if (p.killHealPct) healUnit(s, p, p.maxHealth * p.killHealPct); }
 }
 
 function checkPhase(s: BattleState, u: Unit) {
@@ -596,7 +625,7 @@ const STATUS_LABEL: Record<StatusId, string> = {
   guard: 'Shield', strengthUp: 'Strength Up', instinctUp: 'Instinct Up', speedUp: 'Speed Up', speedDown: 'Slowed',
   poison: 'Poisoned', bleed: 'Bleeding', weaken: 'Weakened', stun: 'Stunned', airborne: 'Airborne',
   resolve: 'Resolve', standTogether: 'Protected', charging: 'Winding Up', staggered: 'Staggered', marked: 'Marked', rot: 'Rotting',
-  regen: 'Mending', blur: 'Blur', protect: 'Guarding', armor: 'Hardened', brace: 'Braced',
+  regen: 'Mending', blur: 'Blur', protect: 'Guarding', armor: 'Hardened', brace: 'Braced', thorns: 'Thorns', frenzy: 'Blood Frenzy', undying: 'Will Not Fall',
 };
 export const statusLabel = (id: StatusId) => STATUS_LABEL[id];
 
@@ -691,6 +720,10 @@ function applySpecial(s: BattleState, casterId: UnitId, targetId: UnitId, e: Ext
   }
 }
 
+/** Everything the Bleed and Poison on a fighter would still do if left to run. */
+export const woundsLeft = (u: Unit) =>
+  u.statuses.reduce((n, st) => n + (st.id === 'bleed' || st.id === 'poison' ? st.magnitude * st.remainingTurns : 0), 0);
+
 function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill: ActiveSkill, heavy = false) {
   const caster = s.units[casterId];
   const area = skill.target === 'allEnemies';
@@ -707,11 +740,16 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
     if (r.crit) anyCrit = true;
   };
 
+  const onFoe = s.units[primaryId].side !== caster.side;
   for (const e of skill.effects) {
     if (!isAlive(caster)) return;
+    if (e.on && (e.on === 'foe') !== onFoe) continue;
     const attrs = effectiveAttributes(caster);
     switch (e.kind) {
-      case 'damage':
+      case 'damage': {
+        let spent = 0;
+        const own = e.spendGuardPct ? getStatus(caster, 'guard') : undefined;
+        if (own) { spent = own.magnitude * e.spendGuardPct!; removeStatus(s, caster, 'guard'); }
         for (const id of targets) {
           for (let h = 0; h < (e.hits ?? 1); h++) {
             if (!isAlive(s.units[id]) || !isAlive(caster)) break;
@@ -720,17 +758,18 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
             const b = e.bonusVsStatus && getStatus(seen, e.bonusVsStatus.status);
             if (b) mult *= 1 + e.bonusVsStatus!.multiplier * (b.stacks ?? 1);
             if (e.execute && seen.health / seen.maxHealth < e.execute.belowPct) mult *= 1 + e.execute.bonus;
-            const r = dealDamage(s, casterId, id, scaledValue(attrs, e.scaling, mult), { ignoreGuardPct: e.ignoreGuardPct, heavy, area });
+            const r = dealDamage(s, casterId, id, scaledValue(attrs, e.scaling, mult) + spent, { ignoreGuardPct: e.ignoreGuardPct, heavy, area });
             note(id, r);
             if (e.drainPct && r.dealt > 0) healUnit(s, caster, r.dealt * e.drainPct);
           }
         }
         break;
+      }
       case 'heal':
         for (const id of area ? [casterId] : targets) healUnit(s, s.units[id], scaledValue(attrs, e.scaling, e.multiplier));
         break;
       case 'restoreSpirit': {
-        const u = skill.target === 'ally' ? s.units[primaryId] : caster;
+        const u = skill.target === 'ally' || skill.target === 'friend' ? s.units[primaryId] : caster;
         const got = Math.min(e.amount, u.maxSpirit - u.spirit);
         u.spirit += got;
         if (got > 0) emit(s, { t: 'spirit', unit: u.id, amount: got, spirit: u.spirit });
@@ -754,8 +793,9 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
         }
         break;
       case 'status': {
-        const toSelf = e.target === 'self' || (!e.target && !isNegative(e.status) && skill.target !== 'ally' && skill.target !== 'allAllies');
-        const magnitude = e.scaling ? round(scaledValue(attrs, e.scaling, e.magnitude)) : e.magnitude;
+        const toSelf = e.target === 'self' || (!e.target && !isNegative(e.status) && !helpsTarget(skill.target));
+        const wound = e.status === 'bleed' || e.status === 'poison' ? 1 + (caster.woundBonusPct ?? 0) : 1;
+        const magnitude = e.scaling ? round(scaledValue(attrs, e.scaling, e.magnitude) * wound) : e.magnitude;
         for (const id of toSelf ? [casterId] : targets) {
           if (!toSelf && missed.has(id)) continue;
           const to = toSelf ? casterId : actual(id);
@@ -767,11 +807,24 @@ function applyEffects(s: BattleState, casterId: UnitId, primaryId: UnitId, skill
         break;
       }
       case 'cleanse':
-        for (const id of skill.target === 'ally' || skill.target === 'allAllies' ? targets : [casterId]) {
+        for (const id of helpsTarget(skill.target) ? targets : [casterId]) {
           const u = s.units[id];
           for (const st of [...u.statuses]) if (NEGATIVE_STATUSES.includes(st.id) && (!e.only || e.only.includes(st.id))) removeStatus(s, u, st.id);
         }
         break;
+      case 'rupture': {
+        const u = s.units[actual(primaryId)];
+        if (missed.has(primaryId) || !isAlive(u)) break;
+        const total = round(woundsLeft(u) * e.multiplier);
+        if (total <= 0) break;
+        removeStatus(s, u, 'bleed');
+        removeStatus(s, u, 'poison');
+        loseHealth(u, total);
+        emit(s, { t: 'tick', unit: u.id, amount: total, status: 'bleed', health: u.health, burst: true });
+        pushLog(s, 'damage', `Every wound on ${u.name} opens at once for ${total}.`);
+        if (!isAlive(u)) onUnitDown(s, u); else checkPhase(s, u);
+        break;
+      }
       case 'purge': {
         const u = s.units[actual(primaryId)];
         if (!missed.has(primaryId)) for (const st of [...u.statuses]) if (BUFFS.includes(st.id)) removeStatus(s, u, st.id);
@@ -832,8 +885,11 @@ function useSkill(s: BattleState, casterId: UnitId, skill: ActiveSkill, targetId
   caster.usedOnce[skill.id] = true;
   if (caster.side === 'player' && !isFree(skill)) { caster.stale = caster.lastMoves[0] === skill.id; caster.lastMoves = [skill.id]; }
   const many = skill.target === 'allEnemies' || skill.target === 'allAllies';
-  emit(s, { t: 'act', unit: casterId, skill: { id: skill.id, name: skill.name, icon: skill.icon, anim: skill.anim, target: skill.target }, targets: many ? validTargets(s, casterId, skill.target) : [targetId] });
-  pushLog(s, 'info', `${caster.name} uses ${skill.name}${skill.target === 'enemy' || skill.target === 'ally' ? ` on ${s.units[targetId].name}` : ''}.`);
+  // A move that can go either way is played back as whichever it turned out to be.
+  const shown = skill.target !== 'friend' && skill.target !== 'anyone' ? skill.target
+    : targetId === casterId ? 'self' : s.units[targetId].side === caster.side ? 'ally' : 'enemy';
+  emit(s, { t: 'act', unit: casterId, skill: { id: skill.id, name: skill.name, icon: skill.icon, anim: shown === 'self' || shown === 'ally' ? 'cast' : skill.anim, target: shown }, targets: many ? validTargets(s, casterId, skill.target) : [targetId] });
+  pushLog(s, 'info', `${caster.name} uses ${skill.name}${shown === 'enemy' || shown === 'ally' ? ` on ${s.units[targetId].name}` : ''}.`);
   applyEffects(s, casterId, targetId, skill);
 }
 
@@ -903,7 +959,7 @@ function endTurnFor(s: BattleState, unitId: UnitId) {
   for (const st of [...u.statuses]) {
     if (st.id === 'poison' || st.id === 'bleed') {
       const dmg = round(st.magnitude);
-      u.health = Math.max(0, u.health - dmg);
+      loseHealth(u, dmg);
       emit(s, { t: 'tick', unit: u.id, amount: dmg, status: st.id, health: u.health });
       pushLog(s, 'damage', `${u.name} takes ${dmg} ${st.id} damage.`);
       if (!isAlive(u)) { onUnitDown(s, u); return; }
@@ -1062,7 +1118,7 @@ export function playerUseSkill(state: BattleState, skillId: string, targetId?: U
   const why = checkSkillUsable(s, casterId, skill);
   if (why) return refuse(s, why);
   const targets = validTargets(s, casterId, skill.target, skill);
-  const chosen = skill.target === 'enemy' ? targetId ?? targets[0] : targets[0];
+  const chosen = needsTargetPick(skill) ? targetId ?? targets[0] : targets[0];
   if (!targets.includes(chosen)) return refuse(s, INVALID_TARGET_MESSAGE);
   useSkill(s, casterId, skill, chosen);
   s.moved = true;

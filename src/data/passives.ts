@@ -1,11 +1,9 @@
 // Passive perks: permanent, always-on bonuses that never take an action-bar slot, so investing
 // in them never costs you a damage skill's spot. One choice point sits at the end of each of the
-// three skill-tree columns (see sharedSkills.ts's COLUMN_FINISHERS) - finishing a branch lets you
-// pick ONE of two passives from it, permanently. This is the build-defining choice the strict
-// linear columns deliberately don't have anywhere else: everyone in a given branch learns the
-// same skills in the same order, but not everyone finishes the branches in the same order or
-// picks the same three passives, and a respec (see progression.ts) clears these too so they can
-// be re-picked.
+// four paths (see sharedSkills.ts's COLUMN_FINISHERS) - finishing a branch lets you
+// pick ONE of two passives from it, permanently. It rounds off a build: there
+// are not enough points to finish every path, so which passives you ever see depends on how you
+// fight. A respec (see progression.ts) clears these too so they can be re-picked.
 
 export type PassiveEffect =
   | { kind: 'maxHealthPct'; pct: number }
@@ -13,7 +11,9 @@ export type PassiveEffect =
   | { kind: 'critChanceBonus'; pct: number }
   | { kind: 'damageReductionPct'; pct: number }
   | { kind: 'evasionBonus'; pct: number }
-  | { kind: 'spiritRegenBonus'; amount: number };
+  | { kind: 'spiritRegenBonus'; amount: number }
+  | { kind: 'woundBonusPct'; pct: number }
+  | { kind: 'killHealPct'; pct: number };
 
 export interface PassiveDef {
   id: string;
@@ -48,7 +48,7 @@ export const PASSIVE_CHOICE_POINTS: PassiveChoicePoint[] = [
   },
   {
     id: 'tier2',
-    afterSkill: 'hamstring',
+    afterSkill: 'unmake',
     options: [
       {
         id: 'huntersEdge', name: "Hunter's Edge",
@@ -75,6 +75,22 @@ export const PASSIVE_CHOICE_POINTS: PassiveChoicePoint[] = [
         id: 'deepWell', name: 'Deep Well',
         flavor: 'There is always a little more left than there should be. +2 Spirit regen per turn, always.',
         effect: { kind: 'spiritRegenBonus', amount: 2 },
+      },
+    ],
+  },
+  {
+    id: 'tier4',
+    afterSkill: 'rupture',
+    options: [
+      {
+        id: 'openVeins', name: 'Open Veins',
+        flavor: 'Nothing you cut ever quite closes. Your Bleed and Poison do 25% more, always.',
+        effect: { kind: 'woundBonusPct', pct: 0.25 },
+      },
+      {
+        id: 'takeTheKill', name: 'Take the Kill',
+        flavor: 'There is strength in the moment something falls. Recover 10% of your Health when an enemy does, always.',
+        effect: { kind: 'killHealPct', pct: 0.1 },
       },
     ],
   },
@@ -105,12 +121,14 @@ export interface PassiveBonuses {
   damageReductionPct: number;
   evasionBonus: number;
   spiritRegenBonus: number;
+  woundBonusPct: number;
+  killHealPct: number;
 }
 
 export function passiveBonuses(chosen: string[]): PassiveBonuses {
   const out: PassiveBonuses = {
     maxHealthPct: 0, spiritCostReduction: 0, critChanceBonus: 0,
-    damageReductionPct: 0, evasionBonus: 0, spiritRegenBonus: 0,
+    damageReductionPct: 0, evasionBonus: 0, spiritRegenBonus: 0, woundBonusPct: 0, killHealPct: 0,
   };
   for (const id of chosen) {
     const def = getPassive(id);
@@ -121,6 +139,8 @@ export function passiveBonuses(chosen: string[]): PassiveBonuses {
       case 'critChanceBonus': out.critChanceBonus += def.effect.pct; break;
       case 'damageReductionPct': out.damageReductionPct += def.effect.pct; break;
       case 'evasionBonus': out.evasionBonus += def.effect.pct; break;
+      case 'woundBonusPct': out.woundBonusPct += def.effect.pct; break;
+      case 'killHealPct': out.killHealPct += def.effect.pct; break;
       case 'spiritRegenBonus': out.spiritRegenBonus += def.effect.amount; break;
     }
   }

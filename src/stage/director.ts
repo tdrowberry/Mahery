@@ -50,6 +50,7 @@ function styleFor(f: Fighter, skill: Act['skill']): Style {
   if (anim === 'cast') return { clip: clip('cast', 'primary'), way: 'shot', color, mark: icon === 'web' ? 'web' : icon === 'skull' ? 'curse' : 'venom' };
   if (icon === 'web') return { clip: clip('cast', 'primary'), way: 'shot', color: C.silk, mark: 'web' };
   if (icon === 'venom' && /spit/i.test(skill.name)) return { clip: clip('cast', 'primary'), way: 'shot', color: C.venom, mark: 'venom' };
+  if (part === 'foulWound') return { clip: clip('claw', 'special'), way: 'melee', color: C.venom, mark: 'claws' };
   if (icon === 'venom') return { clip: clip('bite', 'primary'), way: 'melee', color: C.venom, mark: 'venom' };
   if (icon === 'drain') return { clip: clip('bite', 'primary'), way: 'melee', color: C.blood, mark: 'drain' };
   if (icon === 'feather') return { clip: clip('claw', 'special'), way: 'melee', color, mark: 'feather' };
@@ -566,11 +567,12 @@ export class Director {
         if (!f) break;
         const tone = e.status === 'poison' ? 'poison' : e.status === 'bleed' ? 'bleed' : 'deal';
         if (e.status === 'poison') { fx.splash(f.x, f.midY, C.venom, 9); f.flash = [0.4, 0.95, 0.3, 0.5]; sfx.venom(this.pan(f)); }
+        else if (e.burst) { fx.blood(f.x, f.midY, f.face * -1, 26); fx.shock(f.x, f.midY, C.blood, 0.6); f.flash = [1, 0.1, 0.1, 0.9]; sfx.hit(this.pan(f), 0.9); s.shake(0.4); }
         else if (e.status === 'bleed') { fx.blood(f.x, f.midY, f.face * -1, 9); f.flash = [0.9, 0.1, 0.1, 0.55]; sfx.hit(this.pan(f), 0.4); }
         else { fx.impact(f.x, f.midY, f.face * -1, C.ice, 0.5); f.flash = [0.7, 0.85, 1, 0.6]; sfx.block(this.pan(f)); }
         f.hitFrom(-f.face, 0.25);
         v.patch(e.unit, { health: e.health });
-        this.pop(f, String(e.amount), tone, 0.8);
+        this.pop(f, String(e.amount), tone, e.burst ? 1.15 : 0.8);
         await s.wait(240);
         break;
       }

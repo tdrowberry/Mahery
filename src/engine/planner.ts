@@ -1,7 +1,7 @@
 import type { ActiveSkill, Stance } from '../data/types';
 import type { Rng } from './rng';
 import {
-  advance, aliveEnemies, canBondStrike, checkSkillUsable, cloneBattle, getStatus, hasStatus, isAlive, isStaggered,
+  advance, aliveEnemies, canBondStrike, checkSkillUsable, cloneBattle, getStatus, hasStatus, isAlive, isStaggered, needsTargetPick,
   negativeStatusWeight, playerBondStrike, playerUseSkill, playerWait, validTargets, type BattleState, type PartyId, type Unit, type UnitId,
 } from './combat';
 
@@ -17,7 +17,10 @@ const LEAN: Record<Stance, { hurt: number; protect: number }> = {
   balanced: { hurt: 1, protect: 1 }, aggressive: { hurt: 1.7, protect: 0.45 }, support: { hurt: 0.5, protect: 1.9 },
 };
 /** How far a fighter left to itself strays from the best thing it could do. It is a partner, not a machine. */
-const WHIM: Record<Stance, number> = { balanced: 28, aggressive: 40, support: 46 };
+const WHIM: Record<Stance, number> = { balanced: 28, aggressive: 40, support: 54 };
+
+/** How strongly an animal is drawn to what it is good at. */
+const NATURE = 4;
 
 export function scoreState(s: BattleState, stance: Stance = 'balanced'): number {
   const w = LEAN[stance];
@@ -30,7 +33,8 @@ export function scoreState(s: BattleState, stance: Stance = 'balanced'): number 
     let v = worth * (hp - 0.55 * Math.max(0, 0.45 - hp) * 2);
     v += (u.spirit / Math.max(1, u.maxSpirit)) * 9;
     v -= negativeStatusWeight(u) * 4 + (hasStatus(u, 'stun') ? 16 : 0);
-    v += (getStatus(u, 'strengthUp') ? 9 : 0) + (getStatus(u, 'speedUp') ? 3 : 0) + (u.pending ? 14 : 0) + (getStatus(u, 'resolve') ? 8 : 0);
+    v += (getStatus(u, 'strengthUp') ? 9 : 0) + (getStatus(u, 'speedUp') ? 3 : 0) + (u.pending ? 14 : 0) + (getStatus(u, 'resolve') ? 8 : 0)
+      + (getStatus(u, 'instinctUp') ? 3 : 0) + (getStatus(u, 'thorns')?.magnitude ?? 0) * 26 + (getStatus(u, 'frenzy')?.magnitude ?? 0) * 60 * (u.health < u.maxHealth ? 1 : 0.4);
     return v;
   };
   let v = w.protect * (party(s.units.mahery, 130) + party(s.units.companion, 80));
@@ -44,7 +48,9 @@ export function scoreState(s: BattleState, stance: Stance = 'balanced'): number 
     t -= (getStatus(u, 'weaken')?.magnitude ?? 0) * 34 + negativeStatusWeight(u) * 2;
     for (const d of ['poison', 'bleed'] as const) { const st = getStatus(u, d); if (st) t -= (st.magnitude * st.remainingTurns / u.maxHealth) * worth * 0.85; }
     if (u.charged) t += 16;
-    if (hasStatus(u, 'strengthUp')) t += 8;
+    t -= (getStatus(u, 'marked')?.magnitude ?? 0) * 60;
+    // Anything it has wrapped itself in is worth tearing off.
+    for (const [id, n] of [['strengthUp', 8], ['frenzy', 12], ['thorns', 9], ['undying', 6], ['regen', 8], ['speedUp', 3]] as const) if (hasStatus(u, id)) t += n;
     t += (getStatus(u, 'blur')?.magnitude ?? 0) * 11;
     // Pushing a boss into its next phase is progress, even though it hits back harder there.
     t -= u.phaseAt * 300;
@@ -58,7 +64,7 @@ function options(s: BattleState, id: PartyId): { skill: ActiveSkill; targetId: U
   for (const skill of s.units[id].skills) {
     if (!skill || checkSkillUsable(s, id, skill)) continue;
     const targets = validTargets(s, id, skill.target, skill);
-    for (const targetId of skill.target === 'enemy' ? targets : targets.slice(0, 1)) out.push({ skill, targetId });
+    for (const targetId of needsTargetPick(skill) ? targets : targets.slice(0, 1)) out.push({ skill, targetId });
   }
   return out;
 }
@@ -107,7 +113,10 @@ const isAttack = (k?: ActiveSkill) => k?.target === 'enemy' || k?.target === 'al
 
 /** What a fighter does when the player has only told it how to lean. */
 export function planAction(s: BattleState, id: PartyId, stance: Stance, rng: Rng): PlannedAction | null {
-  const c = planTurn({ ...s, bond: 0 }, id, stance, 1, (k) => rng.next() * WHIM[stance] + (stance === 'aggressive' && isAttack(k) ? 22 : 0));
+  const hurt = [s.units.mahery, s.units.companion].some((u) => isAlive(u) && u.health < u.maxHealth * 0.85);
+  // It leans on its talents, but nobody licks a wound that is not there.
+  const drawn = (k?: ActiveSkill) => (!hurt && k?.effects.some((e) => e.kind === 'heal') ? -16 : ((k?.talent ?? 3) - 3) * NATURE);
+  const c = planTurn({ ...s, bond: 0 }, id, stance, 1, (k) => rng.next() * WHIM[stance] + (stance === 'aggressive' && isAttack(k) ? 32 : 0) + drawn(k));
   if (c.kind !== 'skill') return null;
   const skill = s.units[id].skills.find((k) => k?.id === c.skillId);
   return skill ? { skill, targetId: c.targetId } : null;

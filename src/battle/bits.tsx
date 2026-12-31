@@ -6,7 +6,9 @@ import { statusLabel, type BattleState, type Unit } from '../engine/combat';
 import { viewIntent, type IntentKind, type IntentView } from '../engine/ai';
 import { intentTarget } from '../engine/combat';
 import { useBattleView, type ShownUnit } from '../state/battleView';
+import { AbilityIcon, hasAbilityArt } from '../components/AbilityIcon';
 import { Glyph } from '../components/Icon';
+import { StatusGlyph } from '../components/StatusGlyph';
 import { Portrait } from '../components/Portrait';
 
 export function Tip({ children, tip, className = '', side = 'up' }: { children: ReactNode; tip: ReactNode; className?: string; side?: 'up' | 'down' }) {
@@ -21,7 +23,7 @@ export function StatusRow({ shown, side }: { shown: ShownUnit; side: 'up' | 'dow
         const lasting = !['staggered', 'charging', 'blur', 'standTogether', 'protect', 'airborne', 'brace'].includes(st.id) && st.remainingTurns < 50;
         return (
           <Tip key={st.id} side={side} className={`status ${info.good ? 'good' : 'bad'}`} tip={<><b>{statusLabel(st.id)}{st.stacks && st.stacks > 1 ? ` ×${st.stacks}` : ''}</b>{info.text(st.magnitude)}{lasting && <em>{st.remainingTurns} turn{st.remainingTurns === 1 ? '' : 's'} left</em>}</>}>
-            <Glyph icon={info.icon} />
+            <StatusGlyph id={st.id} />
             {st.stacks && st.stacks > 1 ? <i>{st.stacks}</i> : lasting ? <i>{st.remainingTurns}</i> : null}
           </Tip>
         );
@@ -89,9 +91,10 @@ export function IntentBadge({ battle, unit }: { battle: BattleState; unit: Unit 
   // Someone may already be standing in the way.
   const covered = target?.id === 'mahery' && !v.all && target.statuses.some((s) => s.id === 'standTogether') && battle.units.companion.health > 0;
   const seen = covered ? battle.units.companion : target;
+  const pictured = !!v.id && hasAbilityArt(v.id);
   return (
     <Tip side="down" className={`intent intent-${v.kind}`} tip={<><b>{v.name}</b><em>{INTENT_WORD[v.kind]}{v.all ? ' · both of you' : seen ? ` · ${seen.name}` : ''}</em>{v.power && <em>{WEIGHT[v.power]}</em>}{v.summary}</>}>
-      <Glyph icon={INTENT_ICON[v.kind]} />
+      {pictured ? <span className="intent-art"><AbilityIcon id={v.id!} />{v.kind !== 'attack' && <Glyph icon={INTENT_ICON[v.kind]} />}</span> : <Glyph icon={INTENT_ICON[v.kind]} />}
       {v.power && <span className="intent-n" aria-label={WEIGHT[v.power]}>{Array.from({ length: v.power }, (_, i) => <i key={i} />)}{v.hits && v.hits > 1 ? <small>×{v.hits}</small> : null}</span>}
       {v.all ? <span className="intent-all">all</span> : seen && seen.id !== unit.id ? <Portrait art={seen.art} paint={paintId(seen)} side={seen.side} size={22} /> : null}
     </Tip>

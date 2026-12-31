@@ -23,7 +23,7 @@ export function checkChapter(chapter: number) {
   const stages = ENCOUNTERS.filter((e) => e.chapter === chapter);
   describe(`chapter ${chapter} rewards thinking`, () => {
     it.each(stages.map((e) => [e.id, e] as const))('%s', (id, e) => {
-      const good = wins(id, 'thoughtful', 4), wild = wins(id, 'careless', 3), lazy = wins(id, 'masher', 2);
+      const good = wins(id, 'thoughtful', e.isBoss ? 5 : 4), wild = wins(id, 'careless', e.isBoss ? 12 : 5), lazy = wins(id, 'masher', 2);
       const say = `thoughtful ${good.toFixed(2)}, careless ${wild.toFixed(2)}, basic attacks ${lazy.toFixed(2)}`;
       expect(good, say).toBeGreaterThanOrEqual(e.isBoss ? 0.5 : 0.65);
       const lesson = chapter === 1 && e.stage <= 3;

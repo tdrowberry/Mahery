@@ -1,10 +1,11 @@
-import type { AnimalId, Attributes, Difficulty, Stance } from '../data/types';
+import type { AnimalId, Attributes, Difficulty, SharedKind, Stance } from '../data/types';
 import { getAnimal } from '../data/animals';
+import { PATH_HUNT, PATH_STONE, PATH_WIND, PATH_WOUND } from '../data/sharedSkills';
 import { getEncounter } from '../data/encounters';
 import { getEnemy } from '../data/enemies';
 import { necklaceBonuses } from '../data/gems';
 import { ACTION_BAR_SLOTS, BASE_ATTRIBUTES, ATTRIBUTE_POINTS_PER_LEVEL, totalAbilityPointsAtLevel } from '../data/progression';
-import { checkUnlock, getAnimalSkills, getCompanionSkills } from './skills';
+import { checkUnlock, getAnimalSkills } from './skills';
 import {
   advance, aliveEnemies, canBondStrike, checkSkillUsable, createBattle, isBattleOver, playerBondStrike, isStaggered, playerUseSkill, playerWait, setAllyStance, validTargets,
   type BattleState, type PartyId,
@@ -21,16 +22,29 @@ import { planTurn } from './planner';
 // All three play Mahery throughout; the companion acts for itself.
 export type Player = 'masher' | 'careless' | 'thoughtful';
 
-const ORDER = ['weaken', 'guardStance', 'instinctSurge', 'secondWind', 'rendingClaw', 'powerStrike', 'unique', 'quickStrike', 'hamstring', 'secondBreath', 'rally'];
-const C_ORDER = ['nuzzle', 'bite', 'shieldAlly', 'pounce', 'signature', 'rallyCry', 'lick', 'quicken', 'harry', 'share', 'calm'];
+/** How a player spends their points: a bit of everything, or one path first and all the way. */
+export type Build = 'mixed' | 'hunt' | 'wound' | 'stone' | 'wind';
+export const BUILDS: Build[] = ['mixed', 'hunt', 'wound', 'stone', 'wind'];
 
-function learn(defs: ReturnType<typeof getAnimalSkills>, order: string[], level: number): Record<string, number> {
-  const kindOf = (d: (typeof defs)[number]) => d.sharedKind ?? (d.id.endsWith('signature') ? 'signature' : 'unique');
-  const root = defs.find((d) => d.sharedKind === 'basicStrike' || d.sharedKind === 'nudge')!;
+type Kinds = (SharedKind | 'unique')[];
+const PLAN: Record<Build, { first: Kinds; then: Kinds; bar: Kinds }> = {
+  mixed: {
+    first: [], then: ['weaken', 'guardStance', 'secondWind', 'markPrey', 'instinctSurge', 'powerStrike', 'unique', 'rendingClaw', 'foulWound', 'quickStrike', 'hamstring'],
+    bar: ['basicStrike', 'unique', 'powerStrike', 'weaken', 'guardStance', 'secondWind', 'markPrey', 'instinctSurge'],
+  },
+  hunt: { first: [...PATH_HUNT, 'unique'], then: ['guardStance', 'secondWind', 'quickStrike', 'hamstring'], bar: ['basicStrike', 'weaken', 'markPrey', 'powerStrike', 'unique', 'guardStance', 'instinctSurge', 'secondWind'] },
+  wound: { first: [...PATH_WOUND, 'unique'], then: ['guardStance', 'secondWind', 'weaken', 'markPrey'], bar: ['basicStrike', ...PATH_WOUND, 'unique', 'guardStance', 'secondWind'] },
+  stone: { first: [...PATH_STONE, 'unique'], then: ['weaken', 'markPrey', 'rendingClaw', 'foulWound'], bar: ['basicStrike', 'guardStance', 'secondWind', 'slam', 'unique', 'weaken', 'rally'] },
+  wind: { first: [...PATH_WIND, 'unique'], then: ['guardStance', 'secondWind', 'weaken', 'markPrey'], bar: ['basicStrike', 'hamstring', 'unmake', 'unique', 'quickStrike', 'secondBreath', 'guardStance'] },
+};
+
+function learn(defs: ReturnType<typeof getAnimalSkills>, build: Build, level: number): Record<string, number> {
+  const kindOf = (d: (typeof defs)[number]) => d.sharedKind ?? 'unique';
+  const root = defs.find((d) => d.sharedKind === 'basicStrike')!;
   const ranks: Record<string, number> = { [root.id]: 1 };
   let points = totalAbilityPointsAtLevel(level);
-  for (const target of [1, 2, 3, 5]) {
-    for (let pass = 0; pass < 3; pass++) for (const k of [...order, kindOf(root)]) {
+  for (const order of [PLAN[build].first, PLAN[build].then]) for (const target of [1, 2, 3, 5]) {
+    for (let pass = 0; pass < 3; pass++) for (const k of [...order, 'basicStrike']) {
       const d = defs.find((x) => kindOf(x) === k)!;
       while (points > 0 && (ranks[d.id] ?? 0) < Math.min(target, d.maxRank ?? 3) && checkUnlock(d, ranks, level, points, 1, defs).ok) {
         ranks[d.id] = (ranks[d.id] ?? 0) + 1; points -= 1;
@@ -44,7 +58,7 @@ function learn(defs: ReturnType<typeof getAnimalSkills>, order: string[], level:
 const BOSS_GEMS = ['guard3', 'speed4', 'vitality5', 'instinct5', 'strength5'];
 
 /** A character as a player would normally have it on reaching this stage, with no grinding. */
-export function typicalSetup(animalId: AnimalId, level: number, chapter: number) {
+export function typicalSetup(animalId: AnimalId, level: number, chapter: number, build: Build = 'mixed') {
   const animal = getAnimal(animalId);
   const raw = { ...BASE_ATTRIBUTES };
   (Object.keys(raw) as (keyof Attributes)[]).forEach((k) => { raw[k] += animal.baseStatMods[k]; });
@@ -57,23 +71,15 @@ export function typicalSetup(animalId: AnimalId, level: number, chapter: number)
     vitality: raw.vitality + gems.attrs.vitality, strength: raw.strength + gems.attrs.strength,
     instinct: raw.instinct + gems.attrs.instinct, speed: raw.speed + gems.attrs.speed,
   };
-  const skillRanks = learn(getAnimalSkills(animal), ORDER, level);
-  const cRanks = learn(getCompanionSkills(animal), C_ORDER, level);
-  const id = animal.id;
-  const bar = (ranks: Record<string, number>, want: string[]) => {
-    const have = want.filter((k) => ranks[k]).slice(0, ACTION_BAR_SLOTS);
-    return [...have, ...Array(ACTION_BAR_SLOTS - have.length).fill(null)];
-  };
+  const skillRanks = learn(getAnimalSkills(animal), build, level);
+  const have = PLAN[build].bar.map((k) => `${animal.id}.${k}`).filter((k) => skillRanks[k]).slice(0, ACTION_BAR_SLOTS);
   return {
     animal,
     mahery: {
       attributes, skillRanks, damageReductionPct: gems.guardPct,
-      actionBar: bar(skillRanks, ['basicStrike', 'unique', 'powerStrike', 'weaken', 'guardStance', 'hamstring', 'secondWind', 'rendingClaw', 'instinctSurge'].map((k) => `${id}.${k}`)),
+      actionBar: [...have, ...Array(ACTION_BAR_SLOTS - have.length).fill(null)],
     },
-    companion: {
-      skillRanks: cRanks,
-      actionBar: bar(cRanks, ['nudge', 'nuzzle', 'bite', 'harry', 'shieldAlly', 'signature', 'pounce', 'rallyCry', 'lick'].map((k) => `${id}.companion.${k}`)),
-    },
+    companion: { level },
   };
 }
 
@@ -114,11 +120,11 @@ export function takeTurn(s: BattleState, player: Player, rng: ReturnType<typeof 
 
 export interface FightResult { won: boolean; rounds: number; health: number }
 
-export function simulateFight(encounterId: string, animalId: AnimalId, player: Player, seed: number, opts: { level?: number; difficulty?: Difficulty } = {}): FightResult {
+export function simulateFight(encounterId: string, animalId: AnimalId, player: Player, seed: number, opts: { level?: number; difficulty?: Difficulty; build?: Build } = {}): FightResult {
   const enc = getEncounter(encounterId);
   const level = opts.level ?? STAGE_LEVEL[encounterId];
   let s = createBattle({
-    encounterId, ...typicalSetup(animalId, level, enc.chapter), enemies: enc.enemyIds.map(getEnemy), seed, difficulty: opts.difficulty ?? 'hunter',
+    encounterId, ...typicalSetup(animalId, level, enc.chapter, opts.build), enemies: enc.enemyIds.map(getEnemy), seed, difficulty: opts.difficulty ?? 'hunter',
   });
   const rng = createRng(seed ^ 0x5bd1e995);
   for (let i = 0; i < 900 && !isBattleOver(s) && s.round <= 60; i++) {
@@ -131,7 +137,7 @@ export function simulateFight(encounterId: string, animalId: AnimalId, player: P
 /** Every fight gets luck of its own, or results for different animals would rise and fall together. */
 export const seedFor = (animalId: AnimalId, run: number) => Math.imul((run + 1) * 97 + [...animalId].reduce((n, c) => n * 31 + c.charCodeAt(0), 7), 0x9e3779b1) >>> 0;
 
-export function winRate(encounterId: string, animalId: AnimalId, player: Player, runs: number, opts: { level?: number; difficulty?: Difficulty } = {}) {
+export function winRate(encounterId: string, animalId: AnimalId, player: Player, runs: number, opts: { level?: number; difficulty?: Difficulty; build?: Build } = {}) {
   let wins = 0, rounds = 0, health = 0;
   for (let i = 0; i < runs; i++) {
     const r = simulateFight(encounterId, animalId, player, seedFor(animalId, i), opts);

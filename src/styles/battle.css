@@ -31,6 +31,7 @@
 .intent { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px 4px 6px; border-radius: 9px; background: var(--ink); border: 1px solid rgba(255, 255, 255, .16); font-weight: 800; font-size: clamp(14px, 1.5vw, 19px); line-height: 1; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); animation: badge .28s cubic-bezier(.2, 1.5, .4, 1) both; cursor: help; white-space: nowrap; }
 @keyframes badge { from { opacity: 0; transform: translateY(8px) scale(.7); } }
 .intent .glyph { font-size: 1.15em; }
+.intent-art { position: relative; width: 34px; height: 34px; margin: -1px 1px -1px -3px; border-radius: 9px; box-shadow: 0 0 0 2px currentColor; } .intent-art .glyph { position: absolute; right: -7px; bottom: -5px; width: 19px; height: 19px; padding: 2.5px; border-radius: 50%; background: #17100b; box-shadow: 0 0 0 1px currentColor; } .intent-art .ability-art { border-radius: 8px; box-shadow: none; }
 .intent small { font-size: .7em; opacity: .85; margin-left: 1px; }
 .intent-all { font-size: .62em; text-transform: uppercase; letter-spacing: .06em; padding: 3px 5px; border-radius: 5px; background: rgba(255, 255, 255, .14); }
 .intent-attack { color: #ffb4a4; border-color: rgba(224, 107, 92, .6); }
@@ -127,7 +128,7 @@
 
 /* ---------- the ring ---------- */
 .moves-ring { position: absolute; width: 0; height: 0; z-index: 4; --r: clamp(80px, 9vw, 108px); }
-.ring-btn { position: absolute; left: calc(var(--x) * var(--r)); top: calc(var(--y) * var(--r)); width: 54px; height: 54px; margin: -27px; display: grid; place-items: center; border-radius: 50%; font-size: 29px; color: #ffe4b5; background: radial-gradient(circle at 40% 28%, #5d4a34, #1a140e 72%); border: 2px solid #c79a5c; box-shadow: 0 5px 16px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 240, 210, .3); animation: bloom .2s cubic-bezier(.2, 1.5, .4, 1) calc(var(--i) * 18ms) both; transition: filter .12s, scale .12s; }
+.ring-btn { position: absolute; left: calc(var(--x) * var(--r)); top: calc(var(--y) * var(--r)); width: 54px; height: 54px; margin: -27px; display: grid; place-items: center; border-radius: 14px; font-size: 29px; color: #ffe4b5; background: radial-gradient(circle at 40% 28%, #5d4a34, #1a140e 72%); border: 2px solid #c79a5c; box-shadow: 0 5px 16px rgba(0, 0, 0, .65), inset 0 1px 0 rgba(255, 240, 210, .3); animation: bloom .2s cubic-bezier(.2, 1.5, .4, 1) calc(var(--i) * 18ms) both; transition: filter .12s, scale .12s; }
 @keyframes bloom { from { opacity: 0; transform: translate(calc(var(--x) * var(--r) * -.75), calc(var(--y) * var(--r) * -.75)) scale(.3); } }
 .ring-btn:hover, .ring-btn:focus-visible { scale: 1.14; filter: brightness(1.3); outline: none; border-color: #fff0c8; }
 .ring-btn.off { filter: grayscale(.9) brightness(.55); } .ring-btn i { position: absolute; right: -3px; bottom: -3px; padding: 0 5px; border-radius: 9px; background: #1c4d85; border: 1px solid #7db4ef; font: 700 11px/16px var(--font-body); color: #fff; }
@@ -143,18 +144,19 @@
 .dock-row { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; }
 .skillbar { display: flex; gap: 8px; padding: 7px; border-radius: 14px; background: linear-gradient(#3a3128, #14100c); box-shadow: 0 0 0 1px #000, 0 0 0 2px #8d6c42, 0 8px 28px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 236, 200, .25); }
 .skillbar-slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; display: grid; place-items: center; border-radius: 9px; font-size: calc(var(--slot) * .5); color: #ffe2b0; background: radial-gradient(circle at 45% 25%, #57452f, #19130d 78%); border: 1px solid #a07b4a; box-shadow: inset 0 0 12px rgba(0, 0, 0, .6); transition: transform .1s, filter .15s, box-shadow .15s; }
-.skillbar-slot .glyph { margin-top: -11px; }
+.skillbar-slot .ability-art { position: absolute; inset: 0; width: auto; height: auto; border-radius: 8px; }
 .skillbar.companion .skillbar-slot { color: #d2ecc4; border-color: #7d9a63; background: radial-gradient(circle at 45% 25%, #414f34, #12180d 78%); }
 .skillbar-slot.empty { opacity: .35; border-style: dashed; }
 .fight.mine .skillbar-slot:not(.empty):hover, .skillbar-slot:focus-visible { transform: translateY(-3px); filter: brightness(1.22); outline: none; box-shadow: 0 0 0 2px var(--gold); }
 .skillbar-slot.armed { transform: translateY(-6px); box-shadow: 0 0 0 2px #fff0c8, 0 0 20px rgba(255, 210, 120, .85); }
 .skillbar-slot.off, .fight:not(.mine) .skillbar-slot { filter: grayscale(.75) brightness(.55); }
-.slot-name { position: absolute; inset: auto 1px 3px; font: 600 clamp(8px, .74vw, 9.5px)/1.05 var(--font-body); text-align: center; color: #efe2cc; text-shadow: 0 1px 2px #000; }
+.slot-name { position: absolute; inset: auto 0 0; padding: 9px 1px 3px; border-radius: 0 0 8px 8px; background: linear-gradient(transparent, rgba(8, 6, 4, .88) 52%); font: 600 clamp(8px, .74vw, 9.5px)/1.05 var(--font-body); text-align: center; color: #efe2cc; text-shadow: 0 1px 2px #000; }
 .skillbar-slot .cost { position: absolute; right: -4px; top: -5px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: linear-gradient(#4f97de, #1f4f8c); border: 1px solid #a3cdf7; font: 700 10.5px/15px var(--font-body); color: #fff; }
 .skillbar-slot .key { position: absolute; left: 3px; top: 1px; font: 600 9px var(--font-body); color: rgba(255, 240, 215, .55); }
 .skillbar-slot .cd { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 8px; background: rgba(0, 0, 0, .6); font: 800 calc(var(--slot) * .42) var(--font-display); color: #fff; }
 .bond-orb { position: relative; width: calc(var(--slot) + 16px); height: calc(var(--slot) + 16px); flex: none; display: grid; place-items: center; align-content: center; gap: 0; border-radius: 50%; border: 0; font-size: calc(var(--slot) * .48); color: #d8b98a; background: radial-gradient(circle at 50% 38%, #3a2c1a, #0d0a07 70%) content-box, conic-gradient(#ffcf66 var(--p), #2c241a 0) border-box; padding: 6px; box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #8d6c42, 0 6px 20px rgba(0, 0, 0, .6); opacity: 1; }
-.bond-orb span { font: 700 10px var(--font-body); }
+.ring-btn .ability-art { border-radius: 11px; } .bond-orb { overflow: hidden; } .bond-orb .ability-art { position: absolute; inset: 6px; width: auto; height: auto; border-radius: 50%; } .bond-orb:not(.full) .ability-art { filter: brightness(.6) saturate(.6); } .bond-orb span:not(.ability-art) { position: relative; align-self: end; margin-top: 50%; text-shadow: 0 0 3px #000, 0 0 5px #000, 0 1px 2px #000; }
+.bond-orb span:not(.ability-art) { font: 700 10px var(--font-body); }
 .bond-orb.full { color: #fff3cd; animation: ready 1.3s ease-in-out infinite; } .bond-orb.armed { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff0c8, 0 0 26px rgba(255, 210, 110, .95); }
 @keyframes ready { 50% { box-shadow: 0 0 0 2px #000, 0 0 0 3.5px #ffd873, 0 0 30px rgba(255, 195, 80, .95); } }
 .dock-side { display: grid; grid-template-columns: repeat(4, 32px); gap: 5px; }
@@ -184,13 +186,13 @@
   .hud-top { padding-bottom: 8px; } .plate { width: min(100%, 230px); gap: 6px; } .plate.enemy { width: min(100%, 200px); } .plate.enemy { position: relative; } .plate.enemy .plate-foot { position: absolute; right: calc(100% + 5px); top: 10px; } .plate.enemy .plate-foot .pips { display: none; } .plate.enemy .statuses { flex-wrap: nowrap; } .plate.enemy .portrait { width: 28px !important; height: 28px !important; } .plate.enemy .bar.hp { height: 11px; } .plate.enemy .bar .num { font-size: 9px; } .plate.enemy .plate-name { font-size: 11px; line-height: 1.1; } .plate.enemy .role { display: none; } .plate .portrait { width: 36px !important; height: 36px !important; } .bar { height: 13px; } .bar.sp { height: 8px; } .bar .num { font-size: 10px; } .bar.sp .num { display: none; } .boss .bar { height: 15px; }
   .plates { gap: 3px; } .status { width: 17px; height: 17px; font-size: 11px; } .order .later, .order-gap { display: none; }
   .dock { padding-top: 6px; gap: 3px; } .dock-info { min-height: 0; font-size: 11.5px; } .dock-info .quiet { display: none; } .dock-info b { font-size: 13px; } .command { position: absolute; left: 6px; bottom: 6px; flex-wrap: nowrap; align-items: flex-end; gap: 3px; } .stance { flex-direction: column; align-items: stretch; gap: 2px; } .stance span { display: none; } .stance button { padding: 4px 5px; min-height: 26px; font-size: 10.5px; line-height: 1.05; max-width: 66px; white-space: normal; } .stance button i { display: block; margin: 0; }
-  .slot-name { display: none; } .skillbar-slot .glyph { margin-top: 0; } .coach { left: 50%; top: 62px; padding: 9px 13px; font-size: 12.5px; } .callout { top: 28%; }
+  .slot-name { display: none; } .coach { left: 50%; top: 62px; padding: 9px 13px; font-size: 12.5px; } .callout { top: 28%; }
 }
 @media (max-width: 720px) and (min-height: 521px) {
   .fight { --slot: min(48px, 13vw); }
   .hud-top { grid-template-columns: 1fr 1fr; gap: 8px; padding-left: 9px; padding-right: 9px; } .order { grid-row: 1; grid-column: 1 / -1; } .order-round { display: none; } .order .later, .order-gap { display: none; }
   .order-row .portrait { width: 26px !important; height: 26px !important; } .plate .portrait { width: 34px !important; height: 34px !important; } .plate-name { font-size: 11px; } .role { display: none; } .bar { height: 14px; } .bar.sp { height: 9px; } .bar .num { font-size: 10px; } .bar.sp .num { display: none; } .boss .bar { height: 17px; }
-  .dock-row { flex-wrap: wrap; gap: 8px; } .skillbar { order: -1; gap: 5px; padding: 6px; max-width: 100%; } .slot-name { display: none; } .skillbar-slot .glyph { margin-top: 0; }
+  .dock-row { flex-wrap: wrap; gap: 8px; } .skillbar { order: -1; gap: 5px; padding: 6px; max-width: 100%; } .slot-name { display: none; }
   .bond-orb { width: 56px; height: 56px; } .dock-side { grid-template-columns: repeat(5, 36px); } .side-btn { height: 36px; } .side-btn.wide { grid-column: auto; width: 60px; } .dock-side { grid-template-columns: 60px repeat(4, 36px); }
   .command { gap: 7px 14px; } .stance button { padding: 7px 13px; font-size: 13px; } .stance span { margin-right: 3px; }
   .moves-ring { --r: 78px; } .ring-btn { width: 48px; height: 48px; margin: -24px; font-size: 25px; } .coach { left: 50%; top: 164px; }
