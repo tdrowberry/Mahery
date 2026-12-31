@@ -164,7 +164,7 @@ Things that work together: Weaken then Crushing Blow. Bleed and Poison, then Tea
 | Falcon | Talon Strike | Wind Sprint | Every other ability is ready again, and you keep your turn, with +20% Speed and +10% Strength for 2 turns. | Tempo |
 
 ## The companion
-The player never picks the companion's abilities. Every companion has the same seven, under its own names, and learns them as Mahery levels. All seven get stronger at levels 8 and 14. Left alone it chooses for itself, leaning towards what it is good at. When the player plays as the animal, the seven are on the bar.
+The player never picks the companion's abilities. Every companion has the same seven, under its own names, and learns them as Mahery levels. All but the one that stands in front of Mahery get stronger at levels 8 and 14. Left alone it chooses for itself, leaning towards what it is good at. When the player plays as the animal, the seven are on the bar.
 
 Each animal has four talents from 1 to 5 that always add up to 12, so none is simply better. They show on the bond screen and on the companion's own page.
 

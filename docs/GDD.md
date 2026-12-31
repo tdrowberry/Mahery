@@ -1,8 +1,8 @@
 # Mahery: Game Design Document
 
-This describes the game as it is built. The numbers were read from the code on 30 December 2026; where this page and the code disagree, the code is right and this page needs fixing. Each section names the file that settles it. Story facts Tyler has settled are under [Decided by Tyler](#decided-by-tyler), and anything still open is under [Questions for Tyler](#questions-for-tyler).
+This describes the game as it is built. The numbers were read from the code on 31 December 2026; where this page and the code disagree, the code is right and this page needs fixing. Each section names the file that settles it. Story facts Tyler has settled are under [Decided by Tyler](#decided-by-tyler), and anything still open is under [Questions for Tyler](#questions-for-tyler).
 
-Related: [STORY_AND_WORLD.md](STORY_AND_WORLD.md) (story; its last section is what was filmed), [SKILLS_AND_CLASSES.md](SKILLS_AND_CLASSES.md) (the eleven animals; its skill tables are the first plan, and [Abilities](#abilities) below replaces them), [CLAUDE_CODE_PROMPT.md](CLAUDE_CODE_PROMPT.md) (how to brief Claude Code for more work), [README](../README.md) (how to run it).
+Related: [STORY_AND_WORLD.md](STORY_AND_WORLD.md) (story; its last section is what was filmed), [SKILLS_AND_CLASSES.md](SKILLS_AND_CLASSES.md) (the eleven animals and every ability, with its names and numbers), [CLAUDE_CODE_PROMPT.md](CLAUDE_CODE_PROMPT.md) (how to brief Claude Code for more work), [README](../README.md) (how to run it).
 
 ## The game in short
 
@@ -17,7 +17,7 @@ Mahery's father is killed by his own chief for sparing an enemy. Mahery is drive
 | Story fights | 27, six of them bosses |
 | Enemies | 29, including the bosses |
 | Story scenes | 28, two of them endings |
-| Abilities | 12 for Mahery and 12 for the companion, plus Stand Together |
+| Abilities | 18 for Mahery and 7 for the companion |
 | Save slots | 3 |
 | Difficulties | 3 |
 
@@ -26,7 +26,7 @@ Mahery's father is killed by his own chief for sparing an enemy. Mahery is drive
 1. Pick a fight on the chapter map. The first visit to some fights plays a scene before it.
 2. Fight.
 3. Collect XP, Marks and sometimes a gem. Some first wins play a scene after.
-4. Spend points on abilities and attributes, set the action bars, change gems, visit the Trader.
+4. Spend points on Mahery's abilities and attributes, set his action bar, change gems, visit the Trader.
 5. Take the next fight. Beating the boss opens the next chapter.
 
 Cleared fights can be replayed. **The Hunt** is a random fight off the road against two or three ordinary enemies from this chapter or earlier ones, for Marks, a little XP and the odd gem. It never moves the story.
@@ -40,7 +40,7 @@ Source: `src/engine/combat.ts`, `formulas.ts`, `ai.ts`, `planner.ts`.
 - Everyone alive acts once a round, highest Speed first. On a tie the party goes first, Mahery before the companion.
 - **The player is one of the pair each round**, Mahery or the companion. The other acts on its own, leaning the way it was told: attack, stay balanced or defend.
 - Changing who you are happens at once if neither has moved this round, and otherwise from the next round.
-- The fight is won when every enemy is down, and lost when Mahery falls. A downed companion can be brought back with Rally.
+- The fight is won when every enemy is down, and lost when Mahery falls. A downed companion can be brought back with the last ability of the Stone path.
 - After a defeat nothing earned is lost. The player gets advice on what went wrong, and can try again, try again one difficulty lower, or go back to camp. A fight can also be left at any time.
 - Waiting ends the turn and gives 4 Spirit, on top of the usual 3 each turn.
 
@@ -50,7 +50,7 @@ Source: `src/engine/combat.ts`, `formulas.ts`, `ai.ts`, `planner.ts`.
 |---|---|
 | Vitality | Max Health = 50 + 5 × Vitality. Sizes shields. |
 | Strength | Damage |
-| Instinct | Max Spirit = 20 + 3 × Instinct. Sizes healing and the Platypus's poison. |
+| Instinct | Max Spirit = 20 + 3 × Instinct. Sizes healing and Mahery's poison. |
 | Speed | Turn order. Critical chance = 5% + 0.5% a point, up to 50%. Dodge chance = 0.5% a point, up to 30%. |
 
 - Everyone starts from Vitality 10, Strength 12, Instinct 10, Speed 8, changed by the animal.
@@ -62,15 +62,18 @@ Source: `src/engine/combat.ts`, `formulas.ts`, `ai.ts`, `planner.ts`.
 - **Intent.** Every enemy shows its next move: what kind, how heavy (one to three bars) and who it is for.
 - **They learn.** The same attack twice running from one fighter does a quarter less.
 - **Footing.** Impact knocks out the pips under an enemy. At zero it is Staggered: its move is cancelled, it loses its next turn, and it takes 50% more damage until then. A stagger also strips armor and guarding. A boss gains one more pip each time it recovers.
-- **Heavy blows** take a turn to wind up, in plain sight, and cannot be dodged. Stagger the enemy to stop one, be Braced for it by an ability such as Guard Stance (30% less damage, and the attacker loses 3 Footing), or use Stand Together so the companion takes it.
-- **Conditions.** Poison, Bleed and Weaken stack three times. Anyone Slowed cannot dodge. Many moves on both sides pay off a condition set up earlier.
+- **Heavy blows** take a turn to wind up, in plain sight, and high Speed does not help dodge them. Stagger the enemy to stop one, be Braced for it by an ability such as Guard Stance (30% less damage, and the attacker loses 3 Footing), use Stand Together so the companion takes it, or have Blur up from an ability such as Quick Strike, which makes the next single hit miss.
+- **Conditions.** Poison, Bleed and Weaken stack three times. Anyone Slowed cannot dodge. Many moves on both sides pay off a condition set up earlier, and some set off all the Bleed and Poison on a target at once.
+- **Boosts add up.** Strength, Instinct and Speed boosts from different abilities add together on Mahery and the companion, up to 60%.
+- **Thorns** throw part of each blow back, **frenzy** heals a fighter for part of the damage it deals, and **undying** keeps it from falling below 1 Health. Each has more than one answer, such as stripping it or waiting it out.
+- **Two uses.** Some abilities can go on Mahery or the companion, and one can go on anyone: it strips an enemy or cleans and heals a friend.
 - **The Bond.** A gauge from 0 to 100 that fills as the two fight. Full, it buys a Bond Strike: both hit for 220% of their Strength, cannot miss, and ignore half of any shield. It needs both of them standing and takes the acting fighter's turn.
 
 ### The companion
 
 - It takes its stats from Mahery's, gems included: 80% of his Health, Spirit and Vitality, 75% of his Strength, 90% of his Instinct, and the same Speed.
-- It has its own abilities, points and action bar, leaning towards healing and support.
-- It always has **Stand Together**, which costs no Spirit, turn or slot and has a 3-turn cooldown: single hits aimed at Mahery strike the companion until its next turn.
+- It learns and chooses its abilities by itself: see [the companion's abilities](#the-companions-abilities). When the player plays as the animal, those abilities are on the bar.
+- One of them, known from the start, is **Stand Together** (each animal has its own name for it). It costs no Spirit and no turn, and has a 3-turn cooldown: single hits aimed at Mahery strike the companion until its next turn.
 
 ### Difficulty
 
@@ -78,13 +81,13 @@ Chosen at the bond and changeable at any time. It takes effect from the next fig
 
 | Name | Enemy Health | Enemy damage | Enemy Footing |
 |---|---|---|---|
-| Wanderer | 75% | 65% | 1 less, never below 2 |
-| Hunter (the intended fight) | 100% | 102% | as designed |
-| Heroic | 115% | 114% | 1 more, except beasts |
+| Wanderer | 76% | 68% | 1 less, never below 2 |
+| Hunter (the intended fight) | 112% | 118% | as designed |
+| Heroic | 126% | 132% | 1 more, except beasts |
 
 ## The eleven animals
 
-Source: `src/data/animals.ts`. The animal changes the starting attributes, one signature ability, the names of all the others, the companion, its voice, and how Mahery looks after the bond. The choice is permanent for that save.
+Source: `src/data/animals.ts`. The animal changes the starting attributes, the signature ability, how one shared ability works, the names and pictures of all of them, the companion and what it is good at, its voice, and how Mahery looks after the bond. The choice is permanent for that save.
 
 | Animal | Plays as | Vit | Str | Ins | Spd | Signature | At rank 1 |
 |---|---|---|---|---|---|---|---|
@@ -92,48 +95,84 @@ Source: `src/data/animals.ts`. The animal changes the starting attributes, one s
 | Moose | Bruiser, control | +3 | +2 | −1 | −1 | Antler Charge | 140% Strength, 70% to another enemy behind, 4 Impact |
 | Boar | Glass cannon | 0 | +3 | −1 | +1 | Reckless Rampage | 110% Strength, up to 140% more the lower your Health |
 | Wolf | Debuff synergy | +1 | +1 | +1 | +2 | Pack Instinct | 125% Strength, +30% for each condition or stack on the target, up to 5 |
-| Elk | Support | +1 | +1 | +2 | 0 | Herd's Blessing | Both gain 25% Strength and Speed for 3 turns, and 10 Bond |
-| Platypus | Control, poison | +1 | 0 | +3 | +1 | Venom Spur | 70% Strength, Poison for 4 turns, Slow by 30% for 2 |
+| Elk | Support | +1 | +1 | +2 | 0 | Herd's Blessing | Both gain 25% Strength and Speed for 3 turns, and 10 Bond; alone, Instinct and a shield instead |
+| Platypus | Control, poison | +1 | 0 | +3 | +1 | Venom Spur | 70% Strength, +30% for each stack of Poison already there; Poison for 4 turns, Slow by 30% for 2 |
 | Mountain Lion | Burst | −1 | +2 | 0 | +2 | Ambush Pounce | 150% Strength; +50% in round 1, +70% under 35% Health |
 | Bobcat | Crit, bleed | −1 | +1 | +1 | +3 | Shadow Stalk | 120% Strength, always critical, and Bleed for 3 turns |
 | Buffalo | Tank, AOE | +4 | +1 | −1 | −2 | Unstoppable Stampede | 90% Strength to all, 2 Impact each, clears conditions and heals |
 | Eagle | Delayed burst | −1 | +2 | +1 | +1 | Skyfall Dive | Leap away; next turn 220% Strength, ignoring half of shields, 4 Impact |
-| Falcon | Tempo | 0 | +1 | +1 | +4 | Wind Sprint | Act again this turn, with 20% Speed and 10% Strength for 2 turns |
+| Falcon | Tempo | 0 | +1 | +1 | +4 | Wind Sprint | Every other ability is ready again and you keep your turn, with 20% Speed and 10% Strength for 2 turns |
 
 ## Abilities
 
 Source: `src/data/sharedSkills.ts`, `companionSkills.ts`, `passives.ts`, `progression.ts`, `src/engine/skills.ts`.
 
-Each fighter has eleven shared abilities and one signature. Shared abilities have the same numbers for every animal and only change name and flavor, so they are balanced once. The names below are the shared kinds in the code; players see each animal's own names.
+Mahery has 18 abilities: a basic attack, four paths of four, and one signature. The 17 shared ones have the same numbers for every animal, except that each animal does one of them its own way (starred on the tree). The names below are the ones in the code. Players see each animal's own names, which are listed with the numbers in [SKILLS_AND_CLASSES.md](SKILLS_AND_CLASSES.md).
 
-| Fighter | Free at the start | Attacks | Healing and block | Buffs and debuffs |
-|---|---|---|---|---|
-| Mahery | Basic Strike | Weaken → Rending Claw → Power Strike | Guard Stance → Second Wind → Second Breath → Rally | Instinct Surge → Quick Strike → Hamstring |
-| Companion | Nudge | Bite → Pounce | Nuzzle → Shield Ally → Lick → Share → Calm | Rally Cry → Quicken → Harry |
+| Path | How it wins | In the order they are learned |
+|---|---|---|
+| Hunt | Picks one enemy and drops it | Weaken → Mark Prey → Instinct Surge → Power Strike |
+| Wound | Lets them bleed, then tears it open | Rending Claw → Foul Wound → Blood Frenzy → Rupture |
+| Stone | Outlasts them, and hits with the shield | Guard Stance → Second Wind → Slam → Rally |
+| Wind | Moves first and breaks what they plan | Quick Strike → Hamstring → Second Breath → Unmake |
 
-- Columns are learned in order. Rank 1 of one opens the next.
-- Rank 1 of the last ability in **any one** column opens the signature, from level 2.
-- Shared abilities have 3 ranks and signatures have 5. Every rank costs 1 Ability Point.
-- The companion's signature has the same numbers for every animal: it clears Mahery's conditions, heals him, shields him and braces him.
-- Each fighter carries up to **6** abilities into a fight. A newly learned one goes into the first empty slot.
+- Basic Strike is free at the start and opens all four paths. After that, rank 1 of one ability opens the next.
+- Rank 1 of the last ability in **any one** path opens the signature, from level 2.
+- Shared abilities have 3 ranks and the signature has 5. Every rank costs 1 Ability Point.
+- Mahery carries up to **6** abilities into a fight. A newly learned one goes into the first empty slot.
+- Some abilities do not end the turn, so they can be used before an attack.
+- Every ability in the game, enemy moves included, has its own painted picture. `node tools/art/ability-icons.mjs` paints them into `public/art/abilities`.
 
-**Passives** (Mahery only). Finishing a column lets the player pick one of two, for good unless they reset.
+**Passives.** Finishing a path lets the player pick one of two, for good unless they reset.
 
-| Finished with | Choose one |
+| Path finished | Choose one |
 |---|---|
-| Power Strike | Iron Hide: 8% more max Health, or Quick Breath: 15% lower Spirit costs |
-| Hamstring | Hunter's Edge: 8% more critical chance, or Thick Scales: 6% less damage taken |
-| Rally | Light Foot: 8% more dodge, or Deep Well: 2 more Spirit a turn |
+| Hunt | Iron Hide: 8% more max Health, or Quick Breath: 15% lower Spirit costs |
+| Wound | Open Veins: Bleed and Poison do 25% more, or Take the Kill: recover 10% of Health when an enemy falls |
+| Stone | Light Foot: 8% more dodge, or Deep Well: 2 more Spirit a turn |
+| Wind | Hunter's Edge: 8% more critical chance, or Thick Scales: 6% less damage taken |
+
+### The companion's abilities
+
+The player never picks these. Every companion has the same seven kinds of move under its own names, and learns them as Mahery levels. All but Stand Together grow stronger at levels 8 and 14.
+
+| Move | Learned at level | What it does |
+|---|---|---|
+| Nudge | 1 | A free attack that gives back Spirit |
+| Stand Together | 1 | Takes single hits meant for Mahery |
+| Nuzzle | 1 | Heals, and clears Poison and Bleed |
+| Harry | 2 | A light hit that weakens and slows, and knocks more Footing off a wind-up |
+| Bite | 3 | A heavy hit, heavier on a bleeding enemy |
+| Rally Cry | 5 | Gives Mahery Strength, Instinct and a shield |
+| Signature | 7 | Depends on its role |
+
+Each animal has four talents from 1 to 5 that always add up to 12, so none is simply better. They change how strong its moves are and which it reaches for. The bond screen shows them before the player chooses.
+
+| Animal | Role | Attack | Healing | Buffs | Debuffs |
+|---|---|---|---|---|---|
+| Bear | Protector | 3 | 3 | 5 | 1 |
+| Moose | Protector | 2 | 2 | 4 | 4 |
+| Boar | Attacker | 5 | 1 | 3 | 3 |
+| Wolf | Tracker | 3 | 2 | 3 | 4 |
+| Elk | Healer | 2 | 5 | 4 | 1 |
+| Platypus | Healer | 2 | 5 | 1 | 4 |
+| Mountain Lion | Attacker | 5 | 2 | 1 | 4 |
+| Bobcat | Tracker | 4 | 1 | 2 | 5 |
+| Buffalo | Protector | 2 | 4 | 5 | 1 |
+| Eagle | Attacker | 4 | 2 | 3 | 3 |
+| Falcon | Attacker | 4 | 3 | 4 | 1 |
+
+An Attacker's signature is one very heavy hit, a Healer's heals both and clears their conditions, a Protector's shields both and throws blows back, and a Tracker's marks an enemy and makes it bleed.
 
 ## Progression
 
 Source: `src/data/progression.ts`, `gems.ts`, `encounters.ts`.
 
 - The highest level is 20. Going from one level to the next costs 100 XP, plus 50 for each level already gained.
-- Mahery and the companion each start with 3 Ability Points and gain the same amount per level: 1 at levels 2 to 4, and 2 from level 5. That comes to 38 by level 20. A full tree costs 37, because the first ability starts at rank 1 for free.
-- Mahery gains 2 Attribute Points a level. The companion has none of its own.
+- Mahery starts with 3 Ability Points and gains 1 at levels 2 to 4 and 2 from level 5. That comes to 38 by level 20. Everything on the tree would cost 55, so what to learn is a real choice.
+- Mahery gains 2 Attribute Points a level. The companion has no points of its own, and grows with him.
 - Winning every story fight once gives 10,080 XP and level 20 needs 10,450, so reaching the top takes one replay of a late fight, or about three Hunts.
-- Resetting a tree costs 40 + 15 × level in Marks. Mahery's reset returns his Attribute Points and passives too.
+- Starting Mahery's tree over costs 40 + 15 × level in Marks, and returns his Attribute Points and passives too.
 
 **Gems** are the only equipment: five sockets on a necklace.
 
@@ -155,12 +194,12 @@ Source: `src/data/encounters.ts`, `enemies.ts`. Every boss follows a set order o
 
 | Chapter | Enemies | The idea of its fights | Boss |
 |---|---|---|---|
-| 1 The Shed Skin | Snake | Poison that stacks, and strikers who feed on it | Sessik the Coiled |
-| 2 What the Spider Keeps | Spider | Webs that slow you, then moves that catch the slowed | Vethra the Weaver |
-| 3 The River's Share | Crocodile | Armor that only a stagger strips, and guards for the rest | Drevik the Drowned |
-| 4 White Ground | Vulture | Healing cut, Spirit stolen, the wounded finished off | Skarrow the Unburied |
+| 1 The Shed Skin | Snake | Poison that stacks, strikers who feed on it, and a bite that sets it all off at once | Sessik the Coiled |
+| 2 What the Spider Keeps | Spider | Webs that slow you, moves that catch the slowed, and shells to tear open | Vethra the Weaver |
+| 3 The River's Share | Crocodile | Thick hides that only a stagger gets through, ridges that throw blows back, and guards for the rest | Drevik the Drowned |
+| 4 White Ground | Vulture | Healing cut, Spirit stolen, and frenzies that feed on every hit | Skarrow the Unburied |
 | 5 The Black Canopy | Raven | Marks, dodges and flurries; they tear down what you put up | Corvath the Unbound |
-| 6 The Open Hand | Mahery's old clan | All of it, from people who know how he fights | Yorrun the Old Chief |
+| 6 The Open Hand | Mahery's old clan | All of it, from people who know how he fights, and a chief who will not fall | Yorrun the Old Chief |
 
 Enemies have roles. Strikers, poisoners, menders, guardians, trappers and thieves each have their own color. Beasts and the Broken Pack's leaders keep their natural colors, as does Yorrun. The rest of chapter 6 is tinted red. At most four enemies stand at once, counting those called in mid-fight.
 
@@ -206,7 +245,7 @@ Both endings close with cards saying what became of people: eight after mercy, t
 | Story | Plays the film |
 | Bond | Choose the animal and the difficulty |
 | The Road | Chapter map, the chosen fight, Mahery's stats, difficulty, the Hunt |
-| Abilities | Both trees, action bars, attributes, passives, reset |
+| Abilities | Mahery's tree, action bar, attributes, passives and reset, and a page showing what the companion can do |
 | Necklace | Gems worn and in the bag; sell gems |
 | Trader | Buy gems with Marks |
 | Battle | The fight |
@@ -225,7 +264,7 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 ## Technology
 
 - React, TypeScript, Vite and Zustand. Battles and film are drawn with WebGL2. Android uses Capacitor.
-- There is no server. Saves live on the device, in a versioned format (now version 5) that upgrades older saves.
+- There is no server. Saves live on the device, in a versioned format (now version 6) that upgrades older saves.
 - Combat is plain functions with seeded luck, so a fight can be replayed exactly and tested.
 - Game data sits apart from the screens, in `src/data`.
 - `npm test` checks combat rules, saves, content and every scene for all eleven animals. It also plays every story fight with simulated players, and fails if a careful player stops doing better than a careless one after the first lessons.
@@ -239,7 +278,7 @@ A new character gets a short guided tutorial that can be skipped, or shown again
 
 ## Decided by Tyler
 
-Tyler settled these on 30 and 31 December 2026, and the script follows them. If anything else in the game or these docs disagrees, these win.
+Tyler settled these on 30 and 31 December 2026, and the game follows them. If anything else in the game or these docs disagrees, these win.
 
 - **A bond forms** when the person and the animal are both ready and feel drawn to each other. Losing the animal is like losing a husband or wife.
 - **The forbidden bonds** include snake, spider, crocodile, vulture, raven, scorpion and alligator, and there are more.
@@ -253,6 +292,10 @@ Tyler settled these on 30 and 31 December 2026, and the script follows them. If 
 - **Mahery takes over the tribe** at the end, whether he kills Yorrun or shows him mercy.
 - **Mahery does not die in the dark ending.** It is left open for a second game.
 - **One animal for each Mahery.** He never uses a second animal's abilities.
+- **The player only chooses Mahery's abilities.** The companion's are automatic and balanced, and playing as the animal puts them on the bar.
+- **Companions share much the same abilities under different names.** Some are better at healing and others at attacking, and that shows when the player chooses an animal.
+- **Abilities have the variety of Sonny 2**, so that there are different ways to win.
+- **Every ability has its own icon.** No two share a design.
 - **One ending in one save.** The choice is asked once, and that save only ever shows the ending the player chose.
 
 These were made up for the script. They were listed for Tyler, who approved the update on 31 December without commenting on them, so they can still be changed:
@@ -261,15 +304,6 @@ These were made up for the script. They were listed for Tyler, who approved the 
 - Letting Sessik go is what led to Rill being hired.
 - Orren's wolf lay down beside him and died too.
 - Yorrun says something to his son that Mahery does not hear.
-
-### Decided, not built yet
-
-Tyler asked for these on 31 December 2026. Until they are built, the sections above describe the game as it still is.
-
-- **The player only chooses Mahery's abilities.** The companion's come by themselves, balanced between attacking, healing, buffs and debuffs. When the player plays as the companion, they see its abilities and fight with them.
-- **Companions share much the same abilities under different names**, but some are better at healing and others at attacking. That should show when the player chooses an animal.
-- **More variety in abilities, closer to Sonny 2**, for all characters and companions, so that they can be used in different ways to win.
-- **Every ability has its own icon**, with a design that no other ability shares.
 
 How the game will make money is left for later. One thing to remember then: on Google Play, a free app can never become a paid one ([PLAY_STORE.md](PLAY_STORE.md)).
 

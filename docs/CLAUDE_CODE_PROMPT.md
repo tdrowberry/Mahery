@@ -14,7 +14,7 @@ You are working on Mahery, a finished and playable turn-based RPG in the style o
 - `README.md`: how to run it, how fights and story work, and where everything lives.
 - `docs/GDD.md`: the design as built, with open questions and known problems at the end.
 - `docs/STORY_AND_WORLD.md`, for story work. Its last section, "The story as it is filmed", wins over the notes above it.
-- `docs/SKILLS_AND_CLASSES.md`, for each animal's looks and personality. Its skill tables are the first plan; use `src/data` for the real abilities.
+- `docs/SKILLS_AND_CLASSES.md`, for each animal's looks and personality, and every ability with its names and numbers.
 
 If a document and the code disagree, trust the code, tell me, and fix the document in the same change.
 
@@ -22,7 +22,9 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 
 | To change | Go to |
 |---|---|
-| Ability numbers | `src/data/sharedSkills.ts`, `companionSkills.ts`; signatures in `animals.ts` |
+| Ability numbers | `src/data/sharedSkills.ts`, `companionSkills.ts`; signatures, and the one shared ability each animal does its own way, in `animals.ts` |
+| What each companion is good at | `companionTalents` and `companionRole` in `src/data/animals.ts` |
+| Ability pictures | `tools/art/icons/`, painted by `node tools/art/ability-icons.mjs` |
 | Animals: names, flavor, battle lines | `src/data/animals.ts` |
 | Passives; the companion's share of Mahery's stats | `src/data/passives.ts`, `companion.ts` |
 | Enemies and how hard a chapter hits | `src/data/enemies.ts` (`CHAPTER` at the top) |
@@ -42,7 +44,10 @@ If a document and the code disagree, trust the code, tell me, and fix the docume
 
 **Rules that keep the game whole**
 - Put new numbers and story text in the files above, not in a screen. The few screens listed above are the only story exceptions.
-- Shared abilities use one set of numbers for all 11 animals. Change the template, not one animal.
+- Shared abilities use one set of numbers for all 11 animals. Change the template, not one animal. Each animal does exactly one of them its own way (`ownTouch`), and no two animals share the same one.
+- The player never picks the companion's abilities. Its four talents must add up to 12.
+- Every ability, enemy moves included, needs its own picture. Draw it in `tools/art/icons/` first, and add a new enemy to `CHAPTERS` in `tools/art/ability-icons.mjs`. Then run that tool with `node` (it needs Playwright) and check that it printed no "no picture for" line, because the tests do not catch an empty picture.
+- If you change an ability, update its tables in `docs/SKILLS_AND_CLASSES.md`.
 - Never show the exact damage a move will do before it is used. Showing the usual range is fine.
 - An enemy must do what its badge says it will do.
 - An ordinary bond leaves a person half human. A good animal can say "enough", even if the person does not listen. The gods forbid the kinds that never say it and eat the person, the face first. In this story only the Broken Pack carry those.
