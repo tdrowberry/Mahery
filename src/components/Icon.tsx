@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
 import type { IconId } from '../data/types';
 
-// Skill glyphs for the action bar, ability tree and pool. Simple line art in a 40x40 box,
-// drawn in the animal's accent color on a dark disc.
+// Plain line signs in a 40x40 box, for the kind of thing an enemy means to do. Abilities have their
+// own paintings: see AbilityIcon.
 
 const GLYPHS: Record<IconId, ReactElement> = {
   slash: <path d="M9 9 L31 31 M15 8 L33 26 M8 15 L26 33" />,
@@ -36,24 +36,5 @@ const GLYPHS: Record<IconId, ReactElement> = {
 export function Glyph({ icon, className = '' }: { icon: IconId; className?: string }) {
   return (
     <svg viewBox="0 0 40 40" className={`glyph ${className}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">{GLYPHS[icon]}</svg>
-  );
-}
-
-interface IconProps {
-  icon: IconId;
-  color: string;
-  size?: number;
-  dim?: boolean;
-  className?: string;
-}
-
-export function SkillIcon({ icon, color, size = 44, dim, className = '' }: IconProps) {
-  return (
-    <svg viewBox="0 0 40 40" width={size} height={size} className={`skill-icon ${className}`} style={{ opacity: dim ? 0.62 : 1 }}>
-      <circle cx="20" cy="20" r="19" fill={dim ? '#1d1711' : '#3f3020'} stroke={dim ? '#7a6040' : color} strokeWidth="2" />
-      <g transform="translate(5.2 5.2) scale(.74)" fill="none" stroke={dim ? '#c9b48e' : '#ffe4b5'} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        {GLYPHS[icon]}
-      </g>
-    </svg>
   );
 }

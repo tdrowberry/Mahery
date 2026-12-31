@@ -3,14 +3,13 @@ import { getAnimal } from '../data/animals';
 import { NECKLACE_SLOTS } from '../data/gems';
 import {
   ACTION_BAR_SLOTS, BASE_ATTRIBUTES, STARTING_ABILITY_POINTS, STARTING_ATTRIBUTE_POINTS,
-  totalAbilityPointsAtLevel,
 } from '../data/progression';
-import { companionSkillId, sharedSkillId } from '../engine/skills';
+import { sharedSkillId } from '../engine/skills';
 
 // Save file format. Bump SAVE_VERSION and extend migrate() when the shape changes.
 // Battle state is never saved.
 
-export const SAVE_VERSION = 5 as const;
+export const SAVE_VERSION = 6 as const;
 export const SAVE_SLOTS = [1, 2, 3] as const;
 export type SlotNumber = (typeof SAVE_SLOTS)[number];
 
@@ -136,7 +135,13 @@ export interface SaveFileV5 extends Omit<SaveFileV4, 'version'> {
   settings: { difficulty: Difficulty; stance: Stance };
 }
 
-export type SaveFile = SaveFileV5;
+/** v6 drops the companion's own points and action bar: it now learns and chooses its moves by itself
+ * (see data/companionSkills.ts), so there is nothing about it to remember. */
+export interface SaveFileV6 extends Omit<SaveFileV5, 'version' | 'companion'> {
+  version: 6;
+}
+
+export type SaveFile = SaveFileV6;
 
 export const slotKey = (slot: SlotNumber) => `mahery.save.${slot}`;
 
@@ -151,9 +156,6 @@ export function createNewSave(animalId: AnimalId): SaveFile {
   const basic = sharedSkillId(animalId, 'basicStrike');
   const actionBar: (string | null)[] = Array(ACTION_BAR_SLOTS).fill(null);
   actionBar[0] = basic;
-  const companionBasic = companionSkillId(animalId, 'nudge');
-  const companionActionBar: (string | null)[] = Array(ACTION_BAR_SLOTS).fill(null);
-  companionActionBar[0] = companionBasic;
   return {
     version: SAVE_VERSION,
     savedAt: new Date().toISOString(),
@@ -168,11 +170,6 @@ export function createNewSave(animalId: AnimalId): SaveFile {
       skillRanks: { [basic]: 1 },
       actionBar,
       passives: [],
-    },
-    companion: {
-      abilityPoints: STARTING_ABILITY_POINTS,
-      skillRanks: { [companionBasic]: 1 },
-      actionBar: companionActionBar,
     },
     story: { chapter: 1, stage: 1, clearedStages: [], flags: {} },
     inventory: { items: [], necklace: Array(NECKLACE_SLOTS).fill(null) },
@@ -231,29 +228,25 @@ export function migrate(raw: unknown): SaveFile | null {
       s.story.flags ??= {};
       s.story.clearedStages ??= [];
       while (s.mahery.actionBar.length < ACTION_BAR_SLOTS) s.mahery.actionBar.push(null);
-      // The companion's tree is brand new - back it with the same Ability Point budget Mahery
-      // would have earned by this level (see totalAbilityPointsAtLevel) rather than zero, so a
-      // save that's already deep into the story doesn't suddenly have a companion stuck on
-      // Nudge. Nothing pre-spent: the player picks the build fresh.
-      const companionBasic = companionSkillId(s.animalId, 'nudge');
-      const actionBar: (string | null)[] = Array(ACTION_BAR_SLOTS).fill(null);
-      actionBar[0] = companionBasic;
-      return migrate({
-        ...s,
-        version: 4,
-        companion: { abilityPoints: totalAbilityPointsAtLevel(s.mahery.level), skillRanks: { [companionBasic]: 1 }, actionBar },
-      });
+      // v4 gave the companion a tree of its own, and v6 took it away again: nothing to fill in.
+      return migrate({ ...s, version: 4, companion: { abilityPoints: 0, skillRanks: {}, actionBar: [] } });
     }
     case 4:
       // The fights changed completely in v5, but nothing a player has earned did: everything carries
       // over, and an old save simply starts on the intended difficulty.
       return migrate({ ...(raw as SaveFileV4), version: 5, settings: { difficulty: 'hunter', stance: 'balanced' } });
     case 5: {
-      const s = raw as SaveFileV5;
+      // Mahery's abilities keep their ids, so every rank an old save has bought still counts, and the
+      // new ones around them are simply there to learn.
+      const { companion: _dropped, ...rest } = raw as SaveFileV5;
+      return migrate({ ...rest, version: 6 });
+    }
+    case 6: {
+      const s = raw as SaveFileV6;
       s.settings ??= { difficulty: 'hunter', stance: 'balanced' };
       // the player used to be able to direct both fighters at once
       if (!STANCES.includes(s.settings.stance)) s.settings.stance = 'balanced';
-      if (!s.mahery || !s.story || !s.animalId || !s.companion) return null;
+      if (!s.mahery || !s.story || !s.animalId) return null;
       s.inventory ??= { items: [], necklace: Array(NECKLACE_SLOTS).fill(null) };
       s.inventory.items ??= [];
       s.inventory.necklace ??= Array(NECKLACE_SLOTS).fill(null);
@@ -263,7 +256,6 @@ export function migrate(raw: unknown): SaveFile | null {
       s.story.flags ??= {};
       s.story.clearedStages ??= [];
       while (s.mahery.actionBar.length < ACTION_BAR_SLOTS) s.mahery.actionBar.push(null);
-      while (s.companion.actionBar.length < ACTION_BAR_SLOTS) s.companion.actionBar.push(null);
       return s;
     }
     default:

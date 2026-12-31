@@ -1,7 +1,7 @@
 import type { ActiveSkill, AnimalId, Attributes, Difficulty, EnemyDef, EnemyMove, Stance } from '../../data/types';
 import { getAnimal } from '../../data/animals';
 import { advance, createBattle, isBattleOver, playerUseSkill, type BattleState, type PartyId } from '../combat';
-import { getAnimalSkills, getCompanionSkills } from '../skills';
+import { getAnimalSkills } from '../skills';
 
 export const strike = (over: Partial<EnemyMove> = {}): EnemyMove => ({
   id: 'fang', name: 'Fang', target: 'enemy', spiritCost: 0, cooldown: 0, rank: 1, weight: 1, icon: 'slash', anim: 'strike', summary: '',
@@ -18,12 +18,12 @@ interface Opts { animal?: AnimalId; enemies?: EnemyDef[]; attrs?: Partial<Attrib
 
 /** A fight with every skill known. Speed is kept at zero so nobody dodges and crits are rare. */
 export function fight(o: Opts = {}): BattleState {
-  const animal = getAnimal(o.animal ?? 'bear'), mine = getAnimalSkills(animal), theirs = getCompanionSkills(animal);
+  const animal = getAnimal(o.animal ?? 'bear'), mine = getAnimalSkills(animal);
   const ranks = (list: { id: string; maxRank?: number }[]) => Object.fromEntries(list.map((k) => [k.id, Math.min(o.rank ?? 1, k.maxRank ?? 3)]));
   return createBattle({
     encounterId: 't', animal, seed: o.seed ?? 5, stance: o.stance, play: o.play, difficulty: o.difficulty, enemies: o.enemies ?? [dummy()],
     mahery: { attributes: { vitality: 20, strength: 20, instinct: 10, speed: 0, ...o.attrs }, skillRanks: ranks(mine), actionBar: mine.map((k) => k.id) },
-    companion: { skillRanks: ranks(theirs), actionBar: o.solo ? [] : theirs.map((k) => k.id) },
+    companion: { level: 20, none: o.solo },
   });
 }
 

@@ -1,16 +1,28 @@
-import type { ActiveSkill, AnimalDef, CompanionSharedKind, RankDef, SharedKind, SkillDef } from '../data/types';
+import type { ActiveSkill, AnimalDef, CompanionKind, RankDef, SharedKind, SkillDef } from '../data/types';
 import { SHARED_KINDS, SHARED_SKILLS } from '../data/sharedSkills';
-import { COMPANION_FINISHERS, COMPANION_SHARED_KINDS, COMPANION_SHARED_SKILLS, COMPANION_SIGNATURE_RANKS } from '../data/companionSkills';
-import { STAND_TOGETHER } from '../data/companion';
+import { COMPANION_KINDS, COMPANION_LEARNS, companionMove, companionRankAt, talentOf } from '../data/companionSkills';
+import { describe } from './describe';
 import { MAX_RANK } from '../data/progression';
 
 export const sharedSkillId = (animalId: string, kind: SharedKind) => `${animalId}.${kind}`;
-export const companionSkillId = (animalId: string, kind: CompanionSharedKind) => `${animalId}.companion.${kind}`;
-export const companionSignatureId = (animalId: string) => `${animalId}.companion.signature`;
+export const companionSkillId = (animalId: string, kind: CompanionKind) => `${animalId}.companion.${kind}`;
 
 const fillAnimal = (skillId: string, animalId: string) => skillId.replace('{animal}', animalId);
 
-/** Build the animal's 12 skills: 11 shared (template + flavor) and 1 unique. */
+/** The shared ranks, or this animal's own version of them. */
+function inItsHands(animal: AnimalDef, kind: SharedKind, t: (typeof SHARED_SKILLS)[SharedKind]): Pick<SkillDef, 'ranks' | 'ownTouch'> {
+  const own = animal.ownTouch;
+  if (own.kind !== kind) return { ranks: t.ranks };
+  return {
+    ownTouch: own.text,
+    ranks: t.ranks.map((r) => {
+      const effects = [...r.effects.map((e) => (own.execute && e.kind === 'damage' ? { ...e, execute: own.execute } : e)), ...(own.add ?? [])];
+      return { ...r, effects, summary: describe(effects, t.target, { free: r.free }) };
+    }),
+  };
+}
+
+/** Build the animal's 18 abilities: 17 shared (template + flavor) and 1 unique. */
 export function getAnimalSkills(animal: AnimalDef): SkillDef[] {
   const shared = SHARED_KINDS.map<SkillDef>((kind) => {
     const t = SHARED_SKILLS[kind];
@@ -24,7 +36,7 @@ export function getAnimalSkills(animal: AnimalDef): SkillDef[] {
       kind: 'shared',
       sharedKind: kind,
       target: t.target,
-      ranks: t.ranks,
+      ...inItsHands(animal, kind, t),
       requires: t.requires?.map((r) => ({ ...r, skillId: fillAnimal(r.skillId, animal.id) })),
       minLevel: t.minLevel,
     };
@@ -33,51 +45,15 @@ export function getAnimalSkills(animal: AnimalDef): SkillDef[] {
 }
 
 export function findSkill(animal: AnimalDef, skillId: string): SkillDef | undefined {
-  if (skillId === STAND_TOGETHER.id) return STAND_TOGETHER;
   return getAnimalSkills(animal).find((s) => s.id === skillId);
 }
 
-/** Build the companion's own 12 moves: 11 from its pool (template + flavor, see
- * data/companionSkills.ts) and 1 signature (templated numbers, per-animal name/flavor) - a
- * genuinely different, support/healing-leaning kit from Mahery's, not the same moves
- * independently leveled. */
+/** The companion's seven moves, named for this animal and as strong as its talents make them. */
 export function getCompanionSkills(animal: AnimalDef): SkillDef[] {
-  const shared = COMPANION_SHARED_KINDS.map<SkillDef>((kind) => {
-    const t = COMPANION_SHARED_SKILLS[kind];
-    const flavor = animal.companionSkillFlavor[kind];
-    return {
-      id: companionSkillId(animal.id, kind),
-      name: flavor.name,
-      flavor: flavor.flavor,
-      icon: t.icon,
-      anim: t.anim,
-      kind: 'shared',
-      sharedKind: kind,
-      target: t.target,
-      ranks: t.ranks,
-      requires: t.requires?.map((r) => ({ ...r, skillId: fillAnimal(r.skillId, animal.id) })),
-      minLevel: t.minLevel,
-    };
-  });
-  const signature: SkillDef = {
-    id: companionSignatureId(animal.id),
-    name: animal.companionSignatureFlavor.name,
-    flavor: animal.companionSignatureFlavor.flavor,
-    icon: 'pack',
-    anim: 'cast',
-    kind: 'unique',
-    maxRank: 5,
-    target: 'ally',
-    ranks: COMPANION_SIGNATURE_RANKS,
-    requires: COMPANION_FINISHERS.map((kind) => ({ skillId: companionSkillId(animal.id, kind), rank: 1 })),
-    requiresAny: true,
-    minLevel: 2,
-  };
-  return [...shared, signature];
-}
-
-export function findCompanionSkill(animal: AnimalDef, skillId: string): SkillDef | undefined {
-  return getCompanionSkills(animal).find((s) => s.id === skillId);
+  return COMPANION_KINDS.map<SkillDef>((kind) => ({
+    id: companionSkillId(animal.id, kind), ...animal.companionSkillFlavor[kind], ...companionMove(animal, kind),
+    kind: 'companion', companionKind: kind, minLevel: COMPANION_LEARNS[kind],
+  }));
 }
 
 export function resolveSkill(def: SkillDef, rank: number): ActiveSkill {
@@ -127,7 +103,7 @@ export function checkUnlock(
     if (def.requiresAny) {
       if (!def.requires.some(satisfied)) {
         const names = def.requires.map((r) => nameOf(r.skillId));
-        return { ok: false, reason: `Finish any one branch first: ${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}.`, nextRank };
+        return { ok: false, reason: `Finish any one path first: ${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}.`, nextRank };
       }
     } else if (missing) return { ok: false, reason: `Requires ${nameOf(missing.skillId)} rank ${missing.rank}.`, nextRank };
   }
@@ -149,33 +125,16 @@ export function resolveActionBar(
   });
 }
 
-/** The companion's own equipped moves (see getCompanionSkills), resolved at current rank. */
-export function resolveCompanionActionBar(
-  animal: AnimalDef,
-  actionBar: (string | null)[],
-  skillRanks: Record<string, number>,
-): (ActiveSkill | null)[] {
-  return actionBar.map((id) => {
-    if (!id) return null;
-    const def = findCompanionSkill(animal, id);
-    const rank = skillRanks[id] ?? 0;
-    if (!def || rank < 1) return null;
-    return resolveSkill(def, rank);
-  });
+/** Everything the companion knows by this level, at the strength it has by then. */
+export function resolveCompanionSkills(animal: AnimalDef, level: number): ActiveSkill[] {
+  return getCompanionSkills(animal).filter((def) => level >= (def.minLevel ?? 1)).map((def) => ({ ...resolveSkill(def, companionRankAt(level)), talent: animal.companionTalents[talentOf(animal, def.companionKind!)] }));
 }
 
-/**
- * Legacy/fallback companion kit: every shared skill Mahery has actually unlocked, at his rank in
- * it, plus Stand Together - unbounded by any 6-slot bar. Real play always gives the companion
- * its own independent action bar instead (see CompanionSetup in engine/combat.ts and
- * save.companion in state/saveFormat.ts); this only still runs when a caller doesn't pass one,
- * which today is just the test/simulation battles that don't care about companion-bar specifics.
- */
-export function resolveCompanionSkills(animal: AnimalDef, skillRanks: Record<string, number>): ActiveSkill[] {
-  const skills = getAnimalSkills(animal);
-  const borrowed = SHARED_KINDS
-    .map((kind) => skills.find((s) => s.sharedKind === kind)!)
-    .filter((def) => (skillRanks[def.id] ?? 0) > 0)
-    .map((def) => resolveSkill(def, skillRanks[def.id]));
-  return [...borrowed, resolveSkill(STAND_TOGETHER, 1)];
+export interface CompanionGrowth { learned: SkillDef[]; stronger: boolean }
+/** What a companion gains between two of Mahery's levels. */
+export function companionGrowth(animal: AnimalDef, from: number, to: number): CompanionGrowth {
+  return {
+    learned: getCompanionSkills(animal).filter((d) => (d.minLevel ?? 1) > from && (d.minLevel ?? 1) <= to),
+    stronger: companionRankAt(to) > companionRankAt(from),
+  };
 }

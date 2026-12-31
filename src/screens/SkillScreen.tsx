@@ -6,7 +6,11 @@ import type { AnimalDef, Attributes, SkillDef } from '../data/types';
 import { checkUnlock, getAnimalSkills, getCompanionSkills } from '../engine/skills';
 import { maxHealth, maxSpirit } from '../engine/formulas';
 import { getPassive, pendingChoicePoints } from '../data/passives';
-import { SkillIcon } from '../components/Icon';
+import { COMPANION_RANK_LEVELS, companionRankAt, TALENTS, talentOf } from '../data/companionSkills';
+import { PATHS } from '../data/sharedSkills';
+import { AbilityIcon } from '../components/AbilityIcon';
+import { Portrait } from '../components/Portrait';
+import { roleOf, TalentBars } from '../components/Talents';
 import { SkillTooltip } from '../components/SkillTooltip';
 import { MenuStrip } from '../components/MenuStrip';
 import { Scenery } from '../components/Scenery';
@@ -26,68 +30,24 @@ const ATTRS: { key: keyof Attributes; label: string; color: string; note: string
  * (different x) bends once through the horizontal midpoint instead of cutting a diagonal. */
 const linkPath = (a: { x: number; y: number }, b: { x: number; y: number }) => {
   if (a.x === b.x) return `M${a.x},${a.y} L${b.x},${b.y}`;
-  const midY = (a.y + b.y) / 2;
+  const midY = b.y - a.y > 110 ? a.y + 46 : (a.y + b.y) / 2;
   return `M${a.x},${a.y} L${a.x},${midY} L${b.x},${midY} L${b.x},${b.y}`;
 };
 
-// Basic Strike is the root at the top; three independent columns (see sharedSkills.ts's
-// COLUMN_ATTACKS/COLUMN_SUPPORT/COLUMN_BUFFS) flow straight down from it, one skill per row, and
-// the signature skill sits below all three once every column's last skill is rank 1. Every link
-// is rendered as an orthogonal (horizontal-then-vertical) elbow via linkPath, so even the root's
-// fan-out and the signature's convergence never draw a diagonal line.
-const MAHERY_TREE_POS: Record<string, { x: number; y: number }> = {
-  basicStrike: { x: 150, y: 30 },
-  // Attacks (left)
-  weaken: { x: 50, y: 130 },
-  rendingClaw: { x: 50, y: 230 },
-  powerStrike: { x: 50, y: 330 },
-  // Healing / Block (center) - the longest column, four skills deep
-  guardStance: { x: 150, y: 130 },
-  secondWind: { x: 150, y: 230 },
-  secondBreath: { x: 150, y: 330 },
-  rally: { x: 150, y: 430 },
-  // Buffs / Debuffs (right)
-  instinctSurge: { x: 250, y: 130 },
-  quickStrike: { x: 250, y: 230 },
-  hamstring: { x: 250, y: 330 },
-  unique: { x: 150, y: 530 },
-};
-const MAHERY_TREE_LINKS: [string, string][] = [
-  ['basicStrike', 'weaken'], ['weaken', 'rendingClaw'], ['rendingClaw', 'powerStrike'], ['powerStrike', 'unique'],
-  ['basicStrike', 'guardStance'], ['guardStance', 'secondWind'], ['secondWind', 'secondBreath'], ['secondBreath', 'rally'], ['rally', 'unique'],
-  ['basicStrike', 'instinctSurge'], ['instinctSurge', 'quickStrike'], ['quickStrike', 'hamstring'], ['hamstring', 'unique'],
-];
-const MAHERY_TREE_HEIGHT = 560;
-
-// Nudge is the root; the companion's three columns are a different shape from Mahery's (see
-// companionSkills.ts) - only 2 Attacks, but 5 Support/Healing (the column the whole kit leans
-// on) and 3 Buffs/Debuffs, so Support runs two rows deeper than Mahery's longest column and the
-// signature sits lower to match.
-const COMPANION_TREE_POS: Record<string, { x: number; y: number }> = {
-  nudge: { x: 150, y: 30 },
-  // Attacks (left) - just 2, the smallest column on purpose
-  bite: { x: 50, y: 130 },
-  pounce: { x: 50, y: 230 },
-  // Support / Healing (center) - the dominant column, 5 deep
-  nuzzle: { x: 150, y: 130 },
-  shieldAlly: { x: 150, y: 230 },
-  lick: { x: 150, y: 330 },
-  share: { x: 150, y: 430 },
-  calm: { x: 150, y: 530 },
-  // Buffs / Debuffs (right)
-  rallyCry: { x: 250, y: 130 },
-  quicken: { x: 250, y: 230 },
-  harry: { x: 250, y: 330 },
-  // keyed 'unique' (not 'signature') to match AbilityTreePanel's keyOf fallback, same as
-  // Mahery's tree's capstone - both trees' SkillDefs land on kind:'unique' with no sharedKind.
-  unique: { x: 150, y: 630 },
-};
-const COMPANION_TREE_LINKS: [string, string][] = [
-  ['nudge', 'bite'], ['bite', 'pounce'], ['pounce', 'unique'],
-  ['nudge', 'nuzzle'], ['nuzzle', 'shieldAlly'], ['shieldAlly', 'lick'], ['lick', 'share'], ['share', 'calm'], ['calm', 'unique'],
-  ['nudge', 'rallyCry'], ['rallyCry', 'quicken'], ['quicken', 'harry'], ['harry', 'unique'],
-];
-const COMPANION_TREE_HEIGHT = 660;
+// Basic Strike is the root at the top. Four paths run straight down from it (see sharedSkills.ts),
+// one ability per row, and the signature sits below them all: finishing any one path opens it.
+const COLUMN_X = [41, 123, 205, 287], ROW_Y = (row: number) => 166 + row * 98;
+const TREE_WIDTH = 328, TREE_HEIGHT = 618;
+const TREE_POS: Record<string, { x: number; y: number }> = { basicStrike: { x: 164, y: 32 }, unique: { x: 164, y: 562 } };
+const TREE_LINKS: [string, string][] = [];
+PATHS.forEach((path, col) => {
+  path.kinds.forEach((kind, row) => {
+    TREE_POS[kind] = { x: COLUMN_X[col], y: ROW_Y(row) };
+    TREE_LINKS.push([row ? path.kinds[row - 1] : 'basicStrike', kind]);
+  });
+  TREE_LINKS.push([path.kinds[path.kinds.length - 1], 'unique']);
+});
+const pathOf = (def: SkillDef) => PATHS.find((p) => p.kinds.includes(def.sharedKind!));
 
 export function SkillScreen() {
   const save = useGame((s) => s.save);
@@ -96,17 +56,12 @@ export function SkillScreen() {
   const setActionBarSlot = useGame((s) => s.setActionBarSlot);
   const resetSkillTree = useGame((s) => s.resetSkillTree);
   const choosePassive = useGame((s) => s.choosePassive);
-  const unlockCompanionSkill = useGame((s) => s.unlockCompanionSkill);
-  const setCompanionActionBarSlot = useGame((s) => s.setCompanionActionBarSlot);
-  const resetCompanionSkillTree = useGame((s) => s.resetCompanionSkillTree);
   const [tab, setTab] = useState<'mahery' | 'companion'>('mahery');
   if (!save) return null;
 
   const animal = getAnimal(save.animalId);
   const skills = getAnimalSkills(animal);
-  const companionSkills = getCompanionSkills(animal);
   const m = save.mahery;
-  const c = save.companion;
   const pendingPassive = pendingChoicePoints(save.animalId, m.skillRanks, m.passives)[0] ?? null;
   const onPickPassive = (passiveId: string) => {
     if (pendingPassive) choosePassive(pendingPassive.id, passiveId);
@@ -120,8 +75,7 @@ export function SkillScreen() {
         <div className="leaf passive-picker">
           <div className="ab-title">Choose a Passive Perk</div>
           <div className="muted small" style={{ marginBottom: 8 }}>
-            Permanent, always in effect, never takes an action-bar slot. Pick one - a respec lets
-            you re-pick later, but not swap freely otherwise.
+            It is always on and takes no battle slot. Pick one. Starting over is the only way to change it.
           </div>
           <div className="passive-options">
             {pendingPassive.options.map((opt) => (
@@ -138,17 +92,13 @@ export function SkillScreen() {
           Mahery
         </button>
         <button className={`ab-tab ${tab === 'companion' ? 'on' : ''}`} onClick={() => setTab('companion')} data-testid="tab-companion">
-          {animal.name} Companion
+          {animal.name}
         </button>
       </div>
       {tab === 'mahery' ? (
         <AbilityTreePanel
           key="mahery"
-          animal={animal}
           skills={skills}
-          treePos={MAHERY_TREE_POS}
-          treeLinks={MAHERY_TREE_LINKS}
-          treeHeight={MAHERY_TREE_HEIGHT}
           charName="Mahery"
           charClass={`Lvl. ${m.level} ${animal.name}-bonded`}
           level={m.level}
@@ -179,7 +129,7 @@ export function SkillScreen() {
               </div>
               <ResetPanel
                 title="Start Over"
-                description="Refund every Ability and Attribute Point spent (abilities back to none but the free Basic Strike, attributes back to base) and reassign from scratch."
+                description="Refund every Ability and Attribute Point spent and choose again from scratch. You keep your first attack."
                 cost={respecCost(m.level)}
                 marks={m.marks}
                 onReset={resetSkillTree}
@@ -188,41 +138,7 @@ export function SkillScreen() {
           }
         />
       ) : (
-        <AbilityTreePanel
-          key="companion"
-          animal={animal}
-          skills={companionSkills}
-          treePos={COMPANION_TREE_POS}
-          treeLinks={COMPANION_TREE_LINKS}
-          treeHeight={COMPANION_TREE_HEIGHT}
-          charName={`${animal.name} Companion`}
-          charClass={`Lvl. ${m.level} · fights at Mahery's side`}
-          level={m.level}
-          abilityPoints={c.abilityPoints}
-          ranks={c.skillRanks}
-          actionBar={c.actionBar}
-          onUnlock={unlockCompanionSkill}
-          onSetBarSlot={setCompanionActionBarSlot}
-          sidePanels={
-            <>
-              <div className="leaf ab-panel attr-panel">
-                <div className="ab-title">About the Companion</div>
-                <div className="muted small">
-                  {animal.name} fights at Mahery's side every round. Its Health, Strength, Vitality
-                  and Spirit scale automatically off Mahery's own as he levels - only which moves it
-                  knows, and which of them it carries into battle, is your call.
-                </div>
-              </div>
-              <ResetPanel
-                title="Start Over"
-                description="Refund every companion Ability Point spent and clear its action bar back to just the free Basic Strike, so you can reassign from scratch."
-                cost={respecCost(m.level)}
-                marks={m.marks}
-                onReset={resetCompanionSkillTree}
-              />
-            </>
-          }
-        />
+        <CompanionPage animal={animal} level={m.level} />
       )}
       </div>
       <MenuStrip current="skills" />
@@ -266,16 +182,50 @@ function ResetPanel({ title, description, cost, marks, onReset }: {
   );
 }
 
-/** The tree + mini character panel + action bar + ability pool, reused for both Mahery's own
- * build and the companion's (see sharedSkills.ts - same 12-move pool per animal, independently
- * unlocked and equipped for each fighter). Owns its own selection/drag state so switching tabs
- * never leaves a stale selection pointing at the other fighter's ranks. */
+/** The companion runs itself, so there is nothing to choose here: this page only shows what it can do. */
+function CompanionPage({ animal, level }: { animal: AnimalDef; level: number }) {
+  const rank = companionRankAt(level), next = COMPANION_RANK_LEVELS.find((l) => l > level), role = roleOf(animal);
+  const moves = getCompanionSkills(animal).sort((a, b) => a.minLevel! - b.minLevel!);
+  return (
+    <div className="companion-page">
+      <div className="leaf ab-panel companion-about">
+        <Portrait art={animal.art} side="player" size={92} />
+        <div className="char-name">{animal.name}</div>
+        <div className="char-class">{role.name}</div>
+        <p>{role.text}</p>
+        <TalentBars animal={animal} />
+        <p className="muted small">Your {animal.name.toLowerCase()} decides for itself in a fight. When you play as the {animal.name.toLowerCase()}, you choose its abilities.</p>
+        <p className="muted small">It learns and grows as Mahery levels up.{next ? ` All its abilities get stronger at level ${next}.` : ' All its abilities are at their strongest.'}</p>
+      </div>
+      <div className="leaf ab-panel">
+        <div className="ab-title">Its Abilities</div>
+        <ul className="move-list">
+          {moves.map((k) => {
+            const known = level >= k.minLevel!, r = k.ranks[(known ? rank : companionRankAt(k.minLevel!)) - 1], talent = talentOf(animal, k.companionKind!);
+            return (
+              <li key={k.id} className={known ? '' : 'later'} data-testid={`companion-${k.companionKind}`}>
+                <AbilityIcon id={k.id} size={64} dim={!known} />
+                <div>
+                  <b>{k.name}</b><span className={`talent-tag t-${talent}`}>{TALENTS.find((t) => t.id === talent)!.name}</span>
+                  {!known && <span className="learn-at">Learned at level {k.minLevel}</span>}
+                  <p>{r.summary}</p>
+                  <p className="muted small">{k.flavor}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Mahery's tree, his points, and the abilities he carries into battle. */
 function AbilityTreePanel({
-  animal, skills, treePos, treeLinks, treeHeight, charName, charClass, level, abilityPoints, ranks, actionBar,
+  skills, charName, charClass, level, abilityPoints, ranks, actionBar,
   onUnlock: unlock, onSetBarSlot, extraCharInfo, sidePanels,
 }: {
-  animal: AnimalDef; skills: SkillDef[];
-  treePos: Record<string, { x: number; y: number }>; treeLinks: [string, string][]; treeHeight: number;
+  skills: SkillDef[];
   charName: string; charClass: string; level: number; abilityPoints: number;
   ranks: Record<string, number>; actionBar: (string | null)[];
   onUnlock: (skillId: string) => string | null;
@@ -327,16 +277,17 @@ function AbilityTreePanel({
       {/* left: ability tree */}
       <div className="leaf ab-panel">
         <div className="ab-title">Ability Tree</div>
-        <div className="tree-box" style={{ height: treeHeight }}>
-          <svg className="tree-links" viewBox={`0 0 300 ${treeHeight}`} width="300" height={treeHeight}>
-            {treeLinks.map(([a, b]) => {
-              const pa = treePos[a]; const pb = treePos[b];
-              const lit = (ranks[skills.find((s) => keyOf(s) === b)!.id] ?? 0) > 0;
+        <div className="tree-box" style={{ height: TREE_HEIGHT }}>
+          <svg className="tree-links" viewBox={`0 0 ${TREE_WIDTH} ${TREE_HEIGHT}`} width={TREE_WIDTH} height={TREE_HEIGHT}>
+            {TREE_LINKS.map(([a, b]) => {
+              const pa = TREE_POS[a]; const pb = TREE_POS[b];
+              const has = (k: string) => (ranks[skills.find((s) => keyOf(s) === k)!.id] ?? 0) > 0, lit = has(a) && has(b);
               return <path key={`${a}-${b}`} d={linkPath(pa, pb)} fill="none" className={lit ? 'lit' : ''} />;
             })}
           </svg>
+          {PATHS.map((p, i) => <span key={p.id} className={`path-name p-${p.id}`} style={{ left: COLUMN_X[i] }} title={p.text}>{p.name}</span>)}
           {skills.map((def) => {
-            const pos = treePos[keyOf(def)];
+            const pos = TREE_POS[keyOf(def)];
             const rank = ranks[def.id] ?? 0;
             const c = check(def);
             return (
@@ -350,7 +301,8 @@ function AbilityTreePanel({
                   data-testid={`node-${def.id}`}
                   aria-label={def.name}
                 >
-                  <SkillIcon icon={def.icon} color={animal.color} size={52} dim={rank === 0} />
+                  <AbilityIcon id={def.id} dim={rank === 0} />
+                  {def.ownTouch && <i className="node-own" title="Different in this animal's hands">★</i>}
                   <span className="node-rank">{rank}/{maxRankOf(def)}</span>
                 </button>
                 <span className="node-name" aria-hidden="true">{def.name}</span>
@@ -371,14 +323,14 @@ function AbilityTreePanel({
           {selected ? (
             <div className="char-detail">
               <div className="sel-head">
-                <SkillIcon icon={selected.icon} color={animal.color} size={34} />
+                <AbilityIcon id={selected.id} size={62} />
                 <div>
                   <div className="sel-name">{selected.name}</div>
-                  <div className="muted small">{(ranks[selected.id] ?? 0) === 0 ? 'Not learned yet' : `Rank ${ranks[selected.id]} of ${maxRankOf(selected)}`}{selected.kind === 'unique' ? ' · Signature' : ''}</div>
+                  <div className="muted small">{(ranks[selected.id] ?? 0) === 0 ? 'Not learned yet' : `Rank ${ranks[selected.id]} of ${maxRankOf(selected)}`}{selected.kind === 'unique' ? ' · Signature' : pathOf(selected) ? ` · ${pathOf(selected)!.name}` : ''}</div>
                 </div>
               </div>
               <div className="muted small sel-flavor">{selected.flavor}</div>
-              <SkillDetail def={selected} rank={ranks[selected.id] ?? 0} all={skills} />
+              <SkillDetail def={selected} rank={ranks[selected.id] ?? 0} all={skills} closed={!check(selected).ok} />
               <div className="row" style={{ marginTop: 8 }}>
                 <button className="btn btn-primary" disabled={!check(selected).ok} onClick={() => onUnlock(selected)} data-testid="unlock-btn">
                   {(ranks[selected.id] ?? 0) === 0 ? `Learn (${RANK_COST} AP)` : (ranks[selected.id] ?? 0) >= maxRankOf(selected) ? 'Max rank' : `Rank up (${RANK_COST} AP)`}
@@ -389,7 +341,8 @@ function AbilityTreePanel({
             </div>
           ) : (
             <div className="char-tip">
-              Pick an ability on the tree to see what it does and learn it.
+              Pick an ability to see what it does and learn it. There are four ways to fight, and you can mix them:
+              <ul className="path-list">{PATHS.map((p) => <li key={p.id} className={`p-${p.id}`}><b>{p.name}</b> {p.text}</li>)}</ul>
               <div className="muted small" style={{ marginTop: 8 }}>To carry an ability into battle, choose it under Known Abilities, then choose a slot. Dragging works too.</div>
             </div>
           )}
@@ -415,7 +368,7 @@ function AbilityTreePanel({
                 title={def ? `${def.name} (click to clear)` : poolPick ? 'Click to place here' : `Slot ${i + 1}`}
                 data-testid={`bar-slot-${i}`}
               >
-                {def ? <SkillIcon icon={def.icon} color={animal.color} size={48} /> : <span className="ring-n">{i + 1}</span>}
+                {def ? <AbilityIcon id={def.id} size={50} /> : <span className="ring-n">{i + 1}</span>}
               </div>
             );
           })}
@@ -434,7 +387,7 @@ function AbilityTreePanel({
               title={actionBar.includes(def.id) ? `${def.name} is on the bar` : `Drag ${def.name} to a slot, or click then pick a slot`}
               data-testid={`pool-${def.id}`}
             >
-              <SkillIcon icon={def.icon} color={animal.color} size={34} />
+              <AbilityIcon id={def.id} size={36} />
               <span className="pool-name">{def.name}</span>
               <span className="pool-rank muted small">{ranks[def.id]}/{maxRankOf(def)}</span>
             </div>
@@ -445,16 +398,17 @@ function AbilityTreePanel({
   );
 }
 
-function SkillDetail({ def, rank, all }: { def: SkillDef; rank: number; all: SkillDef[] }) {
+function SkillDetail({ def, rank, all, closed }: { def: SkillDef; rank: number; all: SkillDef[]; closed: boolean }) {
   const current = rank > 0 ? def.ranks[rank - 1] : null;
   const next = rank < maxRankOf(def) ? def.ranks[rank] : null;
   const nameOf = (id: string) => all.find((s) => s.id === id)?.name ?? id;
   return (
     <div className="small stack" style={{ gap: 4 }}>
+      {def.ownTouch && <div className="own-touch"><b>Only yours.</b> {def.ownTouch}</div>}
       {current && <div><b>Now:</b> {current.summary} <span className="muted">({current.spiritCost} Spirit{current.cooldown ? `, ${current.cooldown} turn cooldown` : ''}{current.impact ? `, ${current.impact} Impact` : ''})</span></div>}
       {next && <div className={current ? 'muted' : ''}><b>{current ? 'Next rank' : 'Rank 1'}:</b> {next.summary} <span className="muted">({next.spiritCost} Spirit{next.cooldown ? `, ${next.cooldown} turn cooldown` : ''}{next.impact ? `, ${next.impact} Impact` : ''})</span></div>}
-      {def.requires && <div className="muted">Requires: {def.requires.map((r) => `${nameOf(r.skillId)} rank ${r.rank}`).join(', ')}</div>}
-      {def.minLevel && <div className="muted">Requires level {def.minLevel}</div>}
+      {closed && rank === 0 && def.requires && <div className="muted">Needs {def.requires.map((r) => nameOf(r.skillId)).join(def.requiresAny ? ' or ' : ' and ')} first</div>}
+      {closed && rank === 0 && def.minLevel && <div className="muted">Needs level {def.minLevel}</div>}
     </div>
   );
 }

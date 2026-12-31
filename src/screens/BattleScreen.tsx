@@ -4,15 +4,16 @@ import { resolveEncounter, useGame } from '../state/gameStore';
 import { useUiStore } from '../state/uiStore';
 import { BATTLE_SPEEDS, useAudioSettings } from '../state/audioStore';
 import { useBattleView } from '../state/battleView';
-import { ROLE_INFO, TIPS } from '../data/glossary';
+import { getAnimal } from '../data/animals';
+import { inWordsOf, ROLE_INFO, TIPS } from '../data/glossary';
 import type { ActiveSkill, Stance } from '../data/types';
 import {
-  aliveEnemies, BOND_FULL, canBondStrike, canSwapNow, checkSkillUsable, DIFFICULTY, hasStatus, isPartyId, turnOrder, usual, validTargets,
+  aliveEnemies, BOND_FULL, canBondStrike, canSwapNow, checkSkillUsable, DIFFICULTY, hasStatus, isPartyId, needsTargetPick, turnOrder, usual, validTargets,
   type BattleState, type PartyId, type Unit, type UnitId,
 } from '../engine/combat';
 import { useStage } from '../battle/useStage';
 import { EnemyPlate, IntentBadge, PartyPlate, Pips, Tip } from '../battle/bits';
-import { Glyph } from '../components/Icon';
+import { AbilityIcon, BOND_ART } from '../components/AbilityIcon';
 import { Portrait } from '../components/Portrait';
 import { CombatLog } from '../components/CombatLog';
 import { Still } from '../components/Sprite';
@@ -27,7 +28,11 @@ const STANCES: { id: Stance; label: string; hint: string }[] = [
 const BOND = 'bond';
 type Armed = string | null;
 
-const isAttack = (k: ActiveSkill) => k.target === 'enemy' || k.target === 'allEnemies';
+const isAttack = (k: ActiveSkill) => k.target === 'enemy' || k.target === 'allEnemies' || k.target === 'anyone';
+/** What to do next with a move that is in hand. */
+const nextStep = (k: ActiveSkill, partner: string | null) =>
+  k.target === 'enemy' ? 'Choose who to hit.' : k.target === 'anyone' ? 'Choose anyone: an enemy, or one of you two.'
+    : k.target === 'friend' && partner ? `Press again to use it on yourself, or tap ${partner}.` : 'Press again to use it.';
 
 /** What a move usually does. What it will do to *this* target, today, is for the player to judge. */
 function usually(u: Unit, k: ActiveSkill | 'bond'): string {
@@ -44,6 +49,7 @@ export function BattleScreen() {
 function Fight() {
   const battle = useGame((s) => s.battle);
   const roaming = useGame((s) => s.roamingEncounter);
+  const animalId = useGame((s) => s.save?.animalId ?? 'bear');
   const flags = useGame((s) => s.save?.story.flags);
   const { battleUseSkill, battleBond, battleWait, battleSetStance, battlePlayAs, retryBattle, leaveBattle, finishBattle, seeTip, setDifficulty } = useGame.getState();
   const openSettings = useUiStore((s) => s.openSettings);
@@ -106,7 +112,7 @@ function Fight() {
     if (why) { sfx.deny(); setArmed(null); setHovered(id); return; }
     setRing(null);
     const t = targetsOf(id);
-    if (armed === id) { if (t.length === 1 || skillOf(id)?.target !== 'enemy' && id !== BOND) fire(id, t[0]); else { sfx.tick(); setArmed(null); } return; }
+    if (armed === id) { const k = skillOf(id); if (t.length === 1 || (k && k.target !== 'enemy' && k.target !== 'anyone')) fire(id, k?.target === 'friend' && t.includes(actor!.id) ? actor!.id : t[0]); else { sfx.tick(); setArmed(null); } return; }
     sfx.tick();
     setArmed(id);
   };
@@ -148,7 +154,7 @@ function Fight() {
     for (const f of s.fighters.values()) {
       const aimed = mine && aimedIds.includes(f.id), over = mine && (pointed === f.id || ring === f.id), acting = mine && actor?.id === f.id;
       f.mark = aimed || over ? { color: f.side === 'enemy' ? [1, 0.5, 0.32] : [0.6, 1, 0.5], power: over ? 1 : 0.6 } : null;
-      f.ringTo = acting ? [1, 0.8, 0.42, 0.95] : aimed ? [1, 0.42, 0.28, 0.75] : [1, 0.8, 0.42, 0];
+      f.ringTo = acting ? [1, 0.8, 0.42, 0.95] : aimed ? (f.side === 'enemy' ? [1, 0.42, 0.28, 0.75] : [0.5, 0.95, 0.42, 0.75]) : [1, 0.8, 0.42, 0];
     }
   });
 
@@ -161,7 +167,8 @@ function Fight() {
       ['partner', b.units.companion.health > 0], ['range', true], ['intent', true], ['seen', !!actor?.stale], ['windup', foes.some((u) => !!u.charged)], ['footing', b.round >= 2 || foes.some((u) => u.footing < u.maxFooting)],
       ['bond', bond >= BOND_FULL], ['guardian', foes.length > 1 && foes.some((u) => hasStatus(u, 'protect'))], ['mender', foes.some((u) => u.role === 'mender')],
       ['slow', hasStatus(m, 'speedDown') || hasStatus(b.units.companion, 'speedDown')], ['poison', (m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2],
-      ['weaken', foes.some((u) => hasStatus(u, 'weaken'))], ['low', b.units.companion.health <= 0],
+      ['thorny', foes.some((u) => hasStatus(u, 'thorns'))], ['undying', foes.some((u) => hasStatus(u, 'undying'))],
+      ['weaken', foes.some((u) => hasStatus(u, 'weaken'))], ['paths', b.round >= 3], ['low', b.units.companion.health <= 0],
     ];
     return want.find(([id, on]) => on && !seen(id))?.[0] ?? null;
   }, [mine, flags, b, bond, foes, actor]);
@@ -231,8 +238,8 @@ function Fight() {
             return (
               <button key={id} className={`ring-btn ${why ? 'off' : ''} ${id === BOND ? 'bond' : ''}`} style={{ '--x': Math.cos(a).toFixed(3), '--y': Math.sin(a).toFixed(3), '--i': i } as CSSProperties}
                 onMouseEnter={() => setHovered(id)} onFocus={() => setHovered(id)} onMouseLeave={() => setHovered(null)} aria-label={k?.name ?? 'Bond Strike'}
-                onClick={() => { if (why) { sfx.deny(); return; } fire(id, id === BOND || k!.target === 'enemy' ? ringUnit.id : targetsOf(id)[0]); }} data-testid={`ring-${id}`}>
-                <Glyph icon={k?.icon ?? 'bond'} />{k && k.spiritCost > 0 && <i>{k.spiritCost}</i>}
+                onClick={() => { if (why) { sfx.deny(); return; } fire(id, id === BOND || needsTargetPick(k!) ? ringUnit.id : targetsOf(id)[0]); }} data-testid={`ring-${id}`}>
+                <AbilityIcon id={k?.id ?? BOND_ART} />{k && k.spiritCost > 0 && <i>{k.spiritCost}</i>}
               </button>
             );
           })}
@@ -244,14 +251,14 @@ function Fight() {
         <div className="dock-info" aria-live="polite">
           {info ? (
             <><b>{info.name}</b><span className="meta">{[info.spiritCost ? `${info.spiritCost} Spirit` : 'Free', info.cooldown && `${info.cooldown} turn cooldown`, isAttack(info) && info.impact && `${info.impact} Impact`, info.free && 'keeps your turn'].filter(Boolean).map((x) => String(x).replace(/ /g, '\u00a0')).join(' · ')}</span>{actor && usually(actor, info) && <span className="usual">{usually(actor, info)}</span>}<p>{info.summary}</p>
-              {problemWith(info.id) ? <em className="why">{problemWith(info.id)}</em> : armed && <em>{info.target === 'enemy' ? 'Choose who to hit.' : 'Press again to use it.'}</em>}{actor && isAttack(info) && actor.lastMoves[0] === info.id && <em className="why">They have just seen this one. It will do less.</em>}</>
+              {problemWith(info.id) ? <em className="why">{problemWith(info.id)}</em> : armed && <em>{nextStep(info, partner.health > 0 ? partner.name : null)}</em>}{actor && isAttack(info) && actor.lastMoves[0] === info.id && <em className="why">They have just seen this one. It will do less.</em>}</>
           ) : looking === BOND ? (
             <><b>Bond Strike</b><span className="meta">Uses the whole Bond gauge</span><p>Mahery and {b.units.companion.name} strike together for 220% Strength each, ignoring half of any shield, with 6 Impact between them.</p>{bondProblem ? <em className="why">{bondProblem}</em> : armed && <em>Choose who to hit.</em>}</>
           ) : mine && actor ? <><b>{actor.name}'s turn</b><p className="quiet">Pick a move, or tap a fighter to see what reaches them. Check what they are carrying first.</p></> : <p className="quiet">{over ? '' : 'Watch what they do.'}</p>}
         </div>
         <div className="dock-row">
           <button className={`bond-orb ${bond >= BOND_FULL ? 'full' : ''} ${armed === BOND ? 'armed' : ''}`} style={{ '--p': `${bond}%` } as CSSProperties} onClick={() => press(BOND)} onMouseEnter={() => setHovered(BOND)} onMouseLeave={() => setHovered(null)} disabled={!mine} aria-label={`Bond Strike, gauge ${Math.round(bond)} of 100`} data-testid="bond-btn">
-            <Glyph icon="bond" /><span>{bond >= BOND_FULL ? 'Ready' : `${Math.round(bond)}%`}</span>
+            <AbilityIcon id={BOND_ART} /><span>{bond >= BOND_FULL ? 'Ready' : `${Math.round(bond)}%`}</span>
           </button>
           <div className={`skillbar ${actor?.id ?? ''}`}>
             {(actor ?? b.units[b.activeId]).skills.map((k, i) => {
@@ -259,7 +266,7 @@ function Fight() {
               const owner = actor ?? b.units[b.activeId], cd = owner.cooldowns[k.id] ?? 0, why = actor ? checkSkillUsable(b, actor.id, k) : null;
               return (
                 <button key={k.id} className={`skillbar-slot ${armed === k.id ? 'armed' : ''} ${why ? 'off' : ''}`} onClick={() => press(k.id)} onMouseEnter={() => setHovered(k.id)} onMouseLeave={() => setHovered(null)} onFocus={() => setHovered(k.id)} onBlur={() => setHovered(null)} aria-disabled={!mine || !!why} aria-label={`${k.name}${why ? `. ${why}` : ''}`} data-testid={`skill-${k.id}`}>
-                  <Glyph icon={k.icon} />
+                  <AbilityIcon id={k.id} />
                   <span className="slot-name">{k.name}</span>
                   {k.spiritCost > 0 && <i className="cost">{k.spiritCost}</i>}
                   <i className="key">{i + 1}</i>
@@ -293,7 +300,7 @@ function Fight() {
         </div>
       </div>
 
-      {tip && <div className="coach" key={tip}><b>{TIPS[tip].title}</b><p>{TIPS[tip].text}</p><button onClick={() => { sfx.tick(); seeTip(tip); }} data-testid="tip-ok">Got it</button></div>}
+      {tip && <div className="coach" key={tip}><b>{TIPS[tip].title}</b><p>{inWordsOf(getAnimal(animalId), TIPS[tip].text)}</p><button onClick={() => { sfx.tick(); seeTip(tip); }} data-testid="tip-ok">Got it</button></div>}
       {showLog && <div className="log-drawer"><CombatLog entries={b.log} /></div>}
 
       {over && battle && (
@@ -304,7 +311,7 @@ function Fight() {
               <><p>{enc.name}, won in {b.round} {b.round === 1 ? 'round' : 'rounds'}.</p><button className="btn btn-primary" onClick={finishBattle} data-testid="continue-btn" autoFocus>Continue</button></>
             ) : (
               <>
-                <p>{advice(b)}</p>
+                <p>{inWordsOf(getAnimal(animalId), advice(b))}</p>
                 <div className="verdict-row"><button className="btn btn-primary" onClick={retryBattle} data-testid="retry-btn" autoFocus>Try again</button><button className="btn" onClick={leaveBattle}>Back to camp</button></div>
                 {b.difficulty !== 'story' && <button className="linkish" onClick={() => { setDifficulty(b.difficulty === 'heroic' ? 'hunter' : 'story'); retryBattle(); }}>Try again on {DIFFICULTY[b.difficulty === 'heroic' ? 'hunter' : 'story'].label}</button>}
               </>
@@ -347,8 +354,8 @@ function advice(b: BattleState): string {
   if (foes.some((u) => u.role === 'mender') && foes.length > 1) return 'Their mender was still standing. Bring it down first, or stagger it on the turn it means to heal.';
   if (b.bond >= BOND_FULL) return 'The Bond was full when you fell. A Bond Strike can stagger almost anything and end a fight early.';
   if (foes.some((u) => u.role === 'guardian') && foes.length > 1) return 'The guardian soaked up your attacks. Break its Footing to strip its armor and get at the others.';
-  if ((m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2) return 'Poison did much of the work. Second Wind clears every stack at once.';
-  if (b.units.companion.health <= 0) return 'You were fighting alone. Rally can bring your companion back, and shields keep it from falling at all.';
+  if ((m.statuses.find((s) => s.id === 'poison')?.stacks ?? 0) >= 2) return 'Poison did much of the work. {secondWind} clears every stack at once.';
+  if (b.units.companion.health <= 0) return 'You were fighting alone. {rally} can bring your companion back, and shields keep it from falling at all.';
   if (foes.some((u) => u.isBoss)) return 'Leaders repeat a pattern. Save your hardest hits to break them on the turn they wind up.';
   return 'Watch the badges above them. Stagger, brace against or redirect the biggest hit each round, and take the rest.';
 }

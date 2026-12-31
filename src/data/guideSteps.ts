@@ -34,11 +34,11 @@ export const GUIDE: GuideStep[] = [
     id: 'learn', screen: 'skills', skip: (s) => learned(s) || s.mahery.abilityPoints < 1, until: learned,
     look: () => see('[data-testid=unlock-btn]:not(:disabled)')
       ? { at: '.char-detail', title: 'Learn it', text: 'This tells you what it does and how much Spirit it costs. Press the button to spend 1 Ability Point on it.', act: true }
-      : { at: '.tree-box', title: 'Your abilities', text: 'These are all the abilities you can learn. The bright ones are open now. Pick one.', act: true },
+      : { at: '.tree-box', title: 'Your abilities', text: 'Four ways to fight, one in each column. The glowing ones are open now. Pick one.', act: true },
   },
   { id: 'carry', screen: 'skills', look: () => ({ at: '.ring', title: 'What you fight with', text: `The abilities in this ring go into battle with you, up to ${ACTION_BAR_SLOTS}. A new one is added for you.` }) },
   { id: 'attributes', screen: 'skills', skip: (s) => s.mahery.attributePoints < 1, look: () => ({ at: '.attr-panel', title: 'Get stronger', text: 'Press a + to spend Attribute Points. Strength hits harder, Vitality gives you more Health.' }) },
-  { id: 'mate', screen: 'skills', look: (a) => ({ at: '[data-testid=tab-companion]', title: `Your ${a.toLowerCase()}`, text: `The ${a.toLowerCase()} fights next to you. It has its own abilities and its own points, in here.` }) },
+  { id: 'mate', screen: 'skills', look: (a) => ({ at: '[data-testid=tab-companion]', title: `Your ${a.toLowerCase()}`, text: `The ${a.toLowerCase()} fights next to you. It uses its own abilities by itself and learns new ones as you level up. See what it can do in here.` }) },
   { id: 'necklace', screen: 'inventory', look: () => ({ at: '.necklace-display', title: 'Your necklace', text: 'It holds five stones. Every stone you wear makes you stronger in every fight: more Health, more Strength and so on. Enemies drop stones, and the Trader sells them.' }) },
   { id: 'fight', screen: 'hub', until: (s) => s.story.clearedStages.length > 0 || see('.fight'), look: () => ({ at: '[data-testid=fight-btn]', title: 'Ready', text: 'That is all you need. Start your first fight.', act: true }) },
   { id: 'intent', screen: 'battle', covers: ['intent'], look: () => ({ at: '.tag.enemy .intent', title: 'What it will do next', text: 'This badge is the enemy’s next move: what it is, how heavy it is, and who it is going for.' }) },

@@ -1,0 +1,180 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import art from '../../data/abilityArt.json';
+import { ANIMAL_ORDER, getAnimal } from '../../data/animals';
+import { COMPANION_KINDS, COMPANION_LEARNS, companionRankAt, TALENT_TOTAL, talentOf } from '../../data/companionSkills';
+import { ENEMIES } from '../../data/enemies';
+import { PATHS } from '../../data/sharedSkills';
+import { getStatus, hasStatus, playerUseSkill, playerWait, type BattleState, type UnitId } from '../combat';
+import type { StatusId } from '../../data/types';
+import { companionGrowth, getAnimalSkills, getCompanionSkills, resolveCompanionSkills } from '../skills';
+import { BUILDS, seedFor, simulateFight } from '../simulate';
+import { dummy, fight, flat, lost, strike, typically, until } from './helpers';
+
+const FOE = 'dummy_0';
+const mine = (s: BattleState) => { const t = flat(until(s, 'mahery')); t.units.mahery.spirit = 99; return t; };
+const give = (s: BattleState, id: UnitId, status: StatusId, magnitude: number, more: object = {}) => {
+  s.units[id].statuses.push({ id: status, remainingTurns: 3, magnitude, sourceId: id, fresh: false, ...more });
+  return s;
+};
+
+describe('every ability looks like itself', () => {
+  const ids = Object.values(art.sheets).flat();
+  it('has a picture, and only one', () => {
+    const wanted = [
+      ...ANIMAL_ORDER.flatMap((a) => [...getAnimalSkills(getAnimal(a)), ...getCompanionSkills(getAnimal(a))].map((k) => k.id)),
+      ...Object.values(ENEMIES).flatMap((e) => e.moves.map((k) => k.id)), 'bondStrike',
+    ];
+    for (const id of wanted) expect(ids, id).toContain(id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+  it('every sheet is there, and no two are the same file', () => {
+    const files = Object.keys(art.sheets).map((s) => createHash('sha1').update(readFileSync(`public/art/abilities/${s}.webp`)).digest('hex'));
+    expect(new Set(files).size).toBe(files.length);
+  });
+  it('no animal has two abilities with one name, its companion included', () => {
+    for (const a of ANIMAL_ORDER) {
+      const names = [...getAnimalSkills(getAnimal(a)), ...getCompanionSkills(getAnimal(a))].map((k) => k.name.toLowerCase());
+      expect(new Set(names).size, a).toBe(names.length);
+    }
+  });
+});
+
+describe('the companion', () => {
+  it('attacks, heals, buffs and debuffs, whichever animal it is', () => {
+    for (const a of ANIMAL_ORDER) {
+      const animal = getAnimal(a), all = new Set(COMPANION_KINDS.map((k) => talentOf(animal, k)));
+      expect([...all].sort()).toEqual(['attack', 'boost', 'heal', 'hinder']);
+    }
+  });
+  it('is never simply better than another, and no two are the same', () => {
+    const seen = ANIMAL_ORDER.map((a) => getAnimal(a).companionTalents);
+    for (const t of seen) expect(Object.values(t).reduce((n, x) => n + x, 0)).toBe(TALENT_TOTAL);
+    expect(new Set(seen.map((t, i) => JSON.stringify(t) + getAnimal(ANIMAL_ORDER[i]).companionRole)).size).toBeGreaterThan(8);
+  });
+  it('heals more the better it is at healing, and hits harder the better it is at attacking', () => {
+    const worth = (a: (typeof ANIMAL_ORDER)[number], kind: string, effect: string) => {
+      const e = getCompanionSkills(getAnimal(a)).find((k) => k.companionKind === kind)!.ranks[0].effects.find((x) => x.kind === effect)!;
+      return (e as { multiplier: number }).multiplier;
+    };
+    for (const a of ANIMAL_ORDER) for (const b of ANIMAL_ORDER) {
+      const s = getAnimal(a).companionTalents, t = getAnimal(b).companionTalents;
+      if (s.heal > t.heal) expect(worth(a, 'nuzzle', 'heal')).toBeGreaterThan(worth(b, 'nuzzle', 'heal'));
+      if (s.attack > t.attack) expect(worth(a, 'bite', 'damage')).toBeGreaterThan(worth(b, 'bite', 'damage'));
+    }
+  });
+  it('learns by itself as Mahery levels', () => {
+    const wolf = getAnimal('wolf');
+    expect(resolveCompanionSkills(wolf, 1)).toHaveLength(Object.values(COMPANION_LEARNS).filter((l) => l === 1).length);
+    expect(resolveCompanionSkills(wolf, 20)).toHaveLength(7);
+    expect(resolveCompanionSkills(wolf, 20).every((k) => k.rank === 3)).toBe(true);
+    expect(companionGrowth(wolf, 6, 8)).toMatchObject({ learned: [{ companionKind: 'signature' }], stronger: true });
+    expect(companionGrowth(wolf, 8, 9)).toEqual({ learned: [], stronger: false });
+    expect(companionRankAt(7)).toBe(1);
+  });
+  it('is on the bar when the player plays as the animal', () => {
+    const s = until(fight({ animal: 'elk', play: 'companion' }), 'companion');
+    expect(s.units.companion.skills.map((k) => k!.id)).toEqual(COMPANION_KINDS.map((k) => `elk.companion.${k}`));
+    expect(playerUseSkill(s, 'elk.companion.nudge', FOE).lastError).toBeNull();
+  });
+});
+
+describe('abilities that can be used more than one way', () => {
+  it('a guard can go on yourself or on your companion', () => {
+    const s = mine(fight());
+    expect(hasStatus(playerUseSkill(s, 'bear.guardStance', 'mahery').units.mahery, 'guard')).toBe(true);
+    expect(hasStatus(playerUseSkill(s, 'bear.guardStance', 'companion').units.companion, 'guard')).toBe(true);
+    expect(playerUseSkill(s, 'bear.guardStance', FOE).lastError).toBeTruthy();
+  });
+  it('Unmake strips an enemy, or cleans and heals a friend', () => {
+    const s = give(give(mine(fight()), FOE, 'thorns', 0.3), 'companion', 'poison', 5);
+    s.units.companion.health = 30;
+    const at = playerUseSkill(s, 'bear.unmake', FOE), help = playerUseSkill(s, 'bear.unmake', 'companion');
+    expect(hasStatus(at.units[FOE], 'thorns')).toBe(false);
+    expect(lost(s, at, FOE)).toBeGreaterThan(0);
+    expect(hasStatus(help.units.companion, 'poison')).toBe(false);
+    expect(help.units.companion.health).toBeGreaterThan(30);
+  });
+  it('Rupture turns every wound left on them into damage at once, and uses them up', () => {
+    const s = mine(fight()), plain = lost(s, playerUseSkill(s, 'bear.rupture', FOE), FOE);
+    const cut = give(mine(fight()), FOE, 'bleed', 10, { stacks: 2 }), after = playerUseSkill(cut, 'bear.rupture', FOE);
+    expect(lost(cut, after, FOE)).toBeGreaterThan(plain + 25);
+    expect(hasStatus(after.units[FOE], 'bleed')).toBe(false);
+  });
+  it('Weaken, Bleed and Poison can each be stacked by Mahery alone', () => {
+    for (const [kind, status] of [['weaken', 'weaken'], ['rendingClaw', 'bleed'], ['foulWound', 'poison']] as const) {
+      let s = mine(fight({ solo: true, enemies: [dummy({ health: 9000 })] })), most = 0;
+      for (let i = 0; i < 8; i++) {
+        s.units.mahery.spirit = 99; s.units.mahery.health = s.units.mahery.maxHealth;
+        const did = playerUseSkill(s, `bear.${kind}`, FOE);
+        s = did.lastError ? playerWait(s) : did;
+        most = Math.max(most, getStatus(s.units[FOE], status)?.stacks ?? 0);
+        s = mine(s);
+      }
+      expect(most, kind).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('every animal does one shared ability its own way, and no two the same one', () => {
+    const own = ANIMAL_ORDER.map((a) => getAnimalSkills(getAnimal(a)).filter((k) => k.ownTouch));
+    for (const [i, list] of own.entries()) {
+      expect(list).toHaveLength(1);
+      const plain = getAnimalSkills(getAnimal(ANIMAL_ORDER[(i + 1) % 11])).find((k) => k.sharedKind === list[0].sharedKind)!;
+      expect(list[0].ranks[0].summary).not.toBe(plain.ranks[0].summary);
+    }
+    expect(new Set(own.map((l) => l[0].sharedKind)).size).toBe(11);
+  });
+  it('boosts from two abilities add up, to 60% at most', () => {
+    let s = mine(fight({ solo: true, animal: 'boar', enemies: [dummy({ health: 9000 })] }));
+    s.units.mahery.spirit = 99;
+    s = playerUseSkill(s, 'boar.instinctSurge', 'mahery');
+    const one = getStatus(s.units.mahery, 'strengthUp')!.magnitude;
+    s = playerUseSkill(s, 'boar.bloodFrenzy', 'mahery');
+    const both = getStatus(s.units.mahery, 'strengthUp')!.magnitude;
+    expect(both).toBeGreaterThan(one);
+    expect(both).toBeLessThanOrEqual(0.6);
+  });
+  it('a slam spends the shield and hits harder for it', () => {
+    const bare = typically(mine(fight()), 'bear.slam', FOE), s = give(mine(fight()), 'mahery', 'guard', 40);
+    expect(typically(s, 'bear.slam', FOE)).toBeGreaterThan(bare + 20);
+    expect(hasStatus(playerUseSkill(s, 'bear.slam', FOE).units.mahery, 'guard')).toBe(false);
+  });
+});
+
+describe('what the enemies answer with', () => {
+  it('thorns throw blows back, but not while staggered and never as a killing blow', () => {
+    const s = give(mine(fight()), FOE, 'thorns', 0.5), hit = playerUseSkill(s, 'bear.basicStrike', FOE);
+    expect(lost(s, hit, 'mahery')).toBeGreaterThan(0);
+    const down = give(give(mine(fight()), FOE, 'thorns', 0.5), FOE, 'staggered', 1);
+    expect(lost(down, playerUseSkill(down, 'bear.basicStrike', FOE), 'mahery')).toBe(0);
+    s.units.mahery.health = 1;
+    expect(playerUseSkill(s, 'bear.basicStrike', FOE).units.mahery.health).toBe(1);
+  });
+  it('someone who will not fall stays at 1 Health until it is stripped', () => {
+    const s = give(mine(fight()), FOE, 'undying', 1);
+    s.units[FOE].health = 3;
+    expect(playerUseSkill(s, 'bear.powerStrike', FOE).units[FOE].health).toBe(1);
+    s.units[FOE].health = 3;
+    expect(playerUseSkill(s, 'bear.unmake', FOE).units[FOE].health).toBe(0);
+  });
+  it('a frenzy feeds on every blow it lands', () => {
+    const s = give(mine(fight({ solo: true, enemies: [dummy({ moves: [strike({ effects: [{ kind: 'damage', scaling: 'strength', multiplier: 2 }] })] })] })), FOE, 'frenzy', 0.5);
+    s.units[FOE].health = 500;
+    expect(until(playerWait(s), 'mahery').units[FOE].health).toBeGreaterThan(500);
+    expect(getStatus(s.units[FOE], 'frenzy')!.magnitude).toBe(0.5);
+  });
+});
+
+describe('more than one way to win', () => {
+  it('has four paths that share nothing', () => {
+    expect(PATHS.map((p) => p.kinds.length)).toEqual([4, 4, 4, 4]);
+    expect(new Set(PATHS.flatMap((p) => p.kinds)).size).toBe(16);
+  });
+  // every way of building Mahery has to be able to beat every leader, with some animal and some care
+  it.each(BUILDS)('a %s build can beat every leader', (build) => {
+    for (const boss of ['ch1-s5', 'ch2-s5', 'ch3-s5', 'ch4-s5', 'ch5-s5', 'final-s2']) {
+      const won = ANIMAL_ORDER.filter((a) => simulateFight(boss, a, 'thoughtful', seedFor(a, 1), { build }).won).length;
+      expect(won, `${build} at ${boss}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

@@ -118,6 +118,8 @@ export type IntentKind = 'attack' | 'heavy' | 'windup' | 'curse' | 'heal' | 'gua
 
 export interface IntentView {
   kind: IntentKind;
+  /** the move itself, when it has settled on one */
+  id?: string;
   name: string;
   summary: string;
   targetId?: UnitId;
@@ -133,7 +135,7 @@ export function viewIntent(u: Unit, targetId: UnitId | undefined): IntentView {
   const m = u.intent && u.moves?.find((x) => x.id === u.intent!.moveId);
   if (!m) return { kind: 'unsure', name: 'Hesitating', summary: 'Has not decided what to do.' };
   const all = m.target === 'allEnemies';
-  const base = { name: m.name, summary: m.summary, targetId: m.target === 'enemy' || m.target === 'ally' ? targetId : undefined, all };
+  const base = { id: m.id, name: m.name, summary: m.summary, targetId: m.target === 'enemy' || m.target === 'ally' ? targetId : undefined, all };
   const has = (k: string) => m.effects.some((e) => e.kind === k);
   if (has('damage')) {
     const worth = m.effects.reduce((n, e) => n + (e.kind === 'damage' ? e.multiplier * (e.hits ?? 1) : 0), 0);
@@ -142,7 +144,7 @@ export function viewIntent(u: Unit, targetId: UnitId | undefined): IntentView {
   }
   if (has('summon')) return { ...base, kind: 'summon' };
   if (has('heal') || m.effects.some((e) => e.kind === 'status' && e.status === 'regen')) return { ...base, kind: 'heal' };
-  if (has('shield') || m.effects.some((e) => e.kind === 'status' && (e.status === 'protect' || e.status === 'armor' || e.status === 'blur'))) return { ...base, kind: 'guard' };
+  if (has('shield') || m.effects.some((e) => e.kind === 'status' && (e.status === 'protect' || e.status === 'armor' || e.status === 'blur' || e.status === 'thorns' || e.status === 'undying'))) return { ...base, kind: 'guard' };
   if (m.target === 'self' || m.target === 'ally' || m.target === 'allAllies') return { ...base, kind: 'buff' };
   return { ...base, kind: 'curse' };
 }
