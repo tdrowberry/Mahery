@@ -64,6 +64,7 @@ export function StoryScreen() {
     if (beat.music) useScore.getState().set({ music: beat.music });
     if (film) {
       film.settle();
+      film.about = beat.text ? beat.who ?? null : null;
       film.voice = beat.text && beat.voice !== 'over' && beat.voice !== 'mind' ? beat.who ?? null : null;
       if (shotNow && shown.current !== shotNow) { film.show(shotNow); shown.current = shotNow; }
       film.act(beat.acts ?? [], playCue);

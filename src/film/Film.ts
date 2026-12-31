@@ -57,6 +57,9 @@ export class Film extends Stage {
   private projector = new Projector();
   /** who is speaking (see Beat.who): his is the mouth that moves */
   voice: string | null = null;
+  /** whoever this line belongs to, also when it is only thought: an upright phone shows that one */
+  about: string | null = null;
+  private aim: { shot: Shot; x: number } | null = null;
   private castAge = 0;
   /** where everyone was when the camera last moved over to a new framing, so that they go on from there */
   private before = new Map<string, Now>();
@@ -121,13 +124,25 @@ export class Film extends Stage {
     const { w } = this, H = Math.max(tall, w / asp) / Math.max(0.05, h), W = H * asp;
     return [clamp(w / 2 - x * W, w - W, 0), clamp(tall / 2 - y * H, tall - H, 0), W, H];
   }
+  /** An upright phone sees a third of the picture. Who is it about? Whoever speaks; or everybody, if they stand close enough together; or else the largest of them. */
+  private whom(shot: Shot, seen: number): number | null {
+    const all = (shot.cast ?? []).filter((a) => !/^(fore-|food$|purse$)/.test(a.who) && (a.soft ?? 0) < 0.45 && !a.only).map((a) => ({ a, now: this.nowOf(a) })).filter((c) => c.now.alpha > 0.4);
+    if (!all.length) return null;
+    const beast = (id: string) => /^(bear|moose|boar|elk|platypus|mountainLion|bobcat|buffalo|wolf|eagle|falcon)$/.test(id), his = all.find(({ a }) => a.who === this.about || (this.about === 'mate' && beast(a.who)));
+    if (his) return his.now.x;
+    const xs = all.map((c) => c.now.x), lo = Math.min(...xs), hi = Math.max(...xs); if (hi - lo < seen * 0.55) return (lo + hi) / 2;
+    const size = (c: (typeof all)[number]) => c.now.h * (c.a.who.startsWith('mahery') ? 1.4 : beast(c.a.who) ? 0.8 : 1);
+    return all.reduce((m, c) => (size(c) > size(m) ? c : m)).now.x;
+  }
   private frameUp() {
     const film = this.shot && clipOf(this.shot.clip); if (!film) return;
     // behind a menu on an upright phone it keeps to the top, and the words have the dark underneath
     const v = this.lens, { w, h } = this, tall = this.shot!.full ? h : Math.min(h, w * 1.2), asp = film.w / film.h, at = this.shot!.at ?? film.at;
     this.low = tall / h;
     // a picture cut down to a phone's shape is cut around whoever it is about
-    const k = clamp((1.7 - w / tall) / 0.5, 0, 1), x = mix(v.x, at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
+    const k = clamp((1.7 - w / tall) / 0.5, 0, 1), who = k > 0 && !this.shot!.at ? this.whom(this.shot!, (w / tall / asp) * v.h) : null;
+    if (who === null) this.aim = null; else if (this.aim?.shot !== this.shot) this.aim = { shot: this.shot!, x: who }; else this.aim.x += (who - this.aim.x) * 0.06;
+    const x = mix(v.x, this.aim ? this.aim.x : at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
     this.frameMap = this.lay(x, v.y, v.h, asp, tall);
   }
   /** a place in the picture, on the screen, and how large things are there */
@@ -268,7 +283,7 @@ export class Film extends Stage {
   }
   /** What stands between them and us. It is placed on the screen, and moves further than they do when the camera moves, because it is nearer. */
   private drawFore(shot: Shot) {
-    const f = shot.fore; if (!f) return;
+    const f = shot.fore; if (!f || this.w < this.low * this.h * 1.35) return; // a phone has no room for it beside a face
     const map = this.frameMap, v = this.lens, from = shot.cam, tall = this.low * this.h, near = Math.max(1, (from.h / v.h) ** 1.7), h = ({ grass: 0.62, reeds: 0.82, bare: 1.12, boughs: 0.8, rocks: 0.6, lodge: 1.12, drift: 0.5 })[f.what] * near;
     const wide = (h * tall) / this.w, drift = (v.x - from.x) * (this.w > tall ? 1.5 : 0.8), top = f.what === 'boughs', full = h >= 1;
     const x = f.side < 0 ? wide * 0.5 - 0.02 - (near - 1) * 0.3 - Math.max(0, drift) : 1 - wide * 0.5 + 0.02 + (near - 1) * 0.3 + Math.max(0, -drift), y = top ? h * 0.5 - 0.03 - Math.max(0, v.y - from.y) : full ? 0.5 : 1 - h * 0.5 + 0.03 + Math.max(0, from.y - v.y) * 1.4;
