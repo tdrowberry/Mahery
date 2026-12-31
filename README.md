@@ -33,7 +33,7 @@ Eleven bonds, six chapters (27 fights), a story told in 28 filmed scenes (two of
 
 ## How the story is told
 
-The story is a film that is acted out while you watch it. Everybody in it is a jointed figure cut from the same model sheets the fights are drawn from, so nobody can look different from one shot to the next. The film camera (`src/film`) stands them in painted country, lights them, and adds camera moves, dissolves, weather, sound and music cues. What is in the past (the prologue, memories) is a flat cartoon; from the bond on, everything is painted like the fights.
+The story is a film that is acted out while you watch it. From the bond on, Mahery, his animal and most of the people he meets are jointed figures cut from the same model sheets the fights are drawn from, so they cannot look different from one shot to the next. Most of the prologue and the memories, and Yorrun's son, are drawn into the footage. The film camera (`src/film`) stands them in painted country, lights them, and adds camera moves, dissolves, weather, sound and music cues. What is in the past (the prologue, memories) is a flat cartoon; from the bond on, everything is painted like the fights.
 
 - A scene is a list of **beats** in `src/film/script`: a line (or a silence), the clip it is said over, and what is heard and seen with it. `src/film/types.ts` is the whole language.
 - Each chapter opens and closes with a full scene; between fights there is at most a short moment.
