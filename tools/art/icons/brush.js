@@ -17,11 +17,11 @@ function bg(a, b, { x = 100, y = 90, rays = 0, ray = '#ffffff', grain = 60 } = {
   c.fillStyle = g; c.fillRect(0, 0, S, S);
   for (let i = 0; i < grain; i++) { // loose strokes, so it reads as paint rather than a gradient
     const px = between(-10, 210), py = between(-10, 210), l = between(18, 60), t = Math.atan2(py - y, px - x) + 1.57 + between(-0.3, 0.3);
-    keep(() => { c.translate(px, py); c.rotate(t); c.globalAlpha = between(0.03, 0.12); c.fillStyle = rnd() > 0.5 ? '#ffffff' : '#000000'; c.beginPath(); c.ellipse(0, 0, l, between(2, 7), 0, 0, TAU); c.fill(); });
+    keep(() => { c.translate(px, py); c.rotate(t); c.globalAlpha = between(0.02, 0.07); c.fillStyle = rnd() > 0.5 ? '#ffffff' : '#000000'; c.beginPath(); c.ellipse(0, 0, l, between(2, 7), 0, 0, TAU); c.fill(); });
   }
   if (rays) burst(x, y, 24, 200, rays, ray, 0.3);
 }
-function vignette(k = 0.75) {
+function vignette(k = 0.4) {
   const g = c.createRadialGradient(100, 100, 70, 100, 100, 148);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(5,3,2,${k})`);
   c.fillStyle = g; c.fillRect(0, 0, S, S);
@@ -49,8 +49,8 @@ function put(img, sx, sy, sw, sh, { x = 100, y = 100, h = 180, rot = 0, flip = f
     c.drawImage(img, sx, sy, sw, sh, -w / 2, -h / 2, w, h);
   });
 }
-/** a whole pose from a fight sheet; `h` is how tall it stands */
-const fig = (art, pose, o = {}) => { const p = ATLAS[art].poses[pose]; put(ART[`f:${art}`], p[0], p[1], p[2], p[3], o); };
+/** a whole pose from a fight sheet; `h` is how tall it stands, as long as all of it, head to tail, stays in the picture */
+const fig = (art, pose, o = {}) => { const p = ATLAS[art].poses[pose], wide = o.wide ?? 206; put(ART[`f:${art}`], p[0], p[1], p[2], p[3], { ...o, h: Math.min(o.h ?? 180, (wide * p[3]) / p[2]) }); };
 /** the pose at the moment a blow lands */
 const at = (art, anim, off = 0) => { const a = ATLAS[art].anims[anim]; return a.at + Math.max(0, Math.min(5, a.hit + off)); };
 /** the painted head */

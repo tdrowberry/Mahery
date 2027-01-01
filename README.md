@@ -104,6 +104,8 @@ Two tools make film without any drawn or filmed source. Nothing of this is in th
   1. Places: `tools/film3d/world.py`, `places.py` and `sky.py` build and paint each country; `game.py <pictures> <hearth> <out> [names]` turns them into the game's backgrounds, and `move.py` into moving backgrounds, one folder of `0001.jpg` and on for each place, 24 a second.
   2. People and animals: `tools/codefilm/fig.js` (bodies), `folk.js`, `beasts.js`, `stand.js`, `front.js`, `extra.js`. `node tools/codefilm/cast.mjs [ids...]` draws the story's cast into `public/art/cast`; `sheets.mjs` draws the fighters.
   3. Shots with people acting in them: `tools/codefilm/shots.js`. `node tools/codefilm/shots.mjs <backgrounds> look <out> [ids...]` shows a few pictures of each; `make` writes the clips and `src/data/footage.json`.
+     The camp scene of each animal (`camp-*`) and the chapter pictures (`reel-*`) are shots too.
+  4. Ability icons are cut from the fighters: run `tools/art/ability-icons.mjs <preview folder>` after `sheets.mjs`. Stones and necklace: `node tools/codefilm/things.mjs`.
 - `tools/codefilm` draws people and animals on a canvas: `face.js` (Mahery close), `seated.js` (Mahery from behind), `wolf.js` (the wolf, front on), `people.js` (whole figures). `FILM=night ART=/run=<dir>,/fire=<dir>,/dark=<dir> node tools/codefilm/render.cjs <out> <from s> <to s> <step s>` writes the pictures, `sound_night.py` the sound.
 
 How it should look: hair-thin lines, one shade with a hard edge and one rim of light, a nose that is hardly there, no lip color, one main color in each scene, people drawn twelve times a second over a camera that moves at twenty-four.

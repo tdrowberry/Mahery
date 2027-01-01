@@ -22,7 +22,7 @@ export function ShopScreen() {
 
   return (
     <div className="page camp">
-      <Scenery chapter={save.story.chapter} shade={0.72} />
+      <Scenery chapter={save.story.chapter} shade={0.3} />
       <div className="leaf store">
         <header className="leaf-head">
           <div><h1>The Trader</h1><p>Better stones arrive as the road goes on. He pays less than he charges.</p></div>

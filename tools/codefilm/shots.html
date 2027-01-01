@@ -1,5 +1,5 @@
 <!doctype html><canvas id=c width=1728 height=768></canvas><script type=module>
 import { SHOTS } from './shots.js'; const k = document.getElementById('c'), c = k.getContext('2d'); c.lineCap = c.lineJoin = 'round';
-window.seek = async (id, t) => { const s = SHOTS[id]; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.filter = 'none'; c.globalCompositeOperation = 'source-over'; await s.draw(c, t, Math.floor(t * 12 + 1e-4) / 12, s.sec); return k.toDataURL('image/jpeg', .95); };
-window.list = Object.fromEntries(Object.entries(SHOTS).map(([id, s]) => [id, { sec: s.sec, loop: s.loop !== false, at: s.at, still: s.still }])); document.title = 'ok';
+window.seek = async (id, t) => { const s = SHOTS[id]; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.filter = 'none'; c.globalCompositeOperation = 'source-over'; await s.draw(c, t, Math.floor(t * 12 + 1e-4) / 12, s.sec); if (!s.crop) return k.toDataURL('image/jpeg', .95); const [w, h] = s.crop, o = Object.assign(document.createElement('canvas'), { width: w, height: h }); o.getContext('2d').drawImage(k, (k.width - w) / 2, (k.height - h) / 2, w, h, 0, 0, w, h); return o.toDataURL('image/jpeg', .95); };
+window.list = Object.fromEntries(Object.entries(SHOTS).map(([id, s]) => [id, { sec: s.sec, loop: s.loop !== false, at: s.at, still: s.still, menu: s.menu, crop: s.crop, to: s.to }])); document.title = 'ok';
 </script>

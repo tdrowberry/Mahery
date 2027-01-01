@@ -12,7 +12,7 @@ export function TermsScreen() {
   const [agreed, setAgreed] = useState(false);
   return (
     <div className="page terms-screen">
-      <Scenery chapter={1} shade={0.55} />
+      <Scenery chapter={1} shade={0.3} />
       <div className="leaf terms-card">
         <h1 className="terms-title">Terms &amp; Conditions</h1>
         <div className="muted small terms-lede">Please read and accept these terms to play Mahery.</div>
