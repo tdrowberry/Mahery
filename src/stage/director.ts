@@ -175,7 +175,7 @@ export class Director {
   private spiritCharges(g: Fighter, toX: number, toY: number, ms = 330) {
     const s = this.s, x0 = g.x, y0 = g.y, l0 = g.lift, a = g.anim('special');
     g.front = true; g.trailOn = true; g.leanTo = Math.sign(toX - x0) * 0.14;
-    void g.clip('special', [[2, ms * 0.25], [Math.max(3, a.hit), ms * 0.25], [Math.min(5, a.hit + 1), ms * 0.5]]);
+    if (g.runs) g.startRun(); else void g.clip('special', [[2, ms * 0.25], [Math.max(3, a.hit), ms * 0.25], [Math.min(5, a.hit + 1), ms * 0.5]]);
     return s.tween(ms, (k) => {
       g.x = x0 + (toX - x0) * k; g.y = y0 + (toY - y0) * k; g.lift = l0 * (1 - k) - Math.sin(k * Math.PI) * g.height * 0.1; g.alpha = 0.85 * (1 - Math.max(0, (k - 0.6) / 0.4));
       if (Math.random() < 0.5) s.fx.p.add({ x: g.x, y: g.midY + (Math.random() - 0.5) * g.height * 0.6, vx: (Math.random() - 0.5) * 80, vy: -60 * Math.random(), size: s.fx.u * 0.8, kind: K.glow, life: 0.6, color: g.spirit as RGB });
@@ -225,9 +225,12 @@ export class Director {
     if (far) fx.dust(x0, y0, dir, heavy ? 10 : 6);
     if (step) void this.stepIn(step, dir);
     // two running strides, reaching and gathering, and then the blow
-    const butt = f.sheet.anims.headbutt?.at, strides = far && butt !== undefined && !soul, run = strides ? 290 : far ? 190 : 100, last = f.anim(st.clip).at + (hit > 2 ? 2 : Math.max(0, hit - 1));
+    const butt = f.sheet.anims.headbutt?.at, strides = far && butt !== undefined && !soul, foot = far && !soul && f.runs, run = foot ? f.runMs(gx - x0) : strides ? 290 : far ? 190 : 100, last = f.anim(st.clip).at + (hit > 2 ? 2 : Math.max(0, hit - 1));
+    if (foot) { f.startRun(); f.leanTo = dir * 0.04; f.trailOn = false; await s.tween(run, (k) => { f.x = x0 + (gx - x0) * k; f.y = y0 + (gy - y0) * k; }, ease.linear); void f.run([{ to: last, ms: 60 }]); await s.wait(heavy ? 90 : 60); }
+    else {
     void f.run(strides ? [{ to: butt + 2, ms: 85 }, { to: butt + 1, ms: 75 }, { to: last, ms: 100 }] : [{ to: last, ms: run * 0.8 }]);
     await s.tween(run, (k) => { f.x = x0 + (gx - x0) * k; f.y = y0 + (gy - y0) * k; f.lift = -Math.abs(Math.sin(k * Math.PI * (strides && !heavy ? 2 : 1))) * f.height * (heavy ? 0.16 : 0.055); }, strides ? ease.linear : ease.in);
+    }
     f.lift = 0; f.trailOn = false;
     // blow by blow, from closer
     const blows = this.blows(results);
@@ -251,10 +254,10 @@ export class Director {
     await s.wait(heavy ? 330 : 240);
     f.leanTo = -dir * 0.05; f.glowTo = [...st.color, 0];
     const x1 = f.x, y1 = f.y;
-    const beast = far && f.fourLegged;
-    if (beast) { f.face *= -1; f.trailOn = true; f.leanTo = 0; void f.clip(st.clip, [[2, 60], [1, 85], [2, 85], [Math.max(2, hit - 1), 60]]); } else void f.rest(); // an animal turns and runs home
-    await s.tween(far ? 310 : 140, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, ease.inOut);
-    if (beast) { f.face *= -1; f.trailOn = false; void f.rest(); }
+    const beast = far && f.fourLegged, home = far && f.runs; // he turns and runs home
+    if (home) { f.face *= -1; f.leanTo = 0; f.startRun(); } else if (beast) { f.face *= -1; f.trailOn = true; f.leanTo = 0; void f.clip(st.clip, [[2, 60], [1, 85], [2, 85], [Math.max(2, hit - 1), 60]]); } else void f.rest(); // an animal turns and runs home
+    await s.tween(home ? f.runMs(x1 - f.homeX) * 0.9 : far ? 310 : 140, (k) => { f.x = x1 + (f.homeX - x1) * k; f.y = y1 + (f.homeY - y1) * k; f.lift = far && !home ? -Math.sin(k * Math.PI) * f.height * 0.1 : 0; }, home ? ease.linear : ease.inOut);
+    if (home) { f.face *= -1; void f.rest(); } else if (beast) { f.face *= -1; f.trailOn = false; void f.rest(); }
     f.front = false; this.aside(); f.leanTo = 0; f.lift = 0; f.squashV -= 1.1; sfx.step(this.pan(f));
     if (far) fx.dust(f.x, f.y, -dir, 3);
     await s.wait(90);
@@ -303,8 +306,8 @@ export class Director {
     for (const f of [one, two]) { f.trailOn = false; f.leanTo = 0; f.glowTo = [...C.bond, 0]; void f.rest(); }
     const back = [one, two].map((f) => [f.x, f.y]);
     two.face = -1;
-    if (two.fourLegged) void two.clip(wing, [[2, 60], [1, 90], [2, 90]]);
-    await s.tween(330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (i ? 0.45 : 0.1); }));
+    if (two.runs) two.startRun(); else if (two.fourLegged) void two.clip(wing, [[2, 60], [1, 90], [2, 90]]);
+    await s.tween(two.runs ? 480 : 330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (i ? (two.runs ? 0 : 0.45) : 0.1); }));
     this.aside();
     void two.rest();
     for (const f of [one, two]) { f.front = false; f.lift = 0; f.face = 1; f.squashV -= 1.4; fx.dust(f.x, f.y, 1, 3); }

@@ -2,7 +2,7 @@ import type { ArtId } from '../data/types';
 import { BACKDROP_FS, BLOB_FS, BODY_FS, BODY_VS, BRIGHT_FS, DOWN_FS, DRIFT_FS, FIGHTER_FS, FOREGROUND_FS, FULL_VS, LIGHTS, MIX_FS, PARTICLE_FS, PARTICLE_VS, POST_FS, QUAD_VS, RAYS_FS, RING_FS, SHADE_FS, TUFT_FS, UP_FS } from './shaders';
 import { copyTarget, dropTarget, imageTexture, loadBitmap, program, target, type Program, type Target } from './gl';
 import { Effects, K, Particles } from './particles';
-import { Fighter, loadBody, sheetId, type Body } from './fighter';
+import { Fighter, loadBody, loadMore, sheetId, type Body } from './fighter';
 import { SCENES, type SceneLook } from './scenes';
 
 // The battlefield. Owns the canvas, the clock and everyone standing on it. It knows how to move and light
@@ -159,7 +159,7 @@ export class Stage {
   body(art: ArtId): Promise<Body> {
     const id = sheetId(art);
     let p = this.bodies.get(id);
-    if (!p) { p = loadBody(this.gl, art, this.shrink); this.bodies.set(id, p); p.catch(() => this.bodies.delete(id)); }
+    if (!p) { p = loadBody(this.gl, art, this.shrink); void p.then((b) => loadMore(this.gl, art, this.shrink).then((m) => { b.more = m; })).catch(() => undefined); this.bodies.set(id, p); p.catch(() => this.bodies.delete(id)); }
     return p;
   }
   protected async attach(f: Fighter) { f.body = await this.body(f.art); }
@@ -356,8 +356,9 @@ export class Stage {
     const local = Math.max(2 * (side * 1.04 + height * 0.16), up * 1.05 + below + height * 0.16), feet = 1 - below / local;
     const px = Math.max(16, Math.min(POTS[POTS.length - 1], Math.ceil(local * f.size * this.zoom * this.res))), pot = this.pot(px);
     const u = this.use('body'), flip = f.face * B.sheet.facing;
-    this.tex(B.tex, u.uTex);
-    gl.uniform2f(u.uAtlas, B.sheet.w, B.sheet.h);
+    const X = B.more, n = f.extra, one = X && n !== null ? { mesh: X.rest[n], p: X.poses[n] } : null; // one whole drawing from the second sheet
+    this.tex(one ? X!.tex : B.tex, u.uTex);
+    gl.uniform2f(u.uAtlas, one ? X!.w : B.sheet.w, one ? X!.h : B.sheet.h);
     gl.uniform2f(u.uLocal, local, feet);
     gl.uniform1f(u.uH, height);
     const still = f.mood === 'down', rate = f.mood === 'charging' ? 5 : f.mood === 'staggered' ? 3.4 : 1.9;
@@ -370,13 +371,13 @@ export class Stage {
     gl.viewport(0, 0, px, px);
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
-    for (const [t, mesh, pose, k, left] of [[pot.a, m.a, f.a, m.ta, m.left], [pot.b, m.b, f.b, m.tb, null]] as const) {
+    for (const [t, mesh, p, k, left] of one ? [[pot.a, one.mesh, one.p, 0, null] as const] : [[pot.a, m.a, B.sheet.poses[f.a], m.ta, m.left], [pot.b, m.b, B.sheet.poses[f.b], m.tb, null]] as const) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      const p = B.sheet.poses[pose], e = this.indexFor(mesh.nx, mesh.ny);
+      const e = this.indexFor(mesh.nx, mesh.ny);
       gl.bindVertexArray(this.vaoBody);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e.buf);
-      gl.bindBuffer(gl.ARRAY_BUFFER, B.verts);
+      gl.bindBuffer(gl.ARRAY_BUFFER, one ? X!.verts : B.verts);
       gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
       gl.vertexAttribPointer(0, 2, gl.SHORT, false, 8, mesh.offset);
       gl.vertexAttribPointer(1, 2, gl.SHORT, false, 8, mesh.offset + 4);
@@ -392,7 +393,7 @@ export class Stage {
     gl.bindFramebuffer(gl.FRAMEBUFFER, pot.out.fb);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.tex(pot.a.tex, x.uA, 0); this.tex(pot.b.tex, x.uB, 1);
-    gl.uniform1f(x.uMix, m.mix); gl.uniform1f(x.uUse, use);
+    gl.uniform1f(x.uMix, one ? 0 : m.mix); gl.uniform1f(x.uUse, use);
     this.rect();
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pot.out.tex);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -456,7 +457,7 @@ export class Stage {
     }
     const u = this.use('fighter');
     bind(u);
-    gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uSeed, f.seed); gl.uniform1f(u.uLit, f.dim * (1 - 0.42 * f.aside));
+    gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uSeed, f.seed); gl.uniform1f(u.uLit, f.dim * (1 - 0.26 * f.aside));
     gl.uniform1f(u.uGrain, (d.px * d.tall) / 640);
     gl.uniform4fv(u.uTint, f.tint);
     gl.uniform3fv(u.uAmbient, L.ambient); gl.uniform3fv(u.uRim, L.rim); gl.uniform3fv(u.uRimB, L.rimBack);
@@ -474,7 +475,7 @@ export class Stage {
       gl.uniform4f(u.uFlash, r * 1.15, g * 1.15, b * 1.15, 0.46); gl.uniform4f(u.uOutline, r, g, b, 1); gl.uniform4f(u.uGlow, r, g, b, 1);
     } else { gl.uniform4fv(u.uFlash, f.flash); gl.uniform4fv(u.uOutline, f.outline); gl.uniform4fv(u.uGlow, f.glow); }
     // the smear a camera would catch
-    if (!this.calm) gl.uniform2f(u.uVel, Math.max(-0.055, Math.min(0.055, (f.vx * 0.4) / s)), Math.max(-0.055, Math.min(0.055, (f.vy * 0.4) / s)));
+    if (!this.calm) gl.uniform2f(u.uVel, Math.max(-0.055, Math.min(0.055, (f.vx * (f.running ? 0.16 : 0.4)) / s)), Math.max(-0.055, Math.min(0.055, (f.vy * 0.4) / s)));
     gl.uniform1f(u.uDissolve, f.dissolve);
     gl.uniform1f(u.uAlpha, f.alpha);
     rect(x, y);
