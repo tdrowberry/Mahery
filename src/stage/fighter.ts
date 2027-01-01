@@ -11,9 +11,10 @@ export interface Sheet {
   /** how tall a person is drawn here, and how far any pose reaches from the spot it stands on: up, down, aside */
   unit: number; reach: [number, number, number];
   poses: number[][]; anims: Record<string, Anim>; links: number[][];
-  /** a second, smaller sheet (tools/codefilm/more.mjs): first the drawings of a run, then one drawing half way through each move.
-   * stride: how far a full round of the run carries him; mid: which two drawings each one stands between */
-  more?: { w: number; h: number; scale: number; run: number; stride: number; poses: number[][]; mid: number[][] };
+  /** a second, smaller sheet (tools/codefilm/more.mjs): first the drawings of a run, then those of standing, then one drawing half way through each move.
+   * stride: how far a full round of the run carries him; mid: which two drawings each one stands between;
+   * still: for each stance, its drawing on the first sheet, the breath from top to bottom, and last a blink */
+  more?: { w: number; h: number; scale: number; run: number; stride: number; still: number[][]; poses: number[][]; mid: number[][] };
 }
 const SHEETS = atlas as unknown as Record<string, Sheet>;
 
@@ -24,7 +25,7 @@ export const sheetOf = (art: ArtId): Sheet => SHEETS[sheetId(art)];
 
 export interface Mesh { offset: number; nx: number; ny: number }
 /** the second sheet, measured in dots of the first, so that both are drawn the same way */
-export interface More { tex: WebGLTexture; verts: WebGLBuffer; w: number; h: number; run: number; stride: number; poses: number[][]; rest: Mesh[]; mid: Map<number, number> }
+export interface More { tex: WebGLTexture; verts: WebGLBuffer; w: number; h: number; run: number; stride: number; poses: number[][]; rest: Mesh[]; mid: Map<number, number>; still: Map<number, number[]> }
 export interface Body { more?: More; sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; /** see `give` in buildVerts */ give: Map<number, number>; turn: (a: number, b: number, c: number) => number }
 
 const key = (a: number, b: number) => a * 100 + b;
@@ -106,7 +107,7 @@ export async function loadMore(gl: WebGL2RenderingContext, art: ArtId, shrink: n
   }
   const verts = gl.createBuffer()!;
   gl.bindBuffer(gl.ARRAY_BUFFER, verts); gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(data), gl.STATIC_DRAW);
-  return { tex, verts, w: m.w / m.scale, h: m.h / m.scale, run: m.run, stride: m.stride, poses, rest, mid: new Map(m.mid.flatMap(([a, b], i) => [[key(a, b), m.run + i], [key(b, a), m.run + i]])) };
+  return { tex, verts, w: m.w / m.scale, h: m.h / m.scale, run: m.run, stride: m.stride, poses, rest, still: new Map(m.still.map(([at, ...l]) => [at, l])), mid: new Map(m.mid.flatMap(([a, b], i) => { const at = m.poses.length - m.mid.length + i; return [[key(a, b), at], [key(b, a), at]]; })) };
 }
 
 export type Sign = 'poison' | 'bleed' | 'regen' | 'blur' | 'guard' | 'rot' | 'marked' | 'strong';
@@ -243,11 +244,21 @@ export class Fighter {
   /** how long it takes to cover this much ground at a run */
   runMs(dist: number) { return Math.min(560, Math.max(260, (Math.abs(dist) / Math.max(1, (this.body?.more?.stride ?? 600) * this.size)) * 330)); }
   startRun() { if (this.runs) { this.a = this.b = this.stand; this.queue = []; this.left.k = 0; this.t = 0; this.gait = 0; this.done?.(); this.done = null; } }
+  /** Standing: breathing and blinking, drawn. It begins where he came to rest, so nothing jumps. */
+  private air = 0; private breaths = 0;
+  /** true while a drawn breath is showing */
+  get breathing() { return this.a === this.b && this.gait < 0 && !this.drawn && this.mood === 'idle' && !!this.body?.more?.still.has(this.a); }
+  /** set for people who want little movement */
+  calm = false;
   /** the drawing of the second sheet to show just now, if it is one of those */
   get extra(): number | null {
     const m = this.body?.more;
     if (!m || this.drawn) return null;
     if (this.gait >= 0) return Math.floor((this.gait % 1) * m.run) % m.run;
+    if (this.breathing && !this.calm) {
+      const l = m.still.get(this.a)!, n = l.length - 1, turn = 2 * (n - 1), k = Math.floor(this.air * turn) % turn;
+      return k === 0 && this.breaths % 2 === 1 ? l[n] : l[k < n ? k : turn - k];
+    }
     const i = this.a === this.b ? undefined : m.mid.get(key(this.a, this.b)), e = this.bend();
     return i !== undefined && e > 0.22 && e < 0.78 ? i : null;
   }
@@ -287,6 +298,7 @@ export class Fighter {
     if (dt > 0) { const s = 1 / 60 / dt, e = Math.min(1, dt * 40); this.vx += ((Number.isNaN(this.px) ? 0 : (nx - this.px) * s) - this.vx) * e; this.vy += ((Number.isNaN(this.px) ? 0 : (ny - this.py) * s) - this.vy) * e; }
     if (this.gait >= 0 && !Number.isNaN(this.px)) this.gait += Math.abs(nx - this.px) / Math.max(1, this.body!.more!.stride * this.size);
     this.px = nx; this.py = ny;
+    if (this.breathing) { this.air += dt / (this.hurt ? 1.5 : 2.3 + (this.seed % 1) * 0.5); if (this.air >= 1) { this.air -= 1; this.breaths++; } } else { this.air = 0; }
     this.aside += (this.asideTo - this.aside) * Math.min(1, real * 9);
     this.flash[3] = Math.max(0, this.flash[3] - real * 6);
     for (let i = 0; i < 4; i++) this.glow[i] += (this.glowTo[i] - this.glow[i]) * Math.min(1, dt * 7);

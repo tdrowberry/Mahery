@@ -16,7 +16,8 @@ describe('how a fighter stands', () => {
   });
   it.each(all)('%s has a run, and a drawing in the middle of every blow', (_, s) => {
     const m = s.more!, has = new Set(m.mid.map(([a, b]) => `${a}>${b}`));
-    expect(Math.max(m.w, m.h)).toBeLessThanOrEqual(4096); expect(m.stride).toBeGreaterThan(100); expect(m.poses.length).toBe(m.run + m.mid.length);
+    expect(Math.max(m.w, m.h)).toBeLessThanOrEqual(4096); expect(m.stride).toBeGreaterThan(100); expect(m.poses.length).toBe(m.run + m.still.flatMap((l) => l.slice(1)).length + m.mid.length);
+    for (const n of ['idle', 'hurt', 'guard']) if (s.anims[n]) expect(m.still.some(([at]) => at === s.anims[n].at)).toBe(true);
     for (const [x, y, w, h] of m.poses) { expect(x + w).toBeLessThanOrEqual(m.w); expect(y + h).toBeLessThanOrEqual(m.h); }
     for (const [n, a] of Object.entries(s.anims)) if (!['idle', 'death', 'hurt', 'guard', 'win'].includes(n)) for (let i = 0; i < 5; i++) expect(has.has(`${a.at + i}>${a.at + i + 1}`)).toBe(true);
   });

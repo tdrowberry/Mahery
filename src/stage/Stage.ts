@@ -356,15 +356,16 @@ export class Stage {
     const local = Math.max(2 * (side * 1.04 + height * 0.16), up * 1.05 + below + height * 0.16), feet = 1 - below / local;
     const px = Math.max(16, Math.min(POTS[POTS.length - 1], Math.ceil(local * f.size * this.zoom * this.res))), pot = this.pot(px);
     const u = this.use('body'), flip = f.face * B.sheet.facing;
+    f.calm = this.calm;
     const X = B.more, n = f.extra, one = X && n !== null ? { mesh: X.rest[n], p: X.poses[n] } : null; // one whole drawing from the second sheet
     this.tex(one ? X!.tex : B.tex, u.uTex);
     gl.uniform2f(u.uAtlas, one ? X!.w : B.sheet.w, one ? X!.h : B.sheet.h);
     gl.uniform2f(u.uLocal, local, feet);
     gl.uniform1f(u.uH, height);
     const still = f.mood === 'down', rate = f.mood === 'charging' ? 5 : f.mood === 'staggered' ? 3.4 : 1.9;
-    gl.uniform1f(u.uTime, this.time + f.seed); gl.uniform1f(u.uLoose, still || this.calm ? 0 : 1);
-    gl.uniform1f(u.uBreath, still ? 0 : breathOf(this.time * rate + f.seed));
-    gl.uniform1f(u.uSway, still ? 0 : (Math.sin(this.time * 0.9 + f.seed * 1.7) * 0.7 + Math.sin(this.time * 0.37 + f.seed) * 0.5) * 0.014);
+    gl.uniform1f(u.uTime, this.time + f.seed); gl.uniform1f(u.uLoose, still || this.calm || X ? 0 : 1);
+    gl.uniform1f(u.uBreath, still || (X && f.breathing) ? 0 : breathOf(this.time * rate + f.seed));
+    gl.uniform1f(u.uSway, still || X ? 0 : (Math.sin(this.time * 0.9 + f.seed * 1.7) * 0.7 + Math.sin(this.time * 0.37 + f.seed) * 0.5) * 0.014);
     const four = B.sheet.front + B.sheet.back > height * 0.85 ? 0.4 : 1, lean = Math.max(-0.26, Math.min(0.26, f.lean * four)); // an animal on four legs hardly tips
     gl.uniform1f(u.uLean, lean * flip); gl.uniform1f(u.uWhip, Math.max(-0.1, Math.min(0.1, (f.whip - f.lean) * 0.5)) * four * flip);
     gl.uniform1f(u.uSquash, f.squash);
