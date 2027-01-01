@@ -32,7 +32,7 @@ export const shape = (c, p, close = true, k = .5) => {
 export const fill = (c, p, col, k = 1) => { c.beginPath(); shape(c, p, true, k); c.fillStyle = col; c.fill(); };
 export const poly = (c, p, col) => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath(); c.fillStyle = col; c.fill(); };
 /** a stroke that swells and thins: points, and the width at each */
-export const ribbon = (c, p, w, col, smooth = 1) => {
+export const ribbon = (c, p, w, col, smooth = .5) => {
   const l = [], r = [];
   for (let i = 0; i < p.length; i++) { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, n = w[i] / 2; l.push([p[i][0] - dy / d * n, p[i][1] + dx / d * n]); r.unshift([p[i][0] + dy / d * n, p[i][1] - dx / d * n]); }
   fill(c, [...l, ...r], col, smooth);
