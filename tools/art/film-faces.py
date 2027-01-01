@@ -24,7 +24,7 @@ def drawn(q, id, dx, dy):
     q[y0:y0 + n, x0:x0 + n] = cv2.resize(b.clip(0, 255).astype(np.uint8), (n, n), interpolation=cv2.INTER_AREA); return q
 def one(id):
     if id != 'n-bye' and not os.path.exists(KEEP + id + '.mp4'): shutil.copy(ART + id + '.mp4', KEEP + id + '.mp4')
-    v = loops.read(ART + 'f10.mp4' if id == 'n-bye' else KEEP + id + '.mp4') # his goodbye is the picture of him in the doorway, once he is no longer afraid
+    v = loops.read(KEEP + 'before-f10.mp4' if id == 'n-bye' else KEEP + id + '.mp4') # his goodbye is the picture of him in the doorway, once he is no longer afraid
     (x, y, w, h), pulls, lids = FACES[id]; ref = v[0][y:y + h, x:x + w]; H, W = v.shape[1:3]; Y, X = np.mgrid[0:H, 0:W].astype(np.float32); out = []; at = []
     for f in v: r = cv2.matchTemplate(f[y - 14:y + h + 14, x - 14:x + w + 14], ref, cv2.TM_CCOEFF_NORMED); _, _, _, p = cv2.minMaxLoc(r); at.append((p[0] - 14, p[1] - 14))
     at = np.array(at, np.float32); at = np.stack([np.convolve(np.pad(at[:, i], 3, mode='edge'), np.ones(7) / 7, 'valid') for i in (0, 1)], 1)

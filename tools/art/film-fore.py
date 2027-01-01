@@ -64,7 +64,7 @@ def main():
         cv2.imwrite(f'{OUT}fore-{id}-f.webp', np.dstack([c, q * 255]).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 80])
         data['fore-' + id] = {'f': dict(h=H, w=W, face=1, neck=[W / 2, H / 2], waist=H / 2, hip=9e3, eyes=[], mouth=None, chin=H, arms=[], legs=[], head=H, parts=[[0, 0, W, H, 0, 0]], sheet=[W, H])}
     # two lights in the grass, which is all that he sees of what follows him
-    a = cv2.imread(ROOT + '/public/art/movie/p17.webp').astype(np.float32); h, w = a.shape[:2]; l = a.max(2); ys, xs = np.where(l > 120); x0, x1, y0, y1 = xs.min() - 26, xs.max() + 26, ys.min() - 22, ys.max() + 22; c = a[y0:y1, x0:x1]; m = c.max(2, keepdims=True); al = np.clip((m - 12) / 110, 0, 1); h, w = c.shape[:2]
+    a = cv2.imread(ROOT + '/tools/art/footage/before-p17.webp').astype(np.float32); h, w = a.shape[:2]; l = a.max(2); ys, xs = np.where(l > 120); x0, x1, y0, y1 = xs.min() - 26, xs.max() + 26, ys.min() - 22, ys.max() + 22; c = a[y0:y1, x0:x1]; m = c.max(2, keepdims=True); al = np.clip((m - 12) / 110, 0, 1); h, w = c.shape[:2]
     cv2.imwrite(f'{OUT}eyes-f.webp', np.dstack([(c / np.maximum(al, .05)).clip(0, 255), al * 255]).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])
     data['eyes'] = {'f': dict(h=h, w=w, face=0, neck=[w / 2, h / 2], waist=h / 2, hip=9e3, eyes=[], mouth=None, chin=h, arms=[], legs=[], head=h, parts=[[0, 0, w, h, 0, 0]], sheet=[w, h])}
     json.dump(data, open(DATA, 'w'), separators=(',', ':'))
