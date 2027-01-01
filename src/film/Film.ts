@@ -241,7 +241,7 @@ export class Film extends Stage {
   private cloud(a: Extract<Act, { do: 'dust' | 'puff' }> & { dir?: 1 | -1 }, x: number, y: number, H: number) {
     const P = PLACES[this.shot?.lit ?? 'gulch'], R = Math.random, s = (a.s ?? (a.do === 'dust' ? 0.1 : 0.03)) * H, p = this.particles; if (this.calm) return;
     if (a.do === 'puff') { const d = a.dir ?? 1; for (let i = 0; i < 3; i++) p.add({ x: x + d * i * s * 0.5, y: y + i * s * 0.1, vx: d * s * (3.2 - i * 0.7), vy: s * (0.7 - R() * 0.5), size: s * (0.5 + 0.2 * i), grow: s * 0.8, drag: 2.4, kind: K.cloud, life: 0.95 + 0.15 * i, delay: i * 0.05, color: [0.93, 0.93, 0.95], alpha: 0.5, add: false, fadeIn: 0.1, rot: R() * 0.6 }); return; }
-const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.4 + 0.72) * P.light[i]))) as RGB, n = a.n ?? 1;
+const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.25 + 0.62) * P.light[i]))) as RGB, n = a.n ?? 1;
     for (let i = 0; i < n * 4; i++) { const k = [-1, 1, -0.45, 0.5][i % 4], far = Math.abs(k); p.add({ x: x + k * s * 0.9, y: y - s * 0.25, vx: k * s * (4.5 + R()), vy: -s * (0.35 + (1 - far) * 1.3), gravity: s * 0.35, size: s * (far > 0.9 ? 0.75 : 1.05) * (0.85 + R() * 0.3), stretch: 1.35, grow: s * 0.55, drag: 3.6, kind: K.cloud, life: (far > 0.9 ? 0.95 : 0.7) + R() * 0.25, delay: far > 0.9 ? 0 : 0.03, color: c, alpha: 0.96, add: false, rot: R() * 0.3 }); }
   }
 
