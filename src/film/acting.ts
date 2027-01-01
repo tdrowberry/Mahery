@@ -50,3 +50,14 @@ export const pricks = (at: number, x = 0.6, y = 0): Key[] => [{ ears: 1, lids: 0
 export const snarl = (at: number): Key[] => [{ ears: -1, brow: -1, at, ms: 180 }, { jaw: 1, head: 7, gaze: [0.5, 0], lids: 0.2, at: at + 120, ms: 220 }, { jaw: 0.75, at: at + 420, ms: 500 }];
 /** it lets its head down, and the ears with it */
 export const sinks = (at: number): Key[] => [{ ears: -0.8, at, ms: 500 }, { head: 15, lids: 0.55, gaze: [0, 0.8], at: at + 200, ms: 1100 }];
+
+/** What somebody does who has not been told to do anything: small, and never the same from one face to the next. It always comes back to how he was set. */
+export function atRest(a: { who: string; x: number; brow?: number; lids?: number; head?: number; gaze?: [number, number] }): Key[] {
+  const g = a.gaze ?? [0, 0], lids = a.lids ?? 0, head = a.head ?? 0, brow = a.brow ?? 0, back = (at: number): Key => ({ gaze: g, at, ms: 130 });
+  const blinks = (at: number, long: number): Key[] => [{ lids: 1, at, ms: 170 }, { lids, at: at + 170 + long, ms: 280 }];
+  const n = ([...a.who].reduce((s, c) => s + c.charCodeAt(0), 0) + Math.round(a.x * 50)) % 4;
+  if (n === 0) return [...blinks(1300, 120), { gaze: [g[0] * 0.4, 0.55], at: 2500, ms: 140 }, { head: head + 4, at: 2600, ms: 600 }, back(3900), { head, at: 4000, ms: 500 }];
+  if (n === 1) return [{ gaze: [-0.55, g[1]], at: 1000, ms: 130 }, { head: head - 2, at: 1120, ms: 420 }, back(2200), { head: head + 2, brow: brow * 1.25, at: 2300, ms: 400 }, ...blinks(3600, 60)];
+  if (n === 2) return [{ head: head + 5, at: 700, ms: 700 }, ...blinks(2100, 180), { head: head - 2, brow: brow + 0.15, at: 2700, ms: 600 }];
+  return [{ lids: Math.min(0.6, lids + 0.3), head: head + 6, at: 1100, ms: 800 }, { lids, head, gaze: [g[0], g[1] - 0.15], at: 2900, ms: 420 }, back(4300)];
+}

@@ -21,6 +21,7 @@ import type { Act, Cam, RGB, Shot } from './types';
 interface Pic { tex: WebGLTexture; w: number; h: number }
 type Tween = { t: number; ms: number; e: (k: number) => number; fn: (k: number) => void };
 const smooth = (a: number, b: number, v: number) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+const isBeast = (id: string) => /^(bear|moose|boar|elk|platypus|mountainLion|bobcat|buffalo|wolf|eagle|falcon)$/.test(id);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
@@ -135,7 +136,7 @@ export class Film extends Stage {
   private whom(shot: Shot, seen: number): number | null {
     const all = (shot.cast ?? []).filter((a) => !/^(fore-|food$|purse$)/.test(a.who) && (a.soft ?? 0) < 0.45 && !a.only).map((a) => ({ a, now: this.nowOf(a) })).filter((c) => c.now.alpha > 0.4);
     if (!all.length) return null;
-    const beast = (id: string) => /^(bear|moose|boar|elk|platypus|mountainLion|bobcat|buffalo|wolf|eagle|falcon)$/.test(id), his = all.find(({ a }) => a.who === this.about || (this.about === 'mate' && beast(a.who)));
+    const beast = isBeast, his = all.find(({ a }) => a.who === this.about || (this.about === 'mate' && beast(a.who)));
     if (his) return his.now.x;
     const xs = all.map((c) => c.now.x), lo = Math.min(...xs), hi = Math.max(...xs); if (hi - lo < seen * 0.55) return (lo + hi) / 2;
     const size = (c: (typeof all)[number]) => c.now.h * (c.a.who.startsWith('mahery') ? 1.4 : beast(c.a.who) ? 0.8 : 1);
@@ -227,13 +228,17 @@ export class Film extends Stage {
       case 'fade': this.fadeTo(a.v, a.ms, a.color); break;
       case 'cue': cue(a.cue, a.v ?? 1); break;
       case 'pose': { const l = this.asked.get(a.who) ?? []; l.push({ ...a.key, at: this.castAge + (a.key.at ?? 0) }); this.asked.set(a.who, l); break; }
-      case 'dust': case 'puff': { const [x, y, s] = this.spot(a.x, a.y); this.cloud(a, x, y, s * 2); break; }
+      case 'dust': { const [x, y, s] = this.spot(a.x, a.y); this.cloud(a, x, y, s * 2); break; }
+      case 'puff': { // out of the mouth, wherever the head is just now
+        const who = this.shot?.cast?.find((c) => c.face && !c.moves && (a.who ? c.who === a.who : isBeast(c.who))), rig = who && rigOf(who.who, rigView(who)), m = rig?.mouth; if (!who || !rig || !m || this.calm) break;
+        const now = this.nowOf(who), flip = who.look && rig.face && who.look !== rig.face ? -1 : 1, ex = rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, ey = rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length, size = now.h / rig.head, [, , mw, mh] = this.frameMap, k = Math.min(20, now.head) * (Math.PI / 180) * 0.8, dx = (Number(m[2]) - ex) * flip, dy = Number(m[3]) - ey, d = who.look ?? 1;
+        const [x, y, s] = this.spot(now.x + ((dx * Math.cos(k) - dy * Math.sin(k) * d) * size * mh) / mw + d * 0.01, now.y + (dy * Math.cos(k) + dx * Math.sin(k) * d) * size); this.cloud({ ...a, dir: d }, x, y, s * 2); break; }
       case 'light': { const [x, y, s] = this.spot(a.x, a.y); this.fx.u = s / 30; this.fx.rise(x, y, s, a.color ?? [1, 0.8, 0.5], a.n ?? 12); break; }
     }
   }
 
   /** a cloud, as the pen draws it. It is thrown out fast, slows at once, and hangs there until it wears away. */
-  private cloud(a: Extract<Act, { do: 'dust' | 'puff' }>, x: number, y: number, H: number) {
+  private cloud(a: Extract<Act, { do: 'dust' | 'puff' }> & { dir?: 1 | -1 }, x: number, y: number, H: number) {
     const P = PLACES[this.shot?.lit ?? 'gulch'], R = Math.random, s = (a.s ?? (a.do === 'dust' ? 0.1 : 0.03)) * H, p = this.particles; if (this.calm) return;
     if (a.do === 'puff') { const d = a.dir ?? 1; for (let i = 0; i < 3; i++) p.add({ x: x + d * i * s * 0.5, y: y + i * s * 0.1, vx: d * s * (3.2 - i * 0.7), vy: s * (0.7 - R() * 0.5), size: s * (0.5 + 0.2 * i), grow: s * 0.8, drag: 2.4, kind: K.cloud, life: 0.95 + 0.15 * i, delay: i * 0.05, color: [0.93, 0.93, 0.95], alpha: 0.5, add: false, fadeIn: 0.1, rot: R() * 0.6 }); return; }
 const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.4 + 0.72) * P.light[i]))) as RGB, n = a.n ?? 1;
@@ -406,7 +411,9 @@ const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.4 + 0.72) * P.ligh
     let { near, far } = now; const quiet = (v: number[]) => v.every((d) => Math.abs(d) < 0.5);
     // and the hands say it too: one gesture, held a moment, and then perhaps the other hand
     if (say > 0.01 && rig.arms.length && !a.only && !now.walk && quiet(near) && quiet(far)) { const g = gesture(t, say), v = rig.face ? 1 : 0.55; near = g.near.map((d) => d * v); far = g.far.map((d) => d * v); }
-    return { ...now, near, far, lean: now.lean + say * Math.sin(t * 1.15) * 0.9, head: now.head + nod, brow: now.brow + say * stress * 0.24, smile: now.smile + say * (0.16 * Math.sin(t * 6.1) + 0.1 * Math.sin(t * 9.7 + 2)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
+    // an ear turns to something only it can hear
+    const wake = Math.floor(t / 2.7), flick = isBeast(a.who) && at(wake, 9) > 0.1 ? Math.sin(Math.min(1, ((t / 2.7 - wake) * 2.7) / 0.34) * Math.PI) * -0.75 : 0;
+    return { ...now, ears: now.ears + flick, near, far, lean: now.lean + say * Math.sin(t * 1.15) * 0.9, head: now.head + nod, brow: now.brow + say * stress * 0.38, smile: now.smile + say * (0.16 * Math.sin(t * 6.1) + 0.1 * Math.sin(t * 9.7 + 2)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
   }
   private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean, blur = 0) {
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;

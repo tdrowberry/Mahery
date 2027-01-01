@@ -40,7 +40,7 @@ export type Act = { at?: number } & (
   | { do: 'light'; x: number; y: number; n?: number; color?: RGB }
   /** drawn clouds: dust thrown up where something heavy comes down (x, y on the ground), or breath leaving a mouth; s is its size in the picture, and dir the way it goes */
   | { do: 'dust'; x: number; y: number; s?: number; n?: number; color?: RGB }
-  | { do: 'puff'; x: number; y: number; s?: number; dir?: 1 | -1 }
+  | { do: 'puff'; /** out of whose mouth; the animal's if nobody is named */ who?: string; s?: number }
   | { do: 'flash'; v: number; color?: RGB }
   | { do: 'fade'; v: number; ms: number; color?: RGB }
   | { do: 'cue'; cue: CueName; v?: number }
