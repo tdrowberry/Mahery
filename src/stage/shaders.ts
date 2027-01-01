@@ -154,30 +154,12 @@ void main(){
   o = r*uAlpha;
 }`;
 
-/** A body's own outline laid on the ground: sharp at the feet, soft where it reaches away. */
-export const SHADOW_FS = `#version 300 es
+/** The shade somebody stands in: one flat pool, darker in the middle, with a clear edge. */
+export const SHADE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o;
-uniform sampler2D uA; uniform float uUse, uFlip, uAlpha, uFeet, uTall; uniform vec2 uTexel;
-void main(){
-  // 0 at the feet, 1 at the top of the head, however the shadow lies
-  float up = 1.-vUv.y, lod = mix(1.5, 5.4, pow(up,.6)), s = 0.;
-  vec2 uv = vec2(vUv.x, uFeet-up*uTall*1.08), px = uTexel/uUse*exp2(lod)*.55;
-  for(int i=0;i<5;i++){ vec2 q = uv + (i==0?vec2(0.):vec2(i<3?-1.:1., (i&1)==1?-1.:1.))*px;
-    q = vec2(uFlip<0. ? 1.-q.x : q.x, 1.-q.y)*uUse; if (q.x>0.&&q.x<uUse&&q.y>0.) s += textureLod(uA,q,lod).a; }
-  // thin legs still throw a dark line: hold the shadow together where it meets the feet
-  o = vec4(0.,0.,0., min(1.,s*.2*(1.+.9*exp(-up*7.)))*uAlpha*mix(1.,.12,up*up));
-}`;
-/** The dark where something touches the ground, under each foot rather than under the whole body. */
-export const CONTACT_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; out vec4 o;
-uniform sampler2D uA; uniform float uUse, uFlip, uAlpha, uFeet, uTall;
-void main(){
-  float y = vUv.y*2.-1., s=0.;
-  for(int i=0;i<3;i++){ vec2 q=vec2(uFlip<0.?1.-vUv.x:vUv.x, 1.-uFeet+uTall*(.012+.022*float(i)))*uUse; s+=textureLod(uA,q,3.4+float(i)*.6).a; }
-  o = vec4(0.,0.,0., clamp(s*.42,0.,1.)*exp(-y*y*5.)*uAlpha);
-}`;
+in vec2 vUv; out vec4 o; uniform vec4 uColor;
+void main(){ vec2 p=vUv*2.-1.; float an=atan(p.y,p.x), d=length(p)+.03*sin(an*3.+1.)+.02*sin(an*7.); float w=max(fwidth(d),.03);
+  float a=(smoothstep(.97,.97-w,d)*.62+smoothstep(.66,.66-w,d)*.38)*uColor.a; o=vec4(uColor.rgb*a,a); }`;
 
 /** Grass growing up in front of someone's feet: the picture behind them, laid back over them blade by blade. */
 export const TUFT_FS = `#version 300 es
@@ -189,14 +171,14 @@ void main(){
   vec2 p=vec2(vAt.x, uFoot-vAt.y)/uTall; // in body heights, up from the foot line
   float a=0., lit=1.;
   for(int row=0;row<4;row++){
-    float R=float(row), n=mix(92.,64.,R/3.), X=p.x+R*.371;
+    float R=float(row), n=mix(50.,36.,R/3.), X=p.x+R*.371;
     for(int k=-3;k<=3;k++){
       float id=floor(X*n)+float(k), r=hash(vec2(id,R+uSeed)), r2=hash(vec2(id+7.3,R+3.7)), r3=hash(vec2(id+1.9,R+9.1));
       float clump=smoothstep(.36,.72,vnoise(vec2(id/n*9.+R*3.1,uSeed+R)));
       float root=.004-.05*r3, h=(.02+.06*r2*r2)*(.4+.75*clump), y=(p.y-root)/h;
       if(y<0.||y>1.) continue;
-      float bend=((r-.5)*.05+.005*sin(uTime*1.6+id*.35))*y*y, w=(.0034+.0036*r)*(1.-y*y*.9);
-      float s=smoothstep(w,w*.3,abs(X-(id+.5)/n-(r3-.5)*.012-bend))*smoothstep(0.,.45,y)*clump;
+      float bend=((r-.5)*.05+.005*sin(uTime*1.6+id*.35))*y*y, w=(.0068+.006*r)*(1.-y*y*.94);
+      float s=smoothstep(w,w*.72,abs(X-(id+.5)/n-(r3-.5)*.012-bend))*smoothstep(0.,.45,y)*clump;
       if(s>a){ a=s; lit=.6+.34*y+.22*(r-.5); }
     }
   }
@@ -278,7 +260,7 @@ void main(){
   // quiet the ground the fighters stand on, so they carry the picture
   float field = smoothstep(uHorizon-.05, uHorizon+.25, vUv.y);
   float l = dot(c, vec3(.3,.59,.11));
-  c = mix(c, mix(vec3(l), c, .84)*.66, field*uDim);
+  c = mix(c, mix(vec3(l), c, .92)*.84, field*uDim);
   c *= .95+.1*drift.g*mix(1.,near,.6);   // cloud shadow crossing
   if (map.b>.02) { float s=vnoise(vec2(q.x*300.+uTime*1.3, q.y*980.-uTime*3.6))*vnoise(vec2(q.x*170.-uTime*1.9, q.y*620.+uTime*.7));
     c *= 1.+flow*.2*map.b; float g=smoothstep(.36,.86,s); c += (uSun*.7+.2)*g*g*smoothstep(.12,.5,l)*map.b*smoothstep(.0,.35,near)*.35; }
@@ -360,32 +342,31 @@ void main(){
   float d=length(vP), a=0., hot=1.; vec3 c=vC.rgb; int k=int(vKind+.5);
   if(k==0){ a=pow(clamp(1.-d,0.,1.),2.4); hot=1.+pow(clamp(1.-d*2.6,0.,1.),2.)*3.; }                                         // glow
   else if(k==1){ float w=1.-abs(vP.x); float core=pow(clamp(1.-abs(vP.y)/max(.05,w),0.,1.),2.); a=core*smoothstep(0.,.5,w); c=mix(c,vec3(1.),a*a*.55); hot=1.2+2.6*a; } // spark: a hot needle, thickest in the middle
-  else if(k==2){ float r=.86, w=mix(.16,.012,vLife); a=smoothstep(w,0.,abs(d-r)); a+=smoothstep(.0,r,d)*step(d,r)*.12; a*=.7+.6*vnoise(vec2(atan(vP.y,vP.x)*4.,vSeed)); hot=1.5; } // ring
+  else if(k==2){ float r=.86, w=mix(.16,.012,vLife); a=smoothstep(w,0.,abs(d-r)); a+=smoothstep(.0,r,d)*step(d,r)*.12; hot=1.5; } // ring
   else if(k==3){ // slash: a thin crescent, swept open along its length and fading from the tail
     float r=length(vP), an=atan(vP.y,vP.x);
     float body=smoothstep(.84,.80,r)*smoothstep(.70,.81,length(vP-vec2(0.,.15)));
     float open=smoothstep(-1.,-.55,vP.x+mix(-1.7,1.5,smoothstep(0.,.32,vLife)));
     float tail=smoothstep(-.35,.35,vP.x-mix(-1.7,1.2,smoothstep(.3,1.,vLife)));
-    float streak=.35+1.05*vnoise(vec2(r*58.,an*1.6+vSeed));
-    float lip=smoothstep(.75,.825,r);
+    float lip=smoothstep(.755,.77,r+.02*sin(an*5.+vSeed));
     float tip=smoothstep(.5,-.3,vP.y); // both ends run out to a point
-    a=body*open*tail*tip*mix(streak,1.1,lip*.6)*1.25; c=mix(c,vec3(1.),lip*.5); hot=1.+1.3*lip*(1.-vLife); }
+    a=smoothstep(.25,.4,body*open*tail*tip)*mix(.62,1.15,lip); c=mix(c,vec3(1.),lip*.75); hot=1.+1.3*lip*(1.-vLife); }
   else if(k==12){ // claw marks: three torn lines side by side
     float s=0., in_=0.;
-    for(int i=-1;i<=1;i++){ float f=float(i), y=vP.y-f*.36-.16*(1.-vP.x*vP.x)+.05*f*vP.x; float len=.92-.12*abs(f); float rag=.75+.5*vnoise(vec2(vP.x*9.+f*7.,vSeed)); float w=.115*rag*pow(max(0.,1.-abs(vP.x)/len),.6)*(1.-.75*vLife); s=max(s, smoothstep(w,w*.35,abs(y))*step(.003,w)); in_=max(in_, smoothstep(w*.5,0.,abs(y))*step(.003,w)); }
+    for(int i=-1;i<=1;i++){ float f=float(i), y=vP.y-f*.36-.16*(1.-vP.x*vP.x)+.05*f*vP.x; float len=.92-.12*abs(f); float w=.115*pow(max(0.,1.-abs(vP.x)/len),.6)*(1.-.75*vLife); s=max(s, smoothstep(w,w*.8,abs(y))*step(.003,w)); in_=max(in_, smoothstep(w*.5,w*.34,abs(y))*step(.003,w)); }
     float open=smoothstep(-1.,-.6,vP.x+mix(-1.7,1.6,smoothstep(0.,.2,vLife)));
     a=s*open*smoothstep(1.,.45,vLife); c=mix(c,vec3(1.),in_*.75*smoothstep(.6,.0,vLife)+.1); hot=1.+1.5*in_*smoothstep(.7,.0,vLife); }
-  else if(k==4){ // smoke and dust: lit from above, with a rolling edge
-    vec2 w=vP*1.7+vSeed; float n=fbm(w+vec2(0.,vLife*.9)), n2=fbm(w+vec2(.0,.22)+vec2(0.,vLife*.9)); float body=smoothstep(1.,.2,d+(n-.5)*1.05);
-    a=body*(.45+n)*1.15; c*=clamp(.86+(n-n2)*3.4-vP.y*.34,.35,1.5); c=mix(c,c*uAir*1.5,.5); }
+  else if(k==4){ // smoke and dust: round lumps with a light side and a dark one, that come apart as they go
+    float in_=1e3, hi=1e3, go=smoothstep(.25,1.,vLife); for(int i=0;i<6;i++){ float f=float(i), t=f*1.257+vSeed*3., q=hash(vec2(f,floor(vSeed*9.))), r=(i<5?.3+.14*q:.46)*(1.-go*(.5+.6*q)); vec2 m=i<5?vec2(cos(t),sin(t)*.7)*(.42+.14*go):vec2(0.); if(r>.01){ in_=min(in_,length(vP-m)-r); hi=min(hi,length(vP-m-vec2(-.06,-.14)*(1.-go))-r); } }
+    a=smoothstep(.02,-.02,in_)*1.5; c=mix(c,c*uAir,.5)*mix(1.16,.8,smoothstep(-.03,.03,hi)); }
   else if(k==5){ a=step(abs(vP.x)+abs(vP.y)*1.7,.8); c*=.6+.9*step(0.,vP.y*.6-vP.x*.4); }                                 // shard
   else if(k==6){ float w=.42*(1.-vP.x*vP.x)*(1.-.35*vP.x), y=abs(vP.y-.18*vP.x*vP.x); a=smoothstep(w,w*.7,y); c*=(.62+.5*smoothstep(.0,.05,y))*(.8+.35*sin(vP.x*46.+y*30.)*smoothstep(.05,.2,y)); } // feather / leaf
   else if(k==7){ // a blow: a torn star of light with an empty heart, opening from the middle
     float an=atan(vP.y,vP.x)/6.2832+.5, n=13., id=floor(an*n), f=abs(fract(an*n)-.5)*2., h=hash(vec2(id,floor(vSeed*9.)));
     float reach=(.42+.56*h)*(1.-pow(f,.75)*.72), open=smoothstep(.0,.35,vLife), hole=mix(-.1,.62,smoothstep(.22,1.,vLife))*(.7+.5*h);
-    a=smoothstep(reach,reach-.12,d/mix(.45,1.,open))*smoothstep(hole,hole+.16,d); float core=pow(clamp(1.-d*2.,0.,1.),1.3)*(1.-smoothstep(.1,.5,vLife));
+    a=smoothstep(reach,reach-.05,d/mix(.45,1.,open))*smoothstep(hole,hole+.05,d); float core=pow(clamp(1.-d*2.,0.,1.),1.3)*(1.-smoothstep(.1,.5,vLife));
     a=max(a*.9,core); c=mix(c,vec3(1.),clamp(.75-d*.9,0.,1.)*(1.-vLife)); hot=1.+.7*(1.-vLife)*clamp(1.-d,0.,1.); }
-  else if(k==8){ float an=atan(vP.y,vP.x); float sag=.1*pow(abs(cos(an*5.)),1.5); float sp=smoothstep(.030,.004,abs(sin(an*5.+vSeed*.0))*d*.55); float q=fract((d+sag)*5.2)-.5; float rn=smoothstep(.10,.03,abs(q))*step(.12,d); a=max(sp,rn*.8)*smoothstep(1.,.88,d+sag)*(.55+.45*vnoise(vP*9.+vSeed)); } // web
+  else if(k==8){ float an=atan(vP.y,vP.x); float sag=.1*pow(abs(cos(an*5.)),1.5); float sp=smoothstep(.030,.004,abs(sin(an*5.+vSeed*.0))*d*.55); float q=fract((d+sag)*5.2)-.5; float rn=smoothstep(.10,.03,abs(q))*step(.12,d); a=max(sp,rn*.8)*smoothstep(1.,.88,d+sag); } // web
   else if(k==9){ a=pow(clamp(1.-abs(vP.y),0.,1.),3.); float core=pow(clamp(1.-abs(vP.y)*2.4,0.,1.),2.); c=mix(c,vec3(1.),core); hot=1.+core*3.; a*=smoothstep(-1.,-.2,vP.x); }  // beam tail
   else if(k==10){ float s=length(vP*vec2(1.,.8)+vec2(0.,.2*max(0.,-vP.y))); a=smoothstep(.7,.55,s); c*=.7+.5*smoothstep(.7,.0,length(vP-vec2(.1,.15))); c+=smoothstep(.3,.0,length(vP-vec2(-.2,-.24)))*.7; }          // drop
   else if(k==11){ // ward: a shell of six-sided plates, clear in the middle, with light running over it
@@ -401,13 +382,13 @@ void main(){
   else if(k==15){ // flame: a tongue that climbs and tears
     vec2 p=vec2(vP.x,vP.y*.5+.5); float n=fbm(vec2(p.x*2.2+vSeed,p.y*2.4+vLife*3.4+vSeed)); float up=1.-p.y; // up: 0 at the root
     float b=smoothstep(.62*(1.-up*.7),.0,abs(p.x+(n-.5)*.9*up)); float f=b*smoothstep(1.05,.0,up+(.5-n)*1.2+vLife*.7)*smoothstep(0.,.12,up); f=clamp(f*1.9,0.,1.);
-    a=smoothstep(.03,.5,f); c=mix(c*vec3(.75,.35,.3), mix(c,vec3(1.,.74,.3),.45), smoothstep(.45,1.,f)); hot=.6+.55*f; }
+    a=smoothstep(.12,.17,f); c=f<.45?c*vec3(.85,.42,.34):f<.8?c:mix(c,vec3(1.,.86,.5),.6); hot=.6+.55*f; }
   else if(k==16){ // cracked ground
     float an=atan(vP.y,vP.x), arms=5.+floor(fract(vSeed)*3.), t=an/6.2832*arms+vSeed, id=floor(t), h=hash(vec2(mod(id,arms),floor(vSeed*7.)));
     float len=.5+.5*h, wob=(vnoise(vec2(d*7.+h*30.,vSeed))-.5)*.55, w=(.05+.045*h)*(1.-d/len); float line=smoothstep(w,w*.2,abs(fract(t)-.5+wob*d)*d*1.3)*step(d,len);
     a=max(line, smoothstep(.34,.0,d)*.55)*(1.-smoothstep(.6,1.,vLife)); c*=.8; }
   else if(k==17){ float y=abs(vP.y); a=pow(clamp(1.-y,0.,1.),9.)*pow(clamp(1.-abs(vP.x),0.,1.),2.2); hot=1.+a*2.5; c=mix(c,vec3(1.),a*.5); } // flare off a hard blow
-  else if(k==18){ a=smoothstep(1.,.2,d+(fbm(vP*3.+vSeed)-.5)*.7)*(1.-smoothstep(.5,1.,vLife)); }                // stain on the ground
+  else if(k==18){ a=smoothstep(.72,.66,d+(vnoise(vP*2.4+vSeed)-.5)*.5)*(1.-smoothstep(.5,1.,vLife)); }                // stain on the ground
   else if(k==19){ // a cartoon cloud: round lumps, a light side and a dark one, and it goes by coming apart into smaller ones
     float in_=1e3, hi=1e3, go=smoothstep(.3,1.,vLife); for(int i=0;i<7;i++){ float f=float(i), t=f*1.047+vSeed, q=hash(vec2(f,floor(vSeed*9.))), r=(i<6?.34+.13*q:.5)*(1.-go*(.75+.6*q)); vec2 m=i<6?vec2(cos(t),sin(t)*.72)*(.44+.16*go):vec2(0.); if(r>.01){ in_=min(in_,length(vP-m)-r); hi=min(hi,length(vP-m-vec2(-.05,.13)*(1.-go))-r); } }
     a=smoothstep(.02,-.02,in_); c*=mix(1.06,.8,smoothstep(-.05,.02,hi)); c=mix(c,c*.34,smoothstep(-.06,-.03,in_)*.8); }

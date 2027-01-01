@@ -136,7 +136,7 @@ export class Effects {
   }
   dust(x: number, y: number, dir: number, n = 6, color: RGB = this.ground) {
     const { p, u } = this;
-    for (let i = 0; i < n; i++) p.add({ x: x + rnd(-2, 2) * u, y: y - rnd(0, 0.6) * u, vx: -dir * rnd(2, 16) * u, vy: -rnd(0.5, 5) * u, size: rnd(1.8, 3.6) * u, grow: rnd(9, 17) * u, stretch: rnd(1.3, 2.1), kind: K.smoke, life: rnd(0.4, 0.8), color, alpha: 0.17, drag: 3, add: false, spin: rnd(-1, 1) });
+    for (let i = 0; i < n * 1.3; i++) p.add({ x: x + rnd(-3, 3) * u, y: y - rnd(0, 0.9) * u, vx: -dir * rnd(3, 34) * u, vy: -rnd(1, 8) * u, size: rnd(0.9, 2.3) * u, grow: rnd(1.5, 4) * u, stretch: rnd(1.1, 1.5), kind: K.smoke, life: rnd(0.35, 0.75), color, alpha: 0.5, drag: 3.4, add: false });
   }
   debris(x: number, y: number, color: RGB, n = 12, up = 1) {
     const { p, u } = this;
