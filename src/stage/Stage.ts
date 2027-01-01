@@ -159,7 +159,7 @@ export class Stage {
   body(art: ArtId): Promise<Body> {
     const id = sheetId(art);
     let p = this.bodies.get(id);
-    if (!p) { p = loadBody(this.gl, art, this.shrink); void p.then((b) => loadMore(this.gl, art, this.shrink).then((m) => { b.more = m; })).catch(() => undefined); this.bodies.set(id, p); p.catch(() => this.bodies.delete(id)); }
+    if (!p) { p = loadBody(this.gl, art, this.shrink); void p.then((b) => { b.soon = loadMore(this.gl, art, this.shrink).then((m) => { b.more = m; }).catch(() => undefined); }).catch(() => undefined); this.bodies.set(id, p); p.catch(() => this.bodies.delete(id)); }
     return p;
   }
   protected async attach(f: Fighter) { f.body = await this.body(f.art); }

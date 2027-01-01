@@ -780,12 +780,18 @@ export class Director {
     this.placeAll(state);
     const all = [...s.fighters.values()];
     for (const f of all) { f.x = f.homeX + (f.side === 'player' ? -1 : 1) * s.w * 0.34; f.alpha = 0; }
+    // give the running drawings a moment to arrive, but never keep a fight waiting for them
+    await Promise.race([Promise.all(all.map((f) => f.body?.soon)), new Promise((r) => setTimeout(r, 1200))]);
     await Promise.all(all.map(async (f, i) => {
       await s.wait(120 + i * 95);
       const x0 = f.x;
       f.leanTo = (f.side === 'player' ? 1 : -1) * 0.12; f.trailOn = true;
       sfx.whoosh(this.pan(f), 0.6);
-      await s.tween(420, (k) => { f.x = x0 + (f.homeX - x0) * k; f.alpha = Math.min(1, k * 2); f.lift = -Math.abs(Math.sin(k * Math.PI * 2)) * f.height * 0.05; }, ease.out);
+      if (f.runs) {
+        f.trailOn = false; f.leanTo = 0; f.startRun();
+        await s.tween(f.runMs(f.homeX - x0) * 1.15, (k) => { f.x = x0 + (f.homeX - x0) * k; f.alpha = Math.min(1, k * 4); }, ease.linear);
+        void f.rest();
+      } else await s.tween(420, (k) => { f.x = x0 + (f.homeX - x0) * k; f.alpha = Math.min(1, k * 2); f.lift = -Math.abs(Math.sin(k * Math.PI * 2)) * f.height * 0.05; }, ease.out);
       f.trailOn = false; f.leanTo = 0; f.lift = 0; f.squashV -= 1.8;
       s.fx.dust(f.x, f.y, f.side === 'player' ? 1 : -1, 5); sfx.step(this.pan(f));
     }));
