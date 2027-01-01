@@ -272,6 +272,15 @@ if SHOT != 'run': # the plates behind the drawn close shots: past his shoulder t
     else: cam.location = FIRE + Vector((-.1, -1.3, .95)); aim = way(END - 9) + Vector((0, 0, 1.0)); cd.lens = 34; cd.dof.focus_distance = 4.4; cd.dof.aperture_fstop = 1.2
     cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
 
+else: # the boy and his flames are drawn by hand on top, so they stay out of this picture; where they belong in it goes into track.json
+    import json; from bpy_extras.object_utils import world_to_camera_view as see
+    for o in [*Bd.children_recursive, *[q[0] for q in flames]]: o.hide_render = True
+    S.render.resolution_x, S.render.resolution_y = 1344, 598; track = []
+    for f in range(0, LAST):
+        S.frame_set(f); row = []
+        for p, up in ((BOY, 1.0), (FIRE, 1.0)): a, b = (see(S, cam, p + Vector((0, 0, z))) for z in (0, up)); row += [round(a.x, 5), round(1 - a.y, 5), round(a.y * -1 + b.y, 5), round(a.z, 3)]
+        track.append(row)
+    json.dump(track, open(f'{OUT}/track.json', 'w'))
 S.render.engine = 'CYCLES'; y = S.cycles; y.device = 'CPU'; y.samples = SAMPLES; y.use_adaptive_sampling = True; y.adaptive_threshold = .06; y.use_denoising = True; y.denoiser = 'OPENIMAGEDENOISE'; y.max_bounces = 2; y.diffuse_bounces = 0; y.glossy_bounces = 0; y.transmission_bounces = 0; y.transparent_max_bounces = 10; y.caustics_reflective = y.caustics_refractive = False; y.sample_clamp_indirect = 2
 S.render.use_motion_blur = True; S.render.motion_blur_shutter = .3; S.render.use_persistent_data = True; S.render.resolution_x, S.render.resolution_y = 1344, 598; S.render.resolution_percentage = PCT; S.view_settings.view_transform = 'Standard'; S.render.image_settings.file_format = 'PNG'; S.render.threads_mode = 'FIXED'; S.render.threads = int(__import__('os').environ.get('THREADS', 4))
 print('built', len(C.objects), 'jump', JUMP, LAND, flush=True)
