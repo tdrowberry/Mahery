@@ -34,6 +34,8 @@ const lightOf = (P: Place): SceneLook => { const by = (c: RGB, k: number) => c.m
 const SKIN: Record<string, [number, number, number, number]> = Object.fromEntries((['sessik', 'enemy-snake'] as const).map((id) => [id, [0.84, 1.08, 0.82, 0.42]]).concat((['vethra', 'enemy-spider'] as const).map((id) => [id, [0.98, 0.92, 1.12, 0.36]]) as never, [['oldChief', [1.0, 0.95, 0.88, 0.2]]] as never));
 const LIGHT = Object.fromEntries(Object.entries(PLACES).map(([id, P]) => [id, lightOf(P)])) as Record<PlaceId, SceneLook>;
 
+/** places painted in brush strokes: no pen over them (tools/film3d/game.py) */
+const PAINTED = /^(at-|p\d|(c1a|c1c|c2a|c2e|c3a|c5a|c5f|c5q|f01|c3h|n-bank|n-fire|n-ice|n-snownight|n-tree|n-web|n-ridge|n-path)$)/;
 export class Film extends Stage {
   private shot: Shot | null = null;
   private lk: Look = LOOKS.film;
@@ -309,7 +311,7 @@ const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.25 + 0.62) * P.lig
       const now = this.nowOf(a); if (now.alpha < 0.01) continue;
       if (a.moves) this.drawDouble(a, now, shot); else this.drawPuppet(a, now, shot, i);
       // feet sink into snow, and into long grass
-      if (!a.face && (shot.lit === 'ice' || shot.lit === 'icenight')) { const [mx, my, mw, mh] = this.frameMap, r = now.h * mh * 0.2, c: RGB = shot.lit === 'ice' ? [0.86, 0.9, 0.95] : [0.2, 0.32, 0.62]; this.blob(mx + now.x * mw, my + (now.y + 0.012) * mh, r, r * 0.13, [...c, 0.95 * now.alpha]); this.blob(mx + now.x * mw - r * 0.3, my + (now.y + 0.004) * mh, r * 0.6, r * 0.1, [...c, 0.8 * now.alpha]); }
+      if (!a.face && (shot.lit === 'ice' || shot.lit === 'icenight')) { const [mx, my, mw, mh] = this.frameMap, r = now.h * mh * 0.2, c: RGB = shot.lit === 'ice' ? [0.86, 0.9, 0.95] : [0.42, 0.55, 0.85]; this.blob(mx + now.x * mw, my + (now.y + 0.012) * mh, r, r * 0.13, [...c, 0.95 * now.alpha]); this.blob(mx + now.x * mw - r * 0.3, my + (now.y + 0.004) * mh, r * 0.6, r * 0.1, [...c, 0.8 * now.alpha]); }
     }
   }
   /** What stands between them and us. It is placed on the screen, and moves further than they do when the camera moves, because it is nearer. */
@@ -422,7 +424,7 @@ const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.25 + 0.62) * P.lig
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;
     this.tex(pic.tex, u.uTex);
     gl.uniform2f(u.uSize, pic.w, pic.h); gl.uniform4f(u.uMap, mx / this.w, my / this.h, mw / this.w, mh / this.h); gl.uniform1f(u.uFlip, flip ? -1 : 1);
-    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uInk, this.shot?.memory || /^p\d/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uPen, /^at-/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uLow, this.low); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform4f(u.uMist, ...this.mist(this.shot)); gl.uniform1f(u.uShaft, this.shot?.lit ? PLACES[this.shot.lit].shaft : 0);
+    gl.uniform3f(u.uTone, L.tone[0] * b, L.tone[1] * b, L.tone[2] * b); gl.uniform1f(u.uSat, L.sat); gl.uniform1f(u.uCrisp, 0.55); gl.uniform1f(u.uBlur, blur); gl.uniform1f(u.uInk, PAINTED.test(this.shot?.clip ?? '') || this.shot?.memory ? 0 : 1); gl.uniform1f(u.uPen, /^at-/.test(this.shot?.clip ?? '') ? 0 : 1); gl.uniform1f(u.uLow, this.low); gl.uniform1f(u.uTime, this.calm ? 0 : this.time); gl.uniform4f(u.uMist, ...this.mist(this.shot)); gl.uniform1f(u.uShaft, this.shot?.lit ? PLACES[this.shot.lit].shaft : 0);
     gl.uniform4f(u.uView, this.w / 2, this.h / 2, 1, 0); gl.uniform2f(u.uStage, this.w, this.h); gl.uniform4f(u.uRect, 0, 0, this.w, this.h);
     if (u.uSkew) gl.uniform2f(u.uSkew, 0, 0);
     this.rect();
