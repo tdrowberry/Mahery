@@ -89,17 +89,19 @@ export class Director {
         let j = i + 1;
         while (j < ev.length && !['act', 'skip', 'phase'].includes(ev[j].t)) j++;
         // Poison and mending at the end of a turn come after the fighter is back home.
-        const own = ev.slice(i + 1, j);
+        const own = ev.slice(i + 1, j).filter((x) => x.t !== 'end'); let over = ev.slice(i + 1, j).filter((x) => x.t === 'end'); // the fight is only won once he is back in his place
         const mate = ev[j];
         if (e.bond && mate?.t === 'act' && mate.bond) {
           let k = j + 1;
           while (k < ev.length && !['act', 'skip', 'phase'].includes(ev[k].t)) k++;
-          await this.together(e, own, mate, ev.slice(j + 1, k), state);
+          const rest = ev.slice(j + 1, k); over = [...over, ...rest.filter((x) => x.t === 'end')];
+          await this.together(e, own, mate, rest.filter((x) => x.t !== 'end'), state);
           i = k;
         } else {
           await this.act(e, own, state);
           i = j;
         }
+        for (const x of over) await this.outcome(x, state, null);
       } else { await this.outcome(e, state, null); i++; }
     }
     this.hush();
