@@ -8,10 +8,15 @@ makes or mends a figure (those write the painted ones). Names as arguments do on
 """
 import json, os, sys
 import cv2, numpy as np
+from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..'); SRC = os.path.join(ROOT, 'tools/art/painted'); OUT = os.path.join(ROOT, 'public/art/cast')
 # animals are drawn with a pen already, in short strokes: only the strong ones are kept
 BEASTS = 'bear moose boar elk platypus mountainLion bobcat buffalo wolf eagle falcon'.split()
 INK = np.array([.085, .055, .09])
+
+def save(name, a, q):
+    # the outline takes most of the room; half its exactness looks the same
+    Image.fromarray(cv2.cvtColor(a, cv2.COLOR_BGRA2RGBA)).save(os.path.join(OUT, name), quality=q, alpha_quality=50, method=6)
 
 def st(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -46,18 +51,19 @@ def ink(a, scale=1.7, bands=4, sig=1.35, gain=1.12, sat=1.18, thr=.024, line=1.6
     out = (c * 255).clip(0, 255).astype(np.uint8); al8 = (al * 255).clip(0, 255).astype(np.uint8)
     return np.dstack([out, al8])
 
-USED = ('idle', 'death', 'claw', 'cast', 'hurt')
+# the clips the film takes its poses from, of people and of animals; the rest of the sheet stays empty (script.test.ts checks)
+USED, TAME = ('idle', 'death', 'claw', 'cast', 'hurt'), ('idle', 'death', 'primary', 'special')
 def fights(args, i, n):
     atlas = json.load(open(os.path.join(ROOT, 'src/data/fighterAtlas.json')))
-    for who in [k for k in atlas if not k.startswith('beast-') and (not args or k in args)][i::n]:
+    for who in [k for k in atlas if (k == 'beast-raven' or not k.startswith('beast-')) and (not args or k in args)][i::n]:
         a = cv2.imread(os.path.join(ROOT, f'public/art/fighters/{who}.webp'), cv2.IMREAD_UNCHANGED); beast = who in BEASTS; out = np.zeros_like(a)
         for name, clip in atlas[who]['anims'].items():
-            if not beast and name not in USED: continue
+            if name not in (TAME if beast or who.startswith('beast-') else USED): continue
             for p in atlas[who]['poses'][clip['at']:clip['at'] + (1 if name in ('hurt', 'guard', 'win') else 6)]:
                 x, y, w, h = p[:4]; m = 12; cut = cv2.copyMakeBorder(a[y:y + h, x:x + w], m, m, m, m, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
                 big = ink(cut, scale=2, line=2.1, sig=1.5, **({'thr': .05, 'sat': 1.2, 'gain': 1.18, 'strength': .85} if beast else {})); f = big.astype(np.float32); f[..., :3] *= f[..., 3:] / 255
                 f = cv2.resize(f, (w + 2 * m, h + 2 * m), interpolation=cv2.INTER_AREA); f[..., :3] = (f[..., :3] * 255 / np.maximum(f[..., 3:], 1)).clip(0, 255); out[y:y + h, x:x + w] = f[m:-m, m:-m].round().astype(np.uint8)
-        cv2.imwrite(os.path.join(OUT, f'fight-{who}.webp'), out, [cv2.IMWRITE_WEBP_QUALITY, 74])
+        save(f'fight-{who}.webp', out, 72)
 
 def main():
     args = [x for x in sys.argv[1:] if not x.startswith('--')]; part = next((x[7:] for x in sys.argv if x.startswith('--part=')), '0/1'); i, n = map(int, part.split('/')); cv2.setNumThreads(1)
@@ -65,6 +71,6 @@ def main():
     for f in sorted(x for x in os.listdir(SRC) if x.endswith('.webp') and (not args or x[:-5] in args))[i::n]:
         a = cv2.imread(os.path.join(SRC, f), cv2.IMREAD_UNCHANGED); who = f[:-5].rsplit('-', 1)[0]
         beast = who in BEASTS; o = ink(a, **({'thr': .05, 'sat': 1.2, 'gain': 1.18, 'strength': .85} if beast else {}))
-        cv2.imwrite(os.path.join(OUT, f), o, [cv2.IMWRITE_WEBP_QUALITY, 80])
+        save(f, o, 80)
 
 if __name__ == '__main__': main()

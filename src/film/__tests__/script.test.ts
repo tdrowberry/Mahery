@@ -8,16 +8,18 @@ import { getScene, PROLOGUE_WAKE, SCENES } from '../../data/story';
 import type { ArtId } from '../../data/types';
 import ATLAS from '../../data/fighterAtlas.json';
 import { clipOf } from '../footage';
-import type { Beat } from '../kit';
+import { picturesOf, type Beat } from '../kit';
 import { rigOf } from '../puppets';
 import { sheetId } from '../../stage/fighter';
 
+/** the people, as against the animals: film-ink.py draws other poses of theirs */
+const ENEMIES_LIKE = /^(enemy-|oldChief|clanWarrior)/;
 const everyScene = (): [string, Beat[]][] => [['prologue.wake', PROLOGUE_WAKE], ...ANIMAL_ORDER.flatMap((a) => Object.keys(SCENES).map((id): [string, Beat[]] => [`${id} (${a})`, getScene(id, getAnimal(a))]))];
 
 describe('the film can be shown', () => {
   it('every piece of footage is there, with its first frame and somewhere for a phone to look', () => {
     const lost = new Set<string>();
-    for (const [, beats] of everyScene()) for (const { shot } of beats) if (shot?.clip) {
+    for (const [, beats] of everyScene()) for (const shot of beats.flatMap(picturesOf)) if (shot.clip) {
       const c = clipOf(shot.clip), at = `public/art/movie/${shot.clip}`;
       if (!c || !existsSync(`${at}.webp`) || (!c.still && !existsSync(`${at}.mp4`))) { lost.add(shot.clip); continue; }
       if (!(c.w > 0 && c.h > 0 && (c.still || c.ms > 800) && c.at.every((n) => n >= 0 && n <= 1))) lost.add(`${shot.clip}: odd measurements`);
@@ -27,10 +29,13 @@ describe('the film can be shown', () => {
   });
   it('everyone in a shot has been drawn, and can do what is asked of them', () => {
     const lost = new Set<string>();
-    for (const [id, beats] of everyScene()) for (const b of beats) for (const a of b.shot?.cast ?? []) {
+    for (const [id, beats] of everyScene()) for (const a of beats.flatMap(picturesOf).flatMap((x) => x.cast ?? [])) {
       if (a.moves) {
         const sheet = (ATLAS as unknown as Record<string, { anims: Record<string, { at: number }>; poses: unknown[] }>)[sheetId(a.who as ArtId)];
         if (!sheet) { lost.add(`${id}: nobody fights as ${a.who}`); continue; }
+        if (!existsSync(`public/art/cast/fight-${sheetId(a.who as ArtId)}.webp`)) lost.add(`${id}: ${a.who} has not been inked`);
+        const inked = a.who.startsWith('mahery') || ENEMIES_LIKE.test(a.who) ? ['idle', 'death', 'claw', 'cast', 'hurt'] : ['idle', 'death', 'primary', 'special'];
+        for (const [clip] of a.moves) if (!inked.includes(clip)) lost.add(`${id}: ${a.who} has no inked ${clip}`);
         for (const [clip, frame] of a.moves) if (!sheet.anims[clip] || frame > 5 || !sheet.poses[sheet.anims[clip].at + frame]) lost.add(`${id}: ${a.who} has no ${clip} ${frame}`);
       } else {
         const v = a.view ?? 'f', view = rigOf(a.who, v) !== rigOf(a.who, 'f') ? v : 'f';
@@ -41,11 +46,22 @@ describe('the film can be shown', () => {
   });
   it('only one Mahery is ever seen: the one who carries this player’s animal', () => {
     const wrong = new Set<string>();
-    for (const [id, beats] of everyScene()) for (const b of beats) for (const a of b.shot?.cast ?? []) {
+    for (const [id, beats] of everyScene()) for (const a of beats.flatMap(picturesOf).flatMap((x) => x.cast ?? [])) {
       const m = /mahery-(\w+)/.exec(a.who)?.[1];
       if (m && id !== 'prologue.wake' && !id.endsWith(`(${m})`)) wrong.add(`${id}: ${a.who}`);
     }
     expect([...wrong]).toEqual([]);
+  });
+  it('cuts inside a line come in order, and each is up long enough to be seen', () => {
+    for (const [id, beats] of everyScene()) for (const b of beats) (b.then ?? []).reduce((was, [at]) => { expect(at - was, `${id}: ${b.text}`).toBeGreaterThanOrEqual(800); return at; }, 0);
+  });
+  it('nobody is shown up close without doing something', () => {
+    const still = new Set<string>();
+    for (const [id, beats] of everyScene()) for (const shot of beats.flatMap(picturesOf)) {
+      const seen = (shot.cast ?? []).filter((a) => a.face && !a.moves && (a.soft ?? 0) < 0.45 && a.view !== 'b' && rigOf(a.who, a.view ?? 'f')?.eyes.length);
+      if (seen.length && !seen.some((a) => a.keys?.length)) still.add(`${id}: ${seen.map((a) => a.who)}`);
+    }
+    expect([...still]).toEqual([]);
   });
   it('every scene opens on a picture', () => {
     for (const [id, beats] of everyScene()) expect(beats[0].shot, id).toBeDefined();

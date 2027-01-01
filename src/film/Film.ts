@@ -6,7 +6,7 @@ import { clipOf, posterUrl, Projector } from './footage';
 import { LOOKS, PLACES, type Look, type Place, type PlaceId } from './looks';
 import { bend, blink, chatter, gesture, type Rig, meshesOf, gaitOf, freshen, orderOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
 import { manFeet, STILL, type Gait, type Man } from './limbs';
-import { Fighter, loadBody, sheetId } from '../stage/fighter';
+import { Fighter, loadBody, sheetId, type Body } from '../stage/fighter';
 
 import { SCENES, type SceneLook } from '../stage/scenes';
 import type { ArtId } from '../data/types';
@@ -100,10 +100,12 @@ export class Film extends Stage {
     }
     return p;
   }
+  /** the ones that have arrived: after a cut they are there in the very first frame, without waiting for a promise */
+  private here = new WeakMap<Promise<Body>, Body>();
   /** who is filmed in the poses of a fight is drawn with the film's pen (tools/art/film-ink.py --fights) */
   override body(art: ArtId) {
     const id = `fight-${sheetId(art)}`; let p = this.bodies.get(id);
-    if (!p) { p = loadBody(this.gl, art, this.shrink, `/art/cast/${id}.webp`); this.bodies.set(id, p); p.catch(() => this.bodies.delete(id)); }
+    if (!p) { const q = loadBody(this.gl, art, this.shrink, `/art/cast/${id}.webp`); p = q; this.bodies.set(id, p); q.then((b) => this.here.set(q, b), () => undefined); p.catch(() => this.bodies.delete(id)); }
     return p;
   }
   private async load(ids: string[]) { await Promise.all([...new Set(ids)].map((id) => this.pic(id))); }
@@ -151,7 +153,9 @@ export class Film extends Stage {
     const k = clamp((1.7 - w / tall) / 0.5, 0, 1), who = k > 0 && !this.shot!.at ? this.whom(this.shot!, (w / tall / asp) * v.h) : null;
     if (who === null) this.aim = null; else if (this.aim?.shot !== this.shot) this.aim = { shot: this.shot!, x: who }; else this.aim.x += (who - this.aim.x) * 0.06;
     const x = mix(v.x, this.aim ? this.aim.x : at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
-    this.frameMap = this.lay(x, v.y, v.h, asp, tall);
+    // an animal on all fours is wider than a phone: step back from it as far as the picture goes
+    const one = k > 0 ? (this.shot!.cast ?? []).filter((a) => a.moves && !a.face) : [], wide = one.length === 1 && isBeast(one[0].who) && one[0].h > 0.5 ? clamp((this.nowOf(one[0]).h * 1.6) / (w / tall), v.h, 1) : v.h;
+    this.frameMap = this.lay(x, mix(v.y, 0.5, wide > v.h ? (wide - v.h) / Math.max(0.01, 1 - v.h) : 0), mix(v.h, wide, k), asp, tall);
   }
   /** a place in the picture, on the screen, and how large things are there */
   private spot(x: number, y: number): [number, number, number] { const [mx, my, W, H] = this.frameMap; return [mx + x * W, my + y * H, H * 0.5]; }
@@ -192,7 +196,7 @@ export class Film extends Stage {
     for (const a of shot.cast ?? []) if (a.moves && !this.doubles.has(a.who)) {
       const f = new Fighter(a.who, a.who as ArtId, 'player'); this.doubles.set(a.who, f); f.mood = 'down'; f.drawn = true;
       const at = (m: [string, number, number]) => f.anim(m[0]).at + m[1];
-      f.a = f.b = at(a.moves[0]); f.t = 1; void this.attach(f).then(() => { if (a.moves!.length > 1) void f.run(a.moves!.slice(1).map((m) => ({ to: at(m), ms: m[2] }))); });
+      f.a = f.b = at(a.moves[0]); f.t = 1; f.body = this.here.get(this.body(f.art)) ?? null; void this.attach(f).then(() => { if (a.moves!.length > 1) void f.run(a.moves!.slice(1).map((m) => ({ to: at(m), ms: m[2] }))); });
     }
   }
   /** what one of the cast is doing at this moment */
