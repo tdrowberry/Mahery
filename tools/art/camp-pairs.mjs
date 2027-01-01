@@ -11,7 +11,7 @@ for (const id of ['bear', 'moose', 'boar', 'wolf', 'elk', 'platypus', 'mountainL
     const { kit, at } = await import('/src/film/kit.ts'), { getAnimal } = await import('/src/data/animals.ts'), k = kit(getAnimal(id)), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     window.__scene('ch1.beforeStage1', id, 0); await wait(150); for (let i = 0; i < 200 && !document.querySelector('.film[data-ready="true"]'); i++) await wait(60);
     const big = k.tall > 0.9, h = big ? 0.6 : 0.76, bird = id === 'eagle' || id === 'falcon';
-    const shot = at('c2a', 'gulchfire', [k.beside(bird ? 0.61 : big ? 0.625 : 0.62, h, { look: -1, y: 0.94, ...(bird && { light: [0.6, 0.46, 0.4] }) }), k.meAt(0.345, h, { look: -1, y: 0.97 })], { end: [0.5, 0.5, 1], hand: 0 });
+    const shot = at('c2a', 'gulchfire', [k.beside(bird ? 0.61 : big ? 0.625 : 0.62, h, { look: -1, y: 0.94, ...(bird && { light: [0.34, 0.27, 0.25] }) }), k.meAt(0.345, h, { look: -1, y: 0.97 })], { end: [0.5, 0.5, 1], hand: 0 });
     const cam = window.__cam; await cam.loadShots([shot]); cam.show(shot); await wait(80); for (let t = 0; t < 2600; t += 130) cam.frame(performance.now(), 130); cam.frame(performance.now(), 1);
     const c = document.createElement('canvas'); c.width = 560; c.height = 448; c.getContext('2d').drawImage(cam.canvas, 0, 0, 560, 448); return c.toDataURL('image/webp', 0.86);
   }, id);

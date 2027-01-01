@@ -102,10 +102,9 @@ export class Film extends Stage {
   }
   /** the ones that have arrived: after a cut they are there in the very first frame, without waiting for a promise */
   private here = new WeakMap<Promise<Body>, Body>();
-  /** who is filmed in the poses of a fight is drawn with the film's pen (tools/art/film-ink.py --fights) */
   override body(art: ArtId) {
-    const id = `fight-${sheetId(art)}`; let p = this.bodies.get(id);
-    if (!p) { const q = loadBody(this.gl, art, this.shrink, `/art/cast/${id}.webp`); p = q; this.bodies.set(id, p); q.then((b) => this.here.set(q, b), () => undefined); p.catch(() => this.bodies.delete(id)); }
+    const id: string = sheetId(art); let p = this.bodies.get(id);
+    if (!p) { const q = loadBody(this.gl, art, this.shrink); p = q; this.bodies.set(id, p); q.then((b) => this.here.set(q, b), () => undefined); p.catch(() => this.bodies.delete(id)); }
     return p;
   }
   private async load(ids: string[]) { await Promise.all([...new Set(ids)].map((id) => this.pic(id))); }
@@ -122,7 +121,7 @@ export class Film extends Stage {
   keepOnly(shots: Shot[]) {
     const all = this.shot ? [...shots, this.shot] : shots, keep = new Set(picsOf(all));
     this.projector.keepOnly(new Set(clipsOf(all)));
-    const bodies = new Set(all.flatMap((s) => (s.cast ?? []).filter((a) => a.moves).map((a) => `fight-${sheetId(a.who as ArtId)}`)));
+    const bodies = new Set(all.flatMap((s) => (s.cast ?? []).filter((a) => a.moves).map((a): string => sheetId(a.who as ArtId))));
     for (const [id, p] of [...this.bodies]) if (!bodies.has(id)) { this.bodies.delete(id); void p.then((b) => { this.gl.deleteTexture(b.tex); this.gl.deleteBuffer(b.verts); }, () => { /* it never came */ }); }
     for (const [id, t] of [...this.got]) if (!keep.has(id)) { this.gl.deleteTexture(t.tex); this.got.delete(id); this.pics.delete(id); }
   }

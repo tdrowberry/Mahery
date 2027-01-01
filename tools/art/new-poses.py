@@ -7,7 +7,7 @@
 import os, json, sys
 from multiprocessing import Pool
 import cv2, numpy as np
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); D = ROOT + '/public/art/fighters/'; F = ROOT + '/src/data/fighterAtlas.json'
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); D = ROOT + '/tools/art/painted/fights/fighters/'; F = ROOT + '/src/data/fighterAtlas.json'
 # The middle of the belt from the point a fighter stands on, right and up, and how far it slopes down to the right.
 HERO = ('cast', 1), ('sweep', 1), ('bite', 2), ('idle', 0)
 WAIST = {

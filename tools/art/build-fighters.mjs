@@ -1,8 +1,8 @@
 // Builds everything the battle stage needs to draw the cast:
-//   public/art/fighters/<id>.webp   one texture with every whole pose of that fighter
+//   tools/art/painted/fights/fighters/<id>.webp   one texture with every whole pose of that fighter
 //   public/art/fighters/<id>.bin    how each pose bends into the next (Int16, 1/8 px)
-//   public/art/stills/<id>.webp     one clean standing picture, for menus
-//   public/art/portraits/<id>.webp  head shot, for health bars and the turn order
+//   tools/art/painted/fights/stills/<id>.webp     one clean standing picture, for menus
+//   tools/art/painted/fights/portraits/<id>.webp  head shot, for health bars and the turn order
 //   src/data/fighterAtlas.json      where everything is
 // Run with:  npm run art        (or: node tools/art/build-fighters.mjs bear enemy-snake)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -17,7 +17,7 @@ import { register } from './register.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../..');
 const LIB = path.join(ROOT, 'reference-art/animation-library');
-const OUT = path.join(ROOT, 'public/art');
+const OUT = path.join(ROOT, 'public/art'), PAINTED = path.join(ROOT, 'tools/art/painted/fights'); // the painted pictures; film-ink.py --fights makes the game's out of them
 const ATLAS_W = 3072;
 const PAD = 4;
 const K = 1.25;        // how finely everything is drawn: the drawings themselves run out at about 1.4
@@ -84,7 +84,7 @@ async function buildFighter(f) {
   H = Math.ceil(H / 4) * 4;
   const atlas = Buffer.alloc(ATLAS_W * H * 4);
   for (const p of poses) for (let y = 0; y < p.h; y++) p.img.copy(atlas, ((p.y + y) * ATLAS_W + p.x) * 4, y * p.w * 4, (y + 1) * p.w * 4);
-  await sharp(atlas, { raw: { width: ATLAS_W, height: H, channels: 4 } }).webp({ quality: 82, alphaQuality: 90, effort: 5 }).toFile(path.join(OUT, 'fighters', `${f.id}.webp`));
+  await sharp(atlas, { raw: { width: ATLAS_W, height: H, channels: 4 } }).webp({ quality: 82, alphaQuality: 90, effort: 5 }).toFile(path.join(PAINTED, 'fighters', `${f.id}.webp`));
 
   // --- registration, on a shared small canvas with every root at the same spot ---
   const ext = poses.reduce((e, p) => ({ l: Math.max(e.l, p.ax), r: Math.max(e.r, p.w - p.ax), t: Math.max(e.t, p.ay), b: Math.max(e.b, p.h - p.ay) }), { l: 0, r: 0, t: 0, b: 0 });
@@ -129,12 +129,12 @@ async function buildFighter(f) {
   // --- menu pictures ---
   const st = strips.idle[0];
   const stBuf = Buffer.from(st.data.buffer, st.data.byteOffset, st.data.byteLength);
-  await sharp(stBuf, { raw: { width: st.w, height: st.h, channels: 4 } }).webp({ quality: 88, alphaQuality: 95 }).toFile(path.join(OUT, 'stills', `${f.id}.webp`));
+  await sharp(stBuf, { raw: { width: st.w, height: st.h, channels: 4 } }).webp({ quality: 88, alphaQuality: 95 }).toFile(path.join(PAINTED, 'stills', `${f.id}.webp`));
   const box = headBox(st, f, beast);
   await sharp(stBuf, { raw: { width: st.w, height: st.h, channels: 4 } })
     .extend({ top: 200, bottom: 200, left: 200, right: 200, background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png().toBuffer()
-    .then((b) => sharp(b).extract({ left: Math.max(0, box.x + 200), top: Math.max(0, box.y + 200), width: box.s, height: box.s }).resize(160, 160).webp({ quality: 88 }).toFile(path.join(OUT, 'portraits', `${f.id}.webp`)));
+    .then((b) => sharp(b).extract({ left: Math.max(0, box.x + 200), top: Math.max(0, box.y + 200), width: box.s, height: box.s }).resize(160, 160).webp({ quality: 88 }).toFile(path.join(PAINTED, 'portraits', `${f.id}.webp`)));
 
   const reach = {};
   for (const a of names) {
@@ -182,7 +182,7 @@ function headBox(p, f, beast) {
 }
 
 if (isMainThread) {
-  for (const d of ['fighters', 'stills', 'portraits']) mkdirSync(path.join(OUT, d), { recursive: true });
+  for (const d of ['fighters', 'stills', 'portraits']) for (const to of [OUT, PAINTED]) mkdirSync(path.join(to, d), { recursive: true });
   const want = process.argv.slice(2);
   const jobs = ROSTER.filter((r) => !want.length || want.includes(r.id));
   const file = path.join(ROOT, 'src/data/fighterAtlas.json');

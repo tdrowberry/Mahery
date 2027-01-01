@@ -247,7 +247,7 @@ void main(){
 export const BACKDROP_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
-uniform sampler2D uTex, uMap, uDrift; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft, uRise;
+uniform sampler2D uTex, uMap, uDrift; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft, uRise, uSide;
 uniform vec3 uMist, uSun; uniform vec2 uSunAt; uniform float uShafts;
 uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // where each light stands on the ground, 0..1, and its reach
 ${NOISE}
@@ -264,7 +264,7 @@ void main(){
   vec2 p = (vUv-.5)/mix(1., uCam.z, .35+.6*near) + uCam.xy*mix(.18,.8,near);
   p *= .93-2.*max(0.,uRise-.03);
   if (aspect>tex) p.y *= tex/aspect; else p.x *= aspect/tex;
-  vec2 q = p+vec2(.5,.5+uRise);
+  vec2 q = p+vec2(.5+uSide*smoothstep(1.,.6,aspect),.5+uRise);
   vec3 map = texture(uMap, q).rgb; vec4 drift = texture(uDrift, vec2(vUv.x, 1.-vUv.y));
   // water runs towards us and bends what it shows
   float flow = 0.;

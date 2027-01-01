@@ -3,7 +3,7 @@
 #   python3 tools/art/loincloth.py
 import os, json
 import cv2, numpy as np
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); D = ROOT + '/public/art/fighters/'; A = json.load(open(ROOT + '/src/data/fighterAtlas.json'))
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); D = ROOT + '/tools/art/painted/fights/fighters/'; A = json.load(open(ROOT + '/src/data/fighterAtlas.json'))
 read = lambda w: cv2.imread(f'{D}{w}.webp', cv2.IMREAD_UNCHANGED)
 src = read('mahery-boar')
 
