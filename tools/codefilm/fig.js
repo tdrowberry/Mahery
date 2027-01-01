@@ -6,10 +6,12 @@ import { fur } from './wolf.js';
 const joint = (...a) => bones(...a)[0];
 export const INK = '#1e1414', rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)], add = (a, b) => [a[0] + b[0], a[1] + b[1]], dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), C = (v) => typeof v === 'string' ? v : css(v);
 const P2 = (p, k = .5) => { const q = new Path2D(); shape(q, p, true, k); return q; };
-export const line = (c, p, w = 5, col = INK) => ribbon(c, p, p.map((_, i) => w * (.25 + .85 * Math.sin(Math.PI * clamp(i / (p.length - 1) * .88 + .07)))), C(col));
+/** how heavy every line is: 1 in the fights, finer in the films, where a face fills the screen */
+let LK = 1; export const fine = (k) => { LK = k; };
+export const line = (c, p, w = 5, col = INK) => ribbon(c, p, p.map((_, i) => w * LK * (.25 + .85 * Math.sin(Math.PI * clamp(i / (p.length - 1) * .88 + .07)))), C(col));
 /** several shapes as one body: one line round all of them, each in its own color, with one shade falling over the whole. parts: [points, light, dark]; shade: shapes */
 export const mass = (c, parts, shade = [], w = 7, k = .55) => {
-  const q = parts.map(([p, a, b, kk]) => [P2(p, kk ?? k), a, b ?? css(mix(typeof a === 'string' ? a : '#000000', '#2a1830', .42))]); c.save(); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = w; for (const [p] of q) c.stroke(p); for (const [p, a] of q) { c.fillStyle = C(a); c.fill(p); }
+  const q = parts.map(([p, a, b, kk]) => [P2(p, kk ?? k), a, b ?? css(mix(typeof a === 'string' ? a : '#000000', '#2a1830', .42))]); c.save(); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = w * LK; for (const [p] of q) c.stroke(p); for (const [p, a] of q) { c.fillStyle = C(a); c.fill(p); }
   if (shade.length) for (const [p, , b] of q) { c.save(); c.clip(p); c.fillStyle = C(b); for (const s of shade) c.fill(P2(s, .55)); c.restore(); } c.restore();
 };
 /** the outline of a limb along a bone: [how far along, width to the front, width to the back] */

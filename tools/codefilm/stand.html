@@ -1,0 +1,12 @@
+<canvas id=c></canvas><script type=module>
+// a look at the film's people and animals: ?w=mahery-bear:q,wolf:front-q&k=scale&top=height&j=1 marks eyes and mouth
+import { part, orderFor, CAST, rigFor } from './stand.js';
+import { front } from './front.js';
+const q=new URLSearchParams(location.search), ids=q.get('w').split(','), k=+q.get('k')||.5, top=+q.get('top')||1400, W=+q.get('wide')||820, c=document.getElementById('c');
+c.width=ids.length*W*k; c.height=(top+160)*k; const g=c.getContext('2d'); g.fillStyle='#9db3a4'; g.fillRect(0,0,c.width,c.height);
+ids.forEach((w,i)=>{ const [id,v]=w.split(':'), put=(d)=>{ const o=new OffscreenCanvas(W*k,c.height), h=o.getContext('2d'); h.scale(k,k); d(h); g.drawImage(o,i*W*k,0); };
+  if(v.startsWith('front')) return put((h)=>{ h.translate(W/2,560); front(h,id,v.slice(6)); });
+  for(const n of orderFor(CAST[id].beastHead&&v==='f'?'q':v)) put((h)=>{ h.translate(80,130); part(h,id,v,n); });
+  if(q.get('j')){ g.save(); g.translate(i*W*k,0); g.scale(k,k); g.translate(80,130); const R=rigFor(id,v); g.fillStyle='#f0f'; for(const e of R.eyes){ g.strokeStyle='#f0f'; g.beginPath(); g.ellipse(e[0],e[1],e[2],e[3],0,0,7); g.stroke(); } if(R.mouth) { g.fillRect(R.mouth[0]-2,R.mouth[1]-2,4,4); g.fillRect(R.mouth[2]-2,R.mouth[3]-2,4,4);} g.restore(); } });
+document.title='ok';
+</script>
