@@ -25,7 +25,7 @@ const eaten = (who: string, look: 1 | -1, keys: Actor['keys']) => on('grass', [f
 
 export const PROLOGUE_WAKE: Beat[] = [
   tell('My name is Mahery. I lost everything I had in one night.', {
-    hold: 5600, bed: { rain: 1, wind: 0.5 }, music: 'none', acts: [cue('thunder', 500, 0.9), { do: 'flash', v: 0.5, at: 500 }, cue('drum', 1900, 0.6), cue('spears', 2600, 0.5)],
+    hold: 5600, bed: { rain: 1, wind: 0.5 }, music: 'none', acts: [cue('thunder', 500, 0.9), { do: 'flash', v: 0.5, at: 500 }, cue('drum', 1900, 0.6), cue('spears', 3050, 0.7), cue('spears', 4200, 0.5)],
     shot: film('p01', { ...storm, via: 'black', viaMs: 1800, end: [0.5, 0.52, 0.86] }),
   }),
   tell('We were at war. My father, Orren, was bonded to the wolf, like most of our clan. He was the best fighter we had, and he hated every minute of it.', { shot: film('p02', { ...storm, from: [0.5, 0.48, 1], end: [0.5, 0.42, 0.8] }), acts: [cue('spears', 400, 0.7)], then: [[6200, film('p02', { ...storm, from: [0.5, 0.36, 0.56], end: [0.5, 0.35, 0.46], ms: 4500 })]] }),
