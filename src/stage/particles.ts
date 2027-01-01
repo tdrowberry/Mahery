@@ -1,7 +1,7 @@
 // Sparks, dust, rings and slashes. A fixed pool, simulated here and drawn in two instanced calls
 // (one blended normally, one added as light).
 
-export const K = { glow: 0, spark: 1, ring: 2, slash: 3, smoke: 4, shard: 5, feather: 6, burst: 7, web: 8, beam: 9, drop: 10, ward: 11, claws: 12, dash: 13, fangs: 14, flame: 15, crack: 16, flare: 17, stain: 18 } as const;
+export const K = { glow: 0, spark: 1, ring: 2, slash: 3, smoke: 4, shard: 5, feather: 6, burst: 7, web: 8, beam: 9, drop: 10, ward: 11, claws: 12, dash: 13, fangs: 14, flame: 15, crack: 16, flare: 17, stain: 18, /** a drawn cloud, with a pen line round it */ cloud: 19 } as const;
 export type RGB = readonly [number, number, number];
 
 export interface Spawn {

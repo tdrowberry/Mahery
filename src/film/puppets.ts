@@ -48,8 +48,10 @@ export interface Pose {
   walk?: number;
   /** out of breath, 0 to 1 */
   pant?: number;
+  /** an animal's ears: 1 is pricked, -1 laid flat */
+  ears?: number;
 }
-export interface Key extends Pose { /** when it starts and how long it takes, in ms */ at?: number; ms?: number; /** where he has got to, in the picture */ x?: number; y?: number; h?: number; alpha?: number }
+export interface Key extends Pose { /** when it starts and how long it takes, in ms */ at?: number; ms?: number; /** where he has got to, in the picture */ x?: number; y?: number; h?: number; alpha?: number; /** the lens finds him, or lets him go */ soft?: number; dark?: number }
 export interface Actor extends Pose {
   who: CastId; view?: ViewId;
   /** he is not standing and talking but fighting, falling or lying there: poses from the fight's own sheets, as [clip, frame, ms to reach it] */
@@ -130,12 +132,12 @@ export const TENDER: Record<string, P[]> = {
 const meshes = new WeakMap<Rig, PartMesh[]>();
 export const meshesOf = (rig: Rig) => { let m = meshes.get(rig); if (!m) { m = rig.parts.map((_, i) => mesh(rig, i)); meshes.set(rig, m); } return m; };
 
-const NUM = ['roll', 'tip', 'lean', 'head', 'brow', 'lids', 'smile', 'tender', 'jaw', 'walk', 'pant', 'x', 'y', 'h', 'alpha'] as const;
+const NUM = ['roll', 'tip', 'lean', 'head', 'brow', 'lids', 'smile', 'tender', 'jaw', 'walk', 'pant', 'ears', 'soft', 'dark', 'x', 'y', 'h', 'alpha'] as const;
 const VEC = ['near', 'far', 'gaze'] as const;
-export type Now = Required<Omit<Pose, 'near' | 'far' | 'gaze'>> & { near: number[]; far: number[]; gaze: number[]; x: number; y: number; h: number; alpha: number };
+export type Now = Required<Omit<Pose, 'near' | 'far' | 'gaze'>> & { near: number[]; far: number[]; gaze: number[]; x: number; y: number; h: number; alpha: number; soft: number; dark: number };
 /** where an actor has got to, this long into the shot */
 export function poseAt(a: Actor, ms: number): Now {
-  const now = { roll: 0, tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, tender: 0, jaw: 0, walk: 0, pant: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
+  const now = { roll: 0, tip: 0, lean: 0, head: 0, brow: 0, lids: 0, smile: 0, tender: 0, jaw: 0, walk: 0, pant: 0, ears: 0, soft: 0, dark: 0, near: [0, 0, 0], far: [0, 0, 0], gaze: [0, 0], alpha: 1 } as unknown as Now;
   for (const k of NUM) if (a[k] !== undefined) now[k] = a[k]!;
   for (const k of VEC) if (a[k]) now[k] = [...a[k]!];
   for (const key of a.keys ?? []) {
@@ -216,7 +218,7 @@ export function bend(rig: Rig, part: PartMesh, p: Now, time: number, seed: numbe
   const hub: P = rig.eyes.length ? [rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length] : [rig.neck[0], rig.chin - rig.head * 0.5];
   const hip: M = mul(mul(turn(hub, p.roll * dir), [1, 0, 0, 1, 0, p.walk && (people || rig.face || rig.eyes.length) ? -Math.abs(Math.cos(t * 5.2)) * 9 * p.walk : 0]), turn(feet, p.tip * dir));
   const chest = mul(hip, mul([1, 0, 0, 1, Math.sin(t * 0.55) * 1.6, -breath * (people ? 2.1 : 3) * (1 + p.pant * 2)], turn(waist, p.lean * dir + Math.sin(t * 0.62 + 1) * 0.35 + stride * 1.2)));
-  const nod = people ? p.head : 8 * Math.tanh(p.head / 8), head = mul(chest, turn(rig.neck, nod * dir + Math.sin(t * 0.83 + 2) * (people ? 0.7 : 1.1)));
+  const nod = people ? p.head : 13 * Math.tanh(p.head / 11), head = mul(chest, turn(rig.neck, nod * dir + Math.sin(t * 0.83 + 2) * (people ? 0.7 : 1.1)));
   const M: M[] = [hip, chest, head];
   rig.arms.forEach((a, i) => {
     const [s, e, h] = i ? p.far : p.near, out = rig.face ? dir : i ? -1 : 1, sway = Math.sin(t * 0.9 + i * 2) * 0.8 + (i ? stride : -stride) * 9;
@@ -322,12 +324,12 @@ void main(){
   float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,uSat); vec3 raw=c; c=mix(c,uTint.rgb*l*(1.15+l*.6),uTint.a*mix(1.,.42,smoothstep(.42,.82,l))); c*=uLight;
   float across=uDir*(vSrc.x/uFig.x-.5);
   if(uMild>.01){ float red=smoothstep(.1,.26,raw.r-max(raw.g,raw.b)*1.35)*step(.5,uFace); c=mix(c,vec3(l)*vec3(1.1,.78,.5),red*uMild); }
-  if(abs(uSide)>.05){ float to=smoothstep(-1.,1.,-(vSrc.x-uMidX)/uSpan*sign(uSide)), K=uKey*min(1.,abs(uSide)); c*=mix(1.+.26*K,1.-.56*K,to); } // light from one side
+  if(abs(uSide)>.05){ float to=-(vSrc.x-uMidX)/uSpan*sign(uSide), K=uKey*min(1.,abs(uSide)), cut=smoothstep(.18,.3,to+(.34-dot(raw,vec3(.33)))*.9); c*=mix(1.+.2*K,1.-.34*K,smoothstep(-1.,1.,to)); c*=mix(vec3(1.),vec3(.7,.66,.8),cut*min(1.,K*1.5)); } // light from one side
   c*=mix(1.04,.72,smoothstep(.4,1.05,vSrc.y/uFig.y));
   // the light that catches him: soft, and only on the side that it comes from
   vec2 r=vec2(uSide*8.,-7.+abs(uSide)*5.)*u; float edge=0.; for(int i=1;i<5;i++) edge+=a-min(a,at(vSrc+r*float(i)*.55).a); edge*=.25;
   float bright=.45+.55*smoothstep(.1,.5,dot(raw,vec3(.33)));
-  c+=uRim*bright*smoothstep(0.,1.,edge)*(1.-.6*smoothstep(.4,1.,vSrc.y/uFig.y))*.85;
+  c+=uRim*bright*mix(smoothstep(0.,1.,edge),smoothstep(.3,.45,edge)*1.15,.75*step(.5,uFace+uKey))*(1.-.6*smoothstep(.4,1.,vSrc.y/uFig.y))*.85;
   c=mix(c,uHaze,.05);
   if(uGlowOn>.01){ float hot=smoothstep(.28,.6,raw.r-max(raw.g,raw.b)*1.15)*step(.5,uFace)*inEye.x; c+=uGlow*uGlowOn*(hot*2.4+smoothstep(.1,1.,edge)*.2); }
   c=mix(c,uHaze*.16,uDark); if(uDark>.3&&uGlowOn>.01) c+=(raw*1.5*smoothstep(.12,.4,max(raw.r,raw.g))+uGlow*.5)*inEye.x*step(.5,uFace)*uDark*uGlowOn*(1.-lidA);

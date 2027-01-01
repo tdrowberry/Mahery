@@ -5,7 +5,7 @@ import { useUiStore } from '../state/uiStore';
 import { ENEMIES } from '../data/enemies';
 import { ANIMALS } from '../data/animals';
 import { playCue, setBeds, useScore, wakeBeds } from '../lib/score';
-import type { Beat } from '../film/kit';
+import { picturesOf, type Beat } from '../film/kit';
 import { StillShot } from '../film/StillShot';
 import { useFilm } from '../film/useFilm';
 import type { Card, Shot } from '../film/types';
@@ -13,7 +13,7 @@ import type { Card, Shot } from '../film/types';
 // The projection room: plays a scene's beats on the film camera, one line at a time.
 
 /** Long enough to read a line and to have watched the shot, but never long enough to wait. */
-const readingTime = (b: Beat) => Math.max(b.hold ?? 0, b.text ? 1300 + b.text.length * 60 : b.card ? 3600 : 1800);
+const readingTime = (b: Beat) => Math.max(b.hold ?? 0, b.then ? b.then[b.then.length - 1][0] + 1900 : 0, b.text ? 1300 + b.text.length * 60 : b.card ? 3600 : 1800);
 
 const FOES = new Set(Object.values(ENEMIES).map((e) => (e.title ? `${e.name} ${e.title}` : e.name)));
 const BEASTS = new Set(Object.values(ANIMALS).map((a) => a.name));
@@ -43,7 +43,7 @@ export function StoryScreen() {
   const last = !!lines && index === lines.length - 1;
 
   // everything is fetched before the first picture, so no cut ever waits
-  const shots = useMemo(() => (lines ?? []).flatMap((b) => (b.shot ? [b.shot] : [])), [lines]);
+  const shots = useMemo(() => (lines ?? []).flatMap((b) => picturesOf(b)), [lines]);
   useEffect(() => {
     if (flat) { setReady(scene); return; }
     if (!film) return;
@@ -55,7 +55,7 @@ export function StoryScreen() {
   }, [film, flat, shots, scene]);
 
   // the current shot is the last one asked for, however the reader got here
-  const shotNow = useMemo<Shot | undefined>(() => { for (let i = index; i >= 0; i--) if (lines?.[i]?.shot) return lines[i].shot; return undefined; }, [lines, index]);
+  const shotNow = useMemo<Shot | undefined>(() => { for (let i = index; i >= 0; i--) { const l = lines?.[i], cut = i < index && l?.then; if (cut) return cut[cut.length - 1][1]; if (l?.shot) return l.shot; } return undefined; }, [lines, index]);
   const shown = useRef<Shot | null>(null);
   const on = ready === scene;
   useEffect(() => {
@@ -68,6 +68,7 @@ export function StoryScreen() {
       film.voice = beat.text && beat.voice !== 'over' && beat.voice !== 'mind' ? beat.who ?? null : null;
       if (shotNow && shown.current !== shotNow) { film.show(shotNow); shown.current = shotNow; }
       film.act(beat.acts ?? [], playCue);
+      if (beat.then) { film.cutTo(beat.then); shown.current = beat.then[beat.then.length - 1][1]; }
     } else for (const a of beat.acts ?? []) if (a.do === 'cue') playCue(a.cue, a.v);
   }, [on, beat, film, shotNow]);
   useEffect(() => { useScore.getState().set({ duck: beat?.text && beat.voice !== 'over' ? 0.55 : 0.72 }); }, [beat]);

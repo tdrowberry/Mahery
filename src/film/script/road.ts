@@ -52,7 +52,7 @@ export const ch1 = {
   afterStage1: (k: Kit): Beat[] => [
     tell('For a moment, when he fell, there was a man looking out of those eyes. Then the snake shut them again.', { music: 'camp', bed: { wind: 0.6 }, hold: 5600, shot: on('gulch', [face('sessik', 0.62, 'near', { y: 0.76, h: 0.5, tint: TINT.skulker, brow: 1, roll: -62, dark: 0.3, gaze: [-0.3, -0.5], keys: [{ brow: -1, lids: 0.6, gaze: [0, 0], at: 3000, ms: 500 }] }), k.meAt(0.13, 1.5, { view: 'b', y: 1.75, soft: 0.6, dark: 0.6 })], { via: 'black', end: [0.56, 0.52, 0.82] }), acts: [cue('breath', 900, 0.8)] }),
     ...lines(k, 'ch1', 'won', { shot: k.alone('gulch', { head: 14, lids: 0.45 }) }, k.loom('gulch', { brow: -0.4 })),
-    tell(`The ${k.low} was breathing hard. I had taken a great deal, and I did not ask how much was left.`, { hold: 5400, shot: at('c1a', 'gulch', [k.beside(0.4, 0.56, { head: 12, lids: 0.35, look: 1, pant: 1, y: 0.93 }), k.meAt(0.6, 0.6, { look: 1, walk: 0, keys: [{ x: 0.82, walk: 1, at: 900, ms: 3800 }] })], { from: [0.5, 0.6, 0.84], end: [0.46, 0.6, 0.8], ms: 6000 }) }),
+    tell(`The ${k.low} was breathing hard. I had taken a great deal, and I did not ask how much was left.`, k.spent('c1a', 'gulch')),
   ],
   beforeBoss: (k: Kit): Beat[] => [
     tell('Sessik was the first of the five leaders. He was waiting for us, because he had nothing better to do.', { music: 'none', bed: { wind: 0.4, drone: 0.7 }, hold: 5400, shot: on('cave', [double('enemy-snake', 0.62, 0.86, [['idle', 0, 1]], { y: 1.02, look: -1 }), ...k.nape(0.07, { soft: 0.7, dark: 0.6 })], { via: 'black', viaMs: 1000, end: [0.54, 0.48, 0.84] }) }),

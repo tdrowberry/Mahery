@@ -449,7 +449,7 @@ export class Stage {
     if (!f.spirit) {
       this.blob(f.cx, f.y, half * 1.55, half * 0.42, [...f.ring] as [number, number, number, number], 'ring');
       const solid = f.alpha * Math.max(0, 1 - f.dissolve * 2);
-      if (air > 0.15 && solid > 0.02) {
+      if (air > 0.15 && solid > 0.02 && !f.drawn) {
         // the sun is low behind them, so the long shadow falls towards us and away from it
         const long = f.height * L.shade, u = this.use('shadow');
         bind(u);

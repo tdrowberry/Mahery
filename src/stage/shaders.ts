@@ -413,6 +413,9 @@ void main(){
     a=max(line, smoothstep(.34,.0,d)*.55)*(1.-smoothstep(.6,1.,vLife)); c*=.8; }
   else if(k==17){ float y=abs(vP.y); a=pow(clamp(1.-y,0.,1.),9.)*pow(clamp(1.-abs(vP.x),0.,1.),2.2); hot=1.+a*2.5; c=mix(c,vec3(1.),a*.5); } // flare off a hard blow
   else if(k==18){ a=smoothstep(1.,.2,d+(fbm(vP*3.+vSeed)-.5)*.7)*(1.-smoothstep(.5,1.,vLife)); }                // stain on the ground
+  else if(k==19){ // a cartoon cloud: round lumps, a light side and a dark one, and it goes by coming apart into smaller ones
+    float in_=1e3, hi=1e3, go=smoothstep(.3,1.,vLife); for(int i=0;i<7;i++){ float f=float(i), t=f*1.047+vSeed, q=hash(vec2(f,floor(vSeed*9.))), r=(i<6?.34+.13*q:.5)*(1.-go*(.75+.6*q)); vec2 m=i<6?vec2(cos(t),sin(t)*.72)*(.44+.16*go):vec2(0.); if(r>.01){ in_=min(in_,length(vP-m)-r); hi=min(hi,length(vP-m-vec2(-.05,.13)*(1.-go))-r); } }
+    a=smoothstep(.02,-.02,in_); c*=mix(1.06,.8,smoothstep(-.05,.02,hi)); c=mix(c,c*.34,smoothstep(-.06,-.03,in_)*.8); }
   else { a=smoothstep(.2,.0,abs(d-.8))*step(0.,sin(atan(vP.y,vP.x)*14.)); hot=1.4; }
   a*=vC.a; o=vec4(c*a*(uAdd>.5?hot:1.), uAdd>.5 ? 0. : clamp(a,0.,1.));
 }`;
