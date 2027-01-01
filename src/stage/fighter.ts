@@ -247,13 +247,13 @@ export class Fighter {
   /** Standing: breathing and blinking, drawn. It begins where he came to rest, so nothing jumps. */
   private air = 0; private breaths = 0;
   /** true while a drawn breath is showing */
-  get breathing() { return this.a === this.b && this.gait < 0 && !this.drawn && this.mood === 'idle' && !!this.body?.more?.still.has(this.a); }
+  get breathing() { return this.a === this.b && this.gait < 0 && (this.drawn || this.mood === 'idle') && !!this.body?.more?.still.has(this.a); }
   /** set for people who want little movement */
   calm = false;
   /** the drawing of the second sheet to show just now, if it is one of those */
   get extra(): number | null {
     const m = this.body?.more;
-    if (!m || this.drawn) return null;
+    if (!m) return null;
     if (this.gait >= 0) return Math.floor((this.gait % 1) * m.run) % m.run;
     if (this.breathing && !this.calm) {
       const l = m.still.get(this.a)!, n = l.length - 1, turn = 2 * (n - 1), k = Math.floor(this.air * turn) % turn;

@@ -6,7 +6,7 @@ import { clipOf, posterUrl, Projector } from './footage';
 import { LOOKS, PLACES, type Look, type Place, type PlaceId } from './looks';
 import { bend, blink, chatter, gesture, type Rig, meshesOf, gaitOf, freshen, orderOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, tallOf, type Actor, type Key, type Now } from './puppets';
 import { manFeet, STILL, type Gait, type Man } from './limbs';
-import { Fighter, loadBody, sheetId, type Body } from '../stage/fighter';
+import { Fighter, loadBody, loadMore, sheetId, type Body } from '../stage/fighter';
 
 import { SCENES, type SceneLook } from '../stage/scenes';
 import type { ArtId } from '../data/types';
@@ -104,7 +104,7 @@ export class Film extends Stage {
   private here = new WeakMap<Promise<Body>, Body>();
   override body(art: ArtId) {
     const id: string = sheetId(art); let p = this.bodies.get(id);
-    if (!p) { const q = loadBody(this.gl, art, this.shrink); p = q; this.bodies.set(id, p); q.then((b) => this.here.set(q, b), () => undefined); p.catch(() => this.bodies.delete(id)); }
+    if (!p) { const q = loadBody(this.gl, art, this.shrink); p = q; this.bodies.set(id, p); q.then((b) => { this.here.set(q, b); b.soon = loadMore(this.gl, art, this.shrink).then((m) => { b.more = m; if (this.bodies.get(id) !== q) this.drop(b); }).catch(() => undefined); }, () => undefined); p.catch(() => this.bodies.delete(id)); }
     return p;
   }
   private async load(ids: string[]) { await Promise.all([...new Set(ids)].map((id) => this.pic(id))); }
@@ -117,12 +117,14 @@ export class Film extends Stage {
     await Promise.all([this.load(picsOf(shots)), ...opening, ...shots.flatMap((s) => (s.cast ?? []).filter((a) => a.moves).map((a) => this.body(a.who as ArtId).catch(() => null)))]);
     if (!this.calm) void (async () => { for (const c of moving.slice(2)) await this.projector.fetch(c).catch(() => ''); })();
   }
+  /** the breaths, runs and in-between drawings of somebody who is not needed any more */
+  private drop(b: Body) { if (b.more) { this.gl.deleteTexture(b.more.tex); this.gl.deleteBuffer(b.more.verts); b.more = undefined; } }
   /** Let go of pictures that these shots do not need: phones have little memory to spare. */
   keepOnly(shots: Shot[]) {
     const all = this.shot ? [...shots, this.shot] : shots, keep = new Set(picsOf(all));
     this.projector.keepOnly(new Set(clipsOf(all)));
     const bodies = new Set(all.flatMap((s) => (s.cast ?? []).filter((a) => a.moves).map((a): string => sheetId(a.who as ArtId))));
-    for (const [id, p] of [...this.bodies]) if (!bodies.has(id)) { this.bodies.delete(id); void p.then((b) => { this.gl.deleteTexture(b.tex); this.gl.deleteBuffer(b.verts); }, () => { /* it never came */ }); }
+    for (const [id, p] of [...this.bodies]) if (!bodies.has(id)) { this.bodies.delete(id); void p.then((b) => { this.gl.deleteTexture(b.tex); this.gl.deleteBuffer(b.verts); this.drop(b); }, () => { /* it never came */ }); }
     for (const [id, t] of [...this.got]) if (!keep.has(id)) { this.gl.deleteTexture(t.tex); this.got.delete(id); this.pics.delete(id); }
   }
 
@@ -321,9 +323,12 @@ const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.25 + 0.62) * P.lig
     this.frameMap = [0, 0, this.w, tall]; const snow = f.what === 'drift', a: Actor = { who: `fore-${f.what}`, view: 'f', x, y, h, face: true, look: f.side < 0 ? 1 : -1, soft: 0.5, dark: snow ? 0.12 : 0.62, roll: this.calm ? 0 : Math.sin(this.time * 0.8) * (snow || f.what === 'rocks' || f.what === 'lodge' ? 0 : 0.9) };
     this.drawPuppet(a, poseAt(a, 0), shot, 40); this.frameMap = map;
   }
+  /** where a runner was in the picture before this one */
+  private ran = new WeakMap<Fighter, number>();
   private drawDouble(a: Actor, now: Now, shot: Shot) {
     const f = this.doubles.get(a.who); if (!f?.body) return;
     const [mx, my, mw, mh] = this.frameMap, look = this.look, P = PLACES[shot.lit ?? 'gulch'], n = LIGHT[shot.lit ?? 'gulch'];
+    if (a.runs && f.runs) { const was = this.ran.get(f) ?? now.x, goes = Math.abs(now.x - was) > 1e-5; this.ran.set(f, now.x); if (goes && !f.running) f.startRun(); else if (!goes && f.running) void f.rest(); }
     f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = this.flicker(shot) * (1 + this.bolt * 0.9) * (1 - now.dark * 0.9); f.tint = a.tint ?? SKIN[a.who] ?? [1, 1, 1, (1 - P.sat) * 0.9];
     if ((a.shadow ?? 1) > 0) { const s = (a.shadow ?? 1) * 0.5 * now.alpha, half = ((f.sheet.front + f.sheet.back) / 2) * f.size; this.blob(f.x, f.y - f.height * 0.01, half * 1.25, half * 0.2, [0, 0, 0, s]); this.blob(f.x, f.y - f.height * 0.012, half * 0.85, half * 0.1, [0, 0, 0, s]); }
     this.look = n; this.drawFighter(f); this.look = look;
