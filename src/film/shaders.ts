@@ -5,7 +5,7 @@ const HASH = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p,
 /** The film itself, scaled up without going soft, and leaning into the mood of the scene. */
 export const FOOTAGE_FS = `#version 300 es
 precision highp float;
-in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uInk, uPen, uTime; uniform vec4 uMist; uniform float uShaft;
+in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uSize; uniform vec4 uMap; uniform vec3 uTone; uniform float uSat, uFlip, uCrisp, uLow, uBlur, uTime; uniform vec4 uMist; uniform float uShaft;
 float h2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y); }
 vec3 soft(vec2 uv){ vec3 c=vec3(0.); float n=0.; for(int i=0;i<21;i++){ float a=float(i)*2.4, r=sqrt(float(i)/21.); c+=texture(uTex,uv+vec2(cos(a),sin(a)*uSize.x/uSize.y)*r*uBlur*.016,uBlur*2.4).rgb; n+=1.; } return c/n; }
@@ -23,13 +23,8 @@ void main(){
   vec3 lo=min(c,min(min(n,s),min(w,x))), hi=max(c,max(max(n,s),max(w,x)));
   c=clamp(c+(c-(n+s+w+x)*.25)*uCrisp, lo-.03, hi+.03); if(uBlur>.01) c=soft(uv);
   float l=dot(c,vec3(.3,.59,.11));
-  if(uInk>.01){ // the pen and the quieter colours of the painted figures who stand in it
-    vec2 q=uv*uSize; float g=0., mid=smoothstep(.03,.2,l)*(1.-smoothstep(.55,.95,l));
-    if(uBlur<.01&&uPen>.5){ // short strokes that follow no one direction, so that they never read as rain
-      float turn=smoothstep(.42,.58,vn(q*.017)), a=vn(vec2(q.x*.42+q.y*.20,q.y*.16-q.x*.07)), b=vn(vec2(q.x*.15+q.y*.10,q.y*.44-q.x*.16)); g=mix(a,b,turn)-.5; }
-    c*=1.+g*.19*mid*uInk; c=mix(vec3(l),c,1.-.2*uInk); }
   c=mix(vec3(l),c,uSat)*uTone;
-  c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.42*smoothstep(.72,1.,p);
+  c=pow(max(c,0.),vec3(1.12)); float p=max(c.r,max(c.g,c.b)); c*=1.+.2*smoothstep(.72,1.,p);
   if(uMist.a>.01){ // it lies low, and it drifts
     float m=vn(vec2(uv.x*3.4-uTime*.05,uv.y*7.+uTime*.012))*.62+vn(vec2(uv.x*8.+uTime*.07,uv.y*17.))*.38; c=mix(c,uMist.rgb,uMist.a*smoothstep(.28,.8,m)*smoothstep(.3,.78,uv.y)); }
   if(uShaft>.01){ // light falling through leaves
