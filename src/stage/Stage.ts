@@ -1,5 +1,5 @@
 import type { ArtId } from '../data/types';
-import { BACKDROP_FS, BLOB_FS, BODY_FS, BODY_VS, BRIGHT_FS, CONTACT_FS, DOWN_FS, DRIFT_FS, FIGHTER_FS, FOREGROUND_FS, FULL_VS, LIGHTS, MIX_FS, PARTICLE_FS, PARTICLE_VS, POST_FS, QUAD_VS, RAYS_FS, RING_FS, SHADOW_FS, TUFT_FS, UP_FS } from './shaders';
+import { BACKDROP_FS, BLOB_FS, BODY_FS, BODY_VS, BRIGHT_FS, DOWN_FS, DRIFT_FS, FIGHTER_FS, FOREGROUND_FS, FULL_VS, LIGHTS, MIX_FS, PARTICLE_FS, PARTICLE_VS, POST_FS, QUAD_VS, RAYS_FS, RING_FS, SHADE_FS, TUFT_FS, UP_FS } from './shaders';
 import { copyTarget, dropTarget, imageTexture, loadBitmap, program, target, type Program, type Target } from './gl';
 import { Effects, K, Particles } from './particles';
 import { Fighter, loadBody, sheetId, type Body } from './fighter';
@@ -101,7 +101,7 @@ export class Stage {
   protected setup() {
     const gl = this.gl;
     this.prog = {
-      body: program(gl, BODY_VS, BODY_FS), mix: program(gl, FULL_VS, MIX_FS), fighter: program(gl, QUAD_VS, FIGHTER_FS), shadow: program(gl, QUAD_VS, SHADOW_FS), contact: program(gl, QUAD_VS, CONTACT_FS), tuft: program(gl, QUAD_VS, TUFT_FS),
+      body: program(gl, BODY_VS, BODY_FS), mix: program(gl, FULL_VS, MIX_FS), fighter: program(gl, QUAD_VS, FIGHTER_FS), shade: program(gl, QUAD_VS, SHADE_FS), tuft: program(gl, QUAD_VS, TUFT_FS),
       blob: program(gl, QUAD_VS, BLOB_FS), ring: program(gl, QUAD_VS, RING_FS), drift: program(gl, QUAD_VS, DRIFT_FS), backdrop: program(gl, QUAD_VS, BACKDROP_FS), front: program(gl, QUAD_VS, FOREGROUND_FS),
       part: program(gl, PARTICLE_VS, PARTICLE_FS), bright: program(gl, FULL_VS, BRIGHT_FS), down: program(gl, FULL_VS, DOWN_FS), up: program(gl, FULL_VS, UP_FS), rays: program(gl, FULL_VS, RAYS_FS), post: program(gl, FULL_VS, POST_FS),
     };
@@ -144,8 +144,7 @@ export class Stage {
   async setScene(look: SceneLook) {
     this.look = look;
     // dust is mostly the colour of dust, wherever it is
-    const grey = (look.mist[0] + look.mist[1] + look.mist[2]) / 3;
-    this.fx.ground = look.mist.map((v, i) => (v * 0.35 + grey * [0.74, 0.64, 0.54][i]) * 0.38 + look.dark[i] * 1.2 + 0.07) as unknown as typeof this.fx.ground;
+    this.fx.ground = look.ambient.map((v, i) => Math.min(1, v * 0.46 + look.rim[i] * 0.27)) as unknown as typeof this.fx.ground;
     const [img, map] = await Promise.all([loadBitmap(look.image, this.shrink === 1 ? 1 : 0.6), loadBitmap(look.image.replace('.webp', '-map.webp')).catch(() => null)]);
     if (this.dead) return;
     for (const t of [this.backdrop, this.map]) if (t) this.gl.deleteTexture(t);
@@ -450,19 +449,9 @@ export class Stage {
       this.blob(f.cx, f.y, half * 1.55, half * 0.42, [...f.ring] as [number, number, number, number], 'ring');
       const solid = f.alpha * Math.max(0, 1 - f.dissolve * 2);
       if (air > 0.15 && solid > 0.02 && !f.drawn) {
-        // the sun is low behind them, so the long shadow falls towards us and away from it
-        const long = f.height * L.shade, u = this.use('shadow');
-        bind(u);
-        gl.uniform4f(u.uRect, x - s / 2, f.y - f.height * 0.02 + long, s, -long);
-        gl.uniform2f(u.uSkew, (0.5 - L.sunAt[0]) * f.height * 1.1 * (0.4 + L.shade), 0);
-        gl.uniform1f(u.uAlpha, 0.62 * solid * air);
-        this.rect();
-        this.blob(x, f.y - f.height * 0.012, half * 1.3 * (0.6 + 0.4 * air), half * 0.3 * (0.6 + 0.4 * air), [0, 0, 0, 0.4 * solid * air]);
-        const c = this.use('contact'), r = f.height * 0.045;
-        bind(c);
-        gl.uniform4f(c.uRect, x - s / 2, f.y - f.height * 0.014 - r, s, r * 2);
-        gl.uniform1f(c.uAlpha, 0.8 * solid * air * air);
-        this.rect();
+        // one flat pool of shade, a little to the side the sun does not stand on, in a deep colour of the place
+        const w = half * 1.28 * (0.55 + 0.45 * air);
+        this.blob(x + (0.5 - L.sunAt[0]) * half * 0.5, f.y + w * 0.02, w, w * 0.2, [L.ambient[0] * 0.13, L.ambient[1] * 0.07, L.ambient[2] * 0.2, 0.36 * solid * air], 'shade');
       }
     }
     const u = this.use('fighter');
@@ -568,7 +557,7 @@ export class Stage {
       const u = this.use('backdrop');
       this.tex(this.backdrop, u.uTex, 0); this.tex(this.map, u.uMap, 1); this.tex(this.drift.tex, u.uDrift, 2);
       gl.uniform1f(u.uHorizon, L.horizon); gl.uniform1f(u.uRise, L.rise ?? 0); gl.uniform1f(u.uSide, L.side ?? 0); gl.uniform3fv(u.uFire, L.fire && !this.calm ? L.fire : [0, 0, 0]); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDim, L.dim); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
-      gl.uniform1f(u.uShafts, L.shafts); gl.uniform1f(u.uHush, this.dimNow); gl.uniform1f(u.uWind, this.calm ? 0 : L.wind); gl.uniform1f(u.uSoft, L.soft);
+      gl.uniform1f(u.uShafts, L.shafts); gl.uniform1f(u.uHush, this.dimNow * 0.35); gl.uniform1f(u.uWind, this.calm ? 0 : L.wind); gl.uniform1f(u.uSoft, L.soft);
       this.setLights(u, true);
       gl.disable(gl.BLEND); // its alpha is the sky, not something to see through
       this.fullRect(u);
