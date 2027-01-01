@@ -225,7 +225,7 @@ export class Director {
     if (far) fx.dust(x0, y0, dir, heavy ? 10 : 6);
     if (step) void this.stepIn(step, dir);
     // two running strides, reaching and gathering, and then the blow
-    const butt = f.sheet.anims.headbutt?.at, strides = far && butt !== undefined && !soul, foot = far && !soul && f.runs, run = foot ? f.runMs(gx - x0) : strides ? 290 : far ? 190 : 100, last = f.anim(st.clip).at + (hit > 2 ? 2 : Math.max(0, hit - 1));
+    const butt = f.sheet.anims.headbutt?.at, strides = far && butt !== undefined && !soul, foot = far && f.runs, run = foot ? f.runMs(gx - x0) : strides ? 290 : far ? 190 : 100, last = f.anim(st.clip).at + (hit > 2 ? 2 : Math.max(0, hit - 1));
     if (foot) { f.startRun(); f.leanTo = dir * 0.04; f.trailOn = false; await s.tween(run, (k) => { f.x = x0 + (gx - x0) * k; f.y = y0 + (gy - y0) * k; }, ease.linear); void f.run([{ to: last, ms: 60 }]); await s.wait(heavy ? 90 : 60); }
     else {
     void f.run(strides ? [{ to: butt + 2, ms: 85 }, { to: butt + 1, ms: 75 }, { to: last, ms: 100 }] : [{ to: last, ms: run * 0.8 }]);

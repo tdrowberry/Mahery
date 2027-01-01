@@ -97,7 +97,7 @@ export class Effects {
     p.add({ x, y, size: u * 4 * power, grow: u * 12, kind: K.burst, life: 0.2, color: mixc(color, [1, 0.86, 0.6], 0.25), rot: rnd(0, 6), alpha: 0.46 });
     // what stays in the air after it: embers that slow down and fall, and a thin cloud driven off by the blow
     for (let i = 0; i < 9 * power; i++) { const a = rnd(-1.4, 1.4) + (dir > 0 ? 0 : Math.PI), v = rnd(6, 30) * u; p.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - u * 10, size: rnd(0.16, 0.42) * u, kind: K.glow, life: rnd(0.5, 1.15), color: mixc(color, [1, 0.75, 0.4], 0.4), drag: 2.4, gravity: u * 26, sway: u * 3 }); }
-    for (let i = 0; i < 4; i++) p.add({ x, y: y + rnd(-1, 2) * u, vx: dir * rnd(5, 22) * u, vy: rnd(-9, 2) * u, size: rnd(1.6, 3) * u * power, grow: rnd(8, 15) * u, kind: K.smoke, life: rnd(0.4, 0.75), color: mixc(this.ground, color, 0.25), alpha: 0.26, drag: 4, add: false, spin: rnd(-1.5, 1.5) });
+    for (let i = 0; i < 4; i++) p.add({ x, y: y + rnd(-1, 2) * u, vx: dir * rnd(5, 22) * u, vy: rnd(-9, 2) * u, size: rnd(0.8, 1.7) * u * power, grow: rnd(2, 4) * u, kind: K.smoke, life: rnd(0.35, 0.65), color: mixc(this.ground, color, 0.25), alpha: 0.55, drag: 4, add: false });
     p.add({ x, y, size: u * 5 * power, grow: u * 8, kind: K.glow, life: 0.2, color, alpha: 0.16 });
     for (let i = 0; i < 18 * power; i++) {
       const a = rnd(-1.15, 1.15) + (dir > 0 ? 0 : Math.PI), v = rnd(24, 95) * u * 0.62 * power;
@@ -170,7 +170,8 @@ export class Effects {
   /** something heavy and dark settling on a target */
   sink(x: number, y: number, h: number, color: RGB, n = 16) {
     const { p, u } = this;
-    for (let i = 0; i < n; i++) p.add({ x: x + rnd(-0.28, 0.28) * h, y: y - h * rnd(0.75, 1.1), vy: rnd(0.3, 0.8) * h, size: rnd(1.6, 3.6) * u, grow: u * 6, kind: K.smoke, life: rnd(0.5, 0.95), color, alpha: 0.3, delay: rnd(0, 0.25), add: false, fadeIn: 0.25, spin: rnd(-1, 1) });
+    // small solid puffs, to both sides of the body, so that the face is never lost behind them
+    for (let i = 0; i < n * 0.7; i++) { const side = i % 2 ? 1 : -1; p.add({ x: x + side * rnd(0.13, 0.36) * h, y: y - h * rnd(0.7, 1.15), vx: side * rnd(0, 0.12) * h, vy: rnd(0.25, 0.7) * h, size: rnd(1.3, 2.5) * u, grow: u * 1.6, kind: K.smoke, life: rnd(0.45, 0.9), color, alpha: 0.62, delay: rnd(0, 0.3), add: false, fadeIn: 0.12 }); }
     p.add({ x, y: y - h * 0.5, size: h * 0.55, kind: K.glow, life: 0.6, color, alpha: 0.4, fadeIn: 0.3 });
   }
   ward(x: number, y: number, h: number, color: RGB) {
@@ -216,7 +217,7 @@ export class Effects {
   splash(x: number, y: number, color: RGB, n = 16) {
     const { p, u } = this;
     for (let i = 0; i < n; i++) p.add({ x, y, vx: rnd(-28, 28) * u, vy: rnd(-40, 6) * u, size: rnd(0.25, 0.85) * u, kind: K.drop, life: rnd(0.4, 0.8), color: mixc(color, [1, 1, 1], rnd(0, 0.3)), gravity: u * 90, add: false, alpha: 0.9 });
-    p.add({ x, y, size: u * 6, grow: u * 14, kind: K.smoke, life: 0.6, color, alpha: 0.55, add: false });
+    p.add({ x, y, size: u * 2.6, grow: u * 5, kind: K.smoke, life: 0.55, color, alpha: 0.6, add: false });
   }
   embers(x: number, y: number, h: number, n = 26, color: RGB = [1, 0.5, 0.15]) {
     const { p, u } = this;

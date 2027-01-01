@@ -357,7 +357,7 @@ void main(){
     float open=smoothstep(-1.,-.6,vP.x+mix(-1.7,1.6,smoothstep(0.,.2,vLife)));
     a=s*open*smoothstep(1.,.45,vLife); c=mix(c,vec3(1.),in_*.75*smoothstep(.6,.0,vLife)+.1); hot=1.+1.5*in_*smoothstep(.7,.0,vLife); }
   else if(k==4){ // smoke and dust: round lumps with a light side and a dark one, that come apart as they go
-    float in_=1e3, hi=1e3, go=smoothstep(.25,1.,vLife); for(int i=0;i<6;i++){ float f=float(i), t=f*1.257+vSeed*3., q=hash(vec2(f,floor(vSeed*9.))), r=(i<5?.3+.14*q:.46)*(1.-go*(.5+.6*q)); vec2 m=i<5?vec2(cos(t),sin(t)*.7)*(.42+.14*go):vec2(0.); if(r>.01){ in_=min(in_,length(vP-m)-r); hi=min(hi,length(vP-m-vec2(-.06,-.14)*(1.-go))-r); } }
+    float in_=1e3, hi=1e3, go=smoothstep(.25,1.,vLife); for(int i=0;i<6;i++){ float f=float(i), q=hash(vec2(f+1.,floor(vSeed*97.))), x=(f-2.5)/2.5, r=(.2+.26*q)*(1.-.45*x*x)*(1.-go*(.45+.6*q)); vec2 m=vec2(x*.62+(q-.5)*.12, .22-r*.9-(1.-x*x)*.16*q-go*.25*q); if(r>.01){ in_=min(in_,length(vP-m)-r); hi=min(hi,length(vP-m-vec2(-.06,-.14)*(1.-go))-r); } }
     a=smoothstep(.02,-.02,in_)*1.5; c=mix(c,c*uAir,.5)*mix(1.16,.8,smoothstep(-.03,.03,hi)); }
   else if(k==5){ a=step(abs(vP.x)+abs(vP.y)*1.7,.8); c*=.6+.9*step(0.,vP.y*.6-vP.x*.4); }                                 // shard
   else if(k==6){ float w=.42*(1.-vP.x*vP.x)*(1.-.35*vP.x), y=abs(vP.y-.18*vP.x*vP.x); a=smoothstep(w,w*.7,y); c*=(.62+.5*smoothstep(.0,.05,y))*(.8+.35*sin(vP.x*46.+y*30.)*smoothstep(.05,.2,y)); } // feather / leaf
