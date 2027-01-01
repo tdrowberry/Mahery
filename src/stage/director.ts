@@ -279,13 +279,16 @@ export class Director {
     sfx.whoosh(0, 1.6);
     this.aside(one, two, t);
     for (const f of [one, two]) { f.glowTo = [...C.bond, 0.45]; f.front = true; f.trailOn = true; f.leanTo = 0.2; fx.dust(f.x, f.y, 1, 9); }
-    void one.clip(lead, [[2, 150]]); void two.clip(wing, [[2, 150]]);
+    // side by side at a run, and into the blow with the last step
+    const both = one.runs && two.runs;
+    if (both) { for (const f of [one, two]) { f.startRun(); f.leanTo = 0.04; f.trailOn = false; } } else { void one.clip(lead, [[2, 150]]); void two.clip(wing, [[2, 150]]); }
     const from = [one, two].map((f) => [f.x, f.y]);
     const reach = t.height * 0.34 + one.height * 0.12;
-    await s.tween(190, (k) => {
-      one.x = from[0][0] + (t.homeX - reach - from[0][0]) * k; one.y = from[0][1] + (t.homeY + 4 - from[0][1]) * k; one.lift = -Math.sin(k * Math.PI) * one.height * 0.12;
-      two.x = from[1][0] + (t.homeX - reach * 0.5 - from[1][0]) * k; two.y = from[1][1] + (t.homeY - 3 - from[1][1]) * k; two.lift = -Math.sin(k * Math.PI) * two.height * 0.6;
-    }, ease.in);
+    await s.tween(both ? one.runMs(t.homeX - reach - one.x) : 190, (k) => {
+      one.x = from[0][0] + (t.homeX - reach - from[0][0]) * k; one.y = from[0][1] + (t.homeY + 4 - from[0][1]) * k; one.lift = both ? 0 : -Math.sin(k * Math.PI) * one.height * 0.12;
+      two.x = from[1][0] + (t.homeX - reach * 0.5 - from[1][0]) * k; two.y = from[1][1] + (t.homeY - 3 - from[1][1]) * k; two.lift = both ? 0 : -Math.sin(k * Math.PI) * two.height * 0.6;
+    }, both ? ease.linear : ease.in);
+    if (both) { void one.clip(lead, [[2, 60]]); void two.clip(wing, [[2, 60]]); await s.wait(60); }
     one.lift = two.lift = 0;
     void one.clip(lead, [[Math.max(3, one.anim(lead).hit), 40]]);
     await this.land(aDid, one, 1, { clip: '', way: 'melee', color: C.bond, mark: 'claws' }, true, state);
@@ -306,9 +309,11 @@ export class Director {
     for (const f of [one, two]) { f.trailOn = false; f.leanTo = 0; f.glowTo = [...C.bond, 0]; void f.rest(); }
     const back = [one, two].map((f) => [f.x, f.y]);
     two.face = -1;
+    if (both) { one.face = -1; one.startRun(); }
     if (two.runs) two.startRun(); else if (two.fourLegged) void two.clip(wing, [[2, 60], [1, 90], [2, 90]]);
-    await s.tween(two.runs ? 480 : 330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (i ? (two.runs ? 0 : 0.45) : 0.1); }));
+    await s.tween(two.runs ? 480 : 330, (k) => [one, two].forEach((f, i) => { f.x = back[i][0] + (f.homeX - back[i][0]) * k; f.y = back[i][1] + (f.homeY - back[i][1]) * k; f.lift = -Math.sin(k * Math.PI) * f.height * (both ? 0 : i ? 0.45 : 0.1); }), both ? ease.linear : ease.inOut);
     this.aside();
+    if (both) void one.rest();
     void two.rest();
     for (const f of [one, two]) { f.front = false; f.lift = 0; f.face = 1; f.squashV -= 1.4; fx.dust(f.x, f.y, 1, 3); }
     await s.wait(120);
