@@ -23,6 +23,6 @@ def age(im,scale=1.):
     g=(out@np.array([.11,.59,.3],np.float32))[...,None];out=out*(1-.75*fur[...,None])+(g*1.17+8)*np.array([1.02,1,.97],np.float32)*.75*fur[...,None]
     return np.dstack([out.clip(0,255),al]).astype(np.uint8)
 for d,s,q in[('fighters',1,90),('stills',.9,92),('portraits',.55,92)]:
-    im=cv2.imread(f'{A}{d}/mahery-wolf.webp',cv2.IMREAD_UNCHANGED);cv2.imwrite(f'{A}{d}/oldChief.webp',age(im,s),[cv2.IMWRITE_WEBP_QUALITY,q])
+    P=ROOT+'/tools/art/painted/fights/';im=cv2.imread(f'{P}{d}/mahery-wolf.webp',cv2.IMREAD_UNCHANGED);cv2.imwrite(f'{P}{d}/oldChief.webp',age(im,s),[cv2.IMWRITE_WEBP_QUALITY,q])
 shutil.copy(A+'fighters/mahery-wolf.bin',A+'fighters/oldChief.bin')
 p=ROOT+'/src/data/fighterAtlas.json';t=open(p).read();d=json.loads(t);d['oldChief']=d['mahery-wolf'];open(p,'w').write(json.dumps(d,separators=(',',':'))+('\n' if t.endswith('\n') else ''))

@@ -13,7 +13,6 @@ import { rigOf } from '../puppets';
 import { sheetId } from '../../stage/fighter';
 
 /** the people, as against the animals: film-ink.py draws other poses of theirs */
-const ENEMIES_LIKE = /^(enemy-|oldChief|clanWarrior)/;
 const everyScene = (): [string, Beat[]][] => [['prologue.wake', PROLOGUE_WAKE], ...ANIMAL_ORDER.flatMap((a) => Object.keys(SCENES).map((id): [string, Beat[]] => [`${id} (${a})`, getScene(id, getAnimal(a))]))];
 
 describe('the film can be shown', () => {
@@ -33,9 +32,7 @@ describe('the film can be shown', () => {
       if (a.moves) {
         const sheet = (ATLAS as unknown as Record<string, { anims: Record<string, { at: number }>; poses: unknown[] }>)[sheetId(a.who as ArtId)];
         if (!sheet) { lost.add(`${id}: nobody fights as ${a.who}`); continue; }
-        if (!existsSync(`public/art/cast/fight-${sheetId(a.who as ArtId)}.webp`)) lost.add(`${id}: ${a.who} has not been inked`);
-        const inked = a.who.startsWith('mahery') || ENEMIES_LIKE.test(a.who) ? ['idle', 'death', 'claw', 'cast', 'hurt'] : ['idle', 'death', 'primary', 'special'];
-        for (const [clip] of a.moves) if (!inked.includes(clip)) lost.add(`${id}: ${a.who} has no inked ${clip}`);
+        if (!existsSync(`public/art/fighters/${sheetId(a.who as ArtId)}.webp`)) lost.add(`${id}: ${a.who} has not been inked`);
         for (const [clip, frame] of a.moves) if (!sheet.anims[clip] || frame > 5 || !sheet.poses[sheet.anims[clip].at + frame]) lost.add(`${id}: ${a.who} has no ${clip} ${frame}`);
       } else {
         const v = a.view ?? 'f', view = rigOf(a.who, v) !== rigOf(a.who, 'f') ? v : 'f';

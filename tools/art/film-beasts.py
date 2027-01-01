@@ -48,7 +48,7 @@ def smooth(a, b, v):
 
 def cut(name, atlas, dbg):
     d, v = P[name], atlas[name]
-    sheet = cv2.imread(f'{ROOT}/public/art/fighters/{name}.webp', -1)
+    sheet = cv2.imread(f'{ROOT}/tools/art/painted/fights/fighters/{name}.webp', -1)
     x, y, w, h = v['poses'][0][:4]
     im = cv2.resize(sheet[y:y + h, x:x + w].astype(np.float32), None, fx=S, fy=S, interpolation=cv2.INTER_CUBIC).clip(0, 255)
     soft = cv2.GaussianBlur(im, (0, 0), 1.6); im[..., :3] = (im[..., :3] + (im[..., :3] - soft[..., :3]) * 0.55).clip(0, 255)

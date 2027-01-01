@@ -42,4 +42,4 @@ def furry(who, sheet, im, dbg):
 if __name__ == '__main__':
     atlas = json.load(open(f'{ROOT}/src/data/fighterAtlas.json'))
     for who in WHO:
-        path = f'{ROOT}/public/art/fighters/{who}.webp'; im = cv2.imread(path, -1); furry(who, atlas[who], im, sys.argv[1] if len(sys.argv) > 1 else None); cv2.imwrite(path, im, [cv2.IMWRITE_WEBP_QUALITY, 90])
+        path = f'{ROOT}/tools/art/painted/fights/fighters/{who}.webp'; im = cv2.imread(path, -1); furry(who, atlas[who], im, sys.argv[1] if len(sys.argv) > 1 else None); cv2.imwrite(path, im, [cv2.IMWRITE_WEBP_QUALITY, 90])
