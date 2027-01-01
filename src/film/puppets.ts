@@ -18,6 +18,7 @@ export interface Rig {
   /** where each part lies on the sheet: x, y, w, h, and its place in the whole figure */
   parts: number[][]; sheet: P;
   /** an animal from the side: its legs, neck and tail (tools/art/film-beasts.py) */ beast?: Beast;
+  /** an animal's face: the corner of its mouth, and then the tips of its ears */ tender?: P[];
   /** hip, knee, ankle and toe of each leg, for a figure whose legs are parts of their own (tools/art/film-legs.py) */ limbs?: Leg[];
 }
 export type CastId = string;
@@ -124,11 +125,6 @@ function mesh(rig: Rig, n: number): PartMesh {
   for (let j = 0, q = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; index.set([a, a + 1, a + nx, a + 1, a + nx + 1, a + nx], q); q += 6; }
   return { src, bones, w: wt, index, box, skin: rig.beast && beastSkin(rig as Rig & { beast: Beast }, n, src) };
 }
-/** where the corner of an animal's mouth is on its three-quarter drawing, and then the tips of its ears */
-export const TENDER: Record<string, P[]> = {
-  bear: [[796, 426], [634, 77], [938, 90]], moose: [[173, 530]], boar: [[709, 502], [485, 79], [775, 66]], elk: [[126, 605], [356, 406], [103, 430]], platypus: [[211, 238]], mountainLion: [[189, 362], [281, 32], [54, 49]],
-  bobcat: [[171, 424], [285, 48], [57, 70]], buffalo: [[132, 623], [409, 313]], wolf: [[192, 384], [258, 42], [78, 48]],
-};
 const meshes = new WeakMap<Rig, PartMesh[]>();
 export const meshesOf = (rig: Rig) => { let m = meshes.get(rig); if (!m) { m = rig.parts.map((_, i) => mesh(rig, i)); meshes.set(rig, m); } return m; };
 

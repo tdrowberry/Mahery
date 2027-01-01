@@ -35,7 +35,7 @@ const feetOf = (rig: Rig): Leg[] => (rig.beast ? rig.beast.legs.filter((l): l is
 /** how long the legs are, in men */
 const legOf = (r: Rig, h: number) => { const all = feetOf(r).map((l) => l[l.length - 1][1] - l[0][1]); return (all.reduce((s, v) => s + v, 0) / all.length) * h / tallOf(r); };
 /** an even stride: long for the large, quick for the small, and never longer than the legs can reach */
-const strideOf = (h: number, r: Rig) => Math.min(legOf(r, h) * (r.beast ? 1.6 : 1.36), Math.max(h * 0.56, PACE * (r.beast ? 1.5 : 1.2) * Math.sqrt(h)));
+const strideOf = (h: number, r: Rig) => Math.min(legOf(r, h) * (r.beast ? 1.5 : 1.36), Math.max(h * 0.56, PACE * (r.beast ? 1.5 : 1.2) * Math.sqrt(h)));
 
 /** Everybody, and how long the whole line is */
 export const WALKERS: Walker[] = [];
