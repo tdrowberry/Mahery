@@ -89,9 +89,9 @@ export const FIGHTER_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec2 vAt; out vec4 o;
 uniform sampler2D uA;
-uniform float uUse, uFlip, uAlpha, uDissolve, uSeed, uFeet, uLit, uTime, uTall, uSheen, uGrain; // uGrain: 1 when a person stands 640 dots tall
+uniform float uUse, uFlip, uAlpha, uDissolve, uSeed, uFeet, uLit, uTime, uTall, uGrain; // uGrain: 1 when a person stands 640 dots tall
 uniform vec2 uTexel, uVel;
-uniform vec3 uAmbient, uRim, uRimB, uKey, uKeyAt, uBounce; uniform vec2 uRimDir;
+uniform vec3 uAmbient, uRim, uRimB; uniform vec2 uRimDir;
 uniform vec4 uFlash, uOutline, uGlow, uTint;
 uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // x, y, height off the picture, reach
 ${NOISE}
@@ -100,7 +100,7 @@ vec4 tap(vec2 uv, float lod){
   if (q.x<0.||q.y<0.||q.x>uUse||q.y>uUse) return vec4(0.);
   return textureLod(uA,q,lod);
 }
-float bulge(vec2 uv, float lod){ vec4 t=tap(uv,lod); return t.a*.8+dot(t.rgb,vec3(.3,.59,.11))*.75; }
+float bulge(vec2 uv, float lod){ return tap(uv,lod).a; }
 void main(){
   vec2 px = uTexel/uUse;
   vec4 c = tap(vUv,0.);
@@ -111,24 +111,17 @@ void main(){
   if (a>.002) {
     col = c.rgb/a;
     // crisp ink: the drawing against a slightly soft copy of itself
-    if (speed<=.004) { vec4 s=tap(vUv,1.7); if (s.a>.5) col=max(col+(col-s.rgb/s.a)*.32, col*.5); }
+    if (speed<=.004) { vec4 s=tap(vUv,1.7); if (s.a>.5) col=max(col+(col-s.rgb/s.a)*.12, col*.5); }
     float lum = dot(col, vec3(.3,.59,.11));
     // paint sits in the color of the hide; pale skin, bone and white feathers mostly keep their own
-    col = mix(col, uTint.rgb*lum*(1.15+lum*.6), uTint.a*mix(1.,.42,smoothstep(.42,.82,lum)));
-    // the shape of the body, guessed from the drawing: broad masses first, then muscle and fur
-    vec2 e5=px*30.*uGrain, e3=px*7.*uGrain; float z=log2(max(uGrain,.12)), l5=4.6+z, l3=max(0.,2.5+z);
-    vec2 g = vec2(bulge(vUv-vec2(e5.x,0.),l5)-bulge(vUv+vec2(e5.x,0.),l5), bulge(vUv+vec2(0.,e5.y),l5)-bulge(vUv-vec2(0.,e5.y),l5))*1.25
-           + vec2(bulge(vUv-vec2(e3.x,0.),l3)-bulge(vUv+vec2(e3.x,0.),l3), bulge(vUv+vec2(0.,e3.y),l3)-bulge(vUv-vec2(0.,e3.y),l3))*1.1;
-    vec3 N = normalize(vec3(g, .55)); // x right, y up, z towards us
+    col = mix(col, uTint.rgb*lum*(1.15+lum*.6), uTint.a*mix(.5,.25,smoothstep(.42,.82,lum)));
+    // the drawing brings its own shade, one flat tone with a hard edge: the scene only leans its color, and lights its rim
     float up = clamp((uFeet-vUv.y)/uTall, 0., 1.2), top = smoothstep(0.,.85,up);
-    float key = clamp(dot(N,uKeyAt)*.68+.32, 0., 1.); key = key*key*(3.-2.*key);
-    vec3 lit = uAmbient*(mix(.52,.74,top)+.14*N.y) + uKey*key*mix(.8,1.06,top) + uBounce*(1.-top)*clamp(.35-N.y*.65,0.,1.);
-    lit *= mix(.5,1.,smoothstep(-.01,.13,up));        // the ground takes the light from the feet
-    float shine = pow(clamp(dot(reflect(-uKeyAt,N),vec3(0.,0.,1.)),0.,1.),14.);
-    vec3 base = col;
-    col = base*lit + uKey*shine*uSheen*(.25+base);
+    vec3 base = col, N = vec3(0.,0.,1.);
+    if (uLn>0) { vec2 e5=px*30.*uGrain; float l5=4.6+log2(max(uGrain,.12)); N=normalize(vec3((bulge(vUv-vec2(e5.x,0.),l5)-bulge(vUv+vec2(e5.x,0.),l5))*1.25,(bulge(vUv+vec2(0.,e5.y),l5)-bulge(vUv-vec2(0.,e5.y),l5))*1.25,.55)); }
+    col = base*uAmbient*mix(.86,1.03,top)*mix(.8,1.,smoothstep(-.01,.07,up));
     float edge = clamp(a - tap(vUv + uRimDir*px*6.,.6).a, 0., 1.), edge2 = clamp(a - tap(vUv - uRimDir*px*5.,.6).a, 0., 1.);
-    col += uRim*edge*(.5+.75*top)*(.45+base*.9) + uRimB*edge2*.55*(.5+base);
+    col += uRim*edge*(.3+.5*top)*(.3+base*.8) + uRimB*edge2*.25*(.3+base);
     for (int i=0;i<uLn;i++) {
       vec3 d = vec3(uL[i].x-vAt.x, vAt.y-uL[i].y, uL[i].z); float r=length(d)/uL[i].w;
       if (r<1.) { float f=(1.-r*r); f*=f; float q=clamp(dot(N,normalize(d))*.8+.2,0.,1.);
@@ -136,7 +129,7 @@ void main(){
         col += uLc[i]*f*(base*q*1.15 + back*.55); }
     }
   }
-  float pk = max(col.r,max(col.g,col.b)); if (pk>.8) col *= (.8+.42*(1.-exp(-(pk-.8)/.55)))/pk; // bright skin and white feathers keep their drawing
+  float pk = max(col.r,max(col.g,col.b)); if (pk>.92) col *= (.92+.2*(1.-exp(-(pk-.92)/.3)))/pk; // bright skin and white feathers keep their drawing
   col *= uLit;
   col = mix(col, uFlash.rgb, uFlash.a);
   vec4 r = vec4(col*a, a);
@@ -248,7 +241,7 @@ export const BACKDROP_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 o;
 uniform sampler2D uTex, uMap, uDrift; uniform vec2 uStage; uniform vec3 uCam; uniform float uTime, uHorizon, uDim, uHush, uSoft, uRise, uSide;
-uniform vec3 uMist, uSun; uniform vec2 uSunAt; uniform float uShafts;
+uniform vec3 uMist, uSun, uFire; uniform vec2 uSunAt; uniform float uShafts; // uFire: where a fire burns in the picture, and how tall it is
 uniform vec4 uL[${LIGHTS}]; uniform vec3 uLc[${LIGHTS}]; uniform int uLn; // where each light stands on the ground, 0..1, and its reach
 ${NOISE}
 vec3 paint(vec2 q, float blur){
@@ -268,7 +261,10 @@ void main(){
   vec3 map = texture(uMap, q).rgb; vec4 drift = texture(uDrift, vec2(vUv.x, 1.-vUv.y));
   // water runs towards us and bends what it shows
   float flow = 0.;
-  if (map.b>.02) { vec2 w=vec2(q.x*62., q.y*150.); flow=fbm(w+vec2(uTime*.35,-uTime*1.15))-.5; q += vec2(flow*.0045, flow*.006)*map.b; }
+  if (map.b>.02) { vec2 w=vec2(q.x*62., q.y*150.); flow=fbm(w+vec2(uTime*.35,-uTime*1.15))-.5; q += vec2(flow*.0022, flow*.003)*map.b; }
+  float burn = 0.;
+  if (uFire.z>0.) { vec2 f=(q-uFire.xy)/vec2(uFire.z*.8,uFire.z*1.7); float up=-f.y; burn=smoothstep(1.,.35,abs(f.x))*smoothstep(.02,.35,up)*smoothstep(1.3,.8,up);
+    vec2 w=vec2(f.x*2.6, f.y*2.4+uTime*2.3); q += vec2((fbm(w)-.5)*.05*up, (fbm(w+7.3)-.5)*.045)*burn*vec2(.55,1.); }
   q = clamp(q,.002,.998);
   // the eye is on the ground the fighters share; what lies behind it goes soft as we move in
   float far = smoothstep(uHorizon+.34, uHorizon-.02, vUv.y), under = smoothstep(.86,1.05,vUv.y);
@@ -277,28 +273,27 @@ void main(){
   // clouds: the sky slides under itself, one copy fading out as the next fades in
   if (map.r>.01) { float T=uTime*.021, a=fract(T), b=fract(T+.5); vec2 d=vec2(.055,.004)*map.r;
     vec3 s=mix(paint(clamp(q-d*(a-.5),.002,.998),blur), paint(clamp(q-d*(b-.5),.002,.998),blur), abs(a-.5)*2.); c=mix(c,s,smoothstep(0.,.3,map.r)); }
+  if (uFire.z>0.) { vec2 f=(q-uFire.xy+vec2(0.,uFire.z*.5))/vec2(uFire.z*2.6,uFire.z*2.2); c *= 1.+(.12*sin(uTime*9.1)*sin(uTime*5.3+1.)+.05*sin(uTime*17.3))*exp(-dot(f,f)); }
   vec3 raw = c;
   // quiet the ground the fighters stand on, so they carry the picture
   float field = smoothstep(uHorizon-.05, uHorizon+.25, vUv.y);
   float l = dot(c, vec3(.3,.59,.11));
-  vec3 calm = textureLod(uTex, q, 4.5).rgb;
-  c = mix(c, mix(calm, c, .7), field*.6);
   c = mix(c, mix(vec3(l), c, .84)*.66, field*uDim);
-  c *= .86+.26*drift.g*mix(1.,near,.6);   // cloud shadow crossing
+  c *= .95+.1*drift.g*mix(1.,near,.6);   // cloud shadow crossing
   if (map.b>.02) { float s=vnoise(vec2(q.x*300.+uTime*1.3, q.y*980.-uTime*3.6))*vnoise(vec2(q.x*170.-uTime*1.9, q.y*620.+uTime*.7));
-    c *= 1.+flow*.6*map.b; float g=smoothstep(.36,.86,s); c += (uSun*.7+.2)*g*g*smoothstep(.12,.5,l)*map.b*smoothstep(.0,.35,near)*1.7; }
+    c *= 1.+flow*.2*map.b; float g=smoothstep(.36,.86,s); c += (uSun*.7+.2)*g*g*smoothstep(.12,.5,l)*map.b*smoothstep(.0,.35,near)*.35; }
   float stand = exp(-pow((vUv.y-.76)*3.4,2.))*exp(-pow((vUv.x-.5)*1.7,2.));
   c += uMist*stand*.05;
   // mist lying along the far ground, drifting
   float m = drift.b;
   float band = exp(-pow((vUv.y-uHorizon-.03)*8.,2.));
-  c = mix(c, uMist, clamp(band*m*.62,0.,.5));
+  c = mix(c, uMist, clamp(band*m*.3,0.,.3));
   // light through the trees
   vec2 d = vUv-uSunAt; d.x*=aspect;
   c += uSun*drift.a*uShafts*smoothstep(1.15,.0,length(d))*1.2;
-  c += uSun*exp(-dot(d,d)*7.)*.22;
+  c += uSun*exp(-dot(d,d)*7.)*.05;
   float lum = dot(c, vec3(.3,.59,.11));
-  c = mix(vec3(lum), c, .96) * mix(.95, .82, smoothstep(.4,1.,lum));
+  c *= mix(1., .95, smoothstep(.5,1.,lum));
   c *= 1.-uHush;
   // passing lights fall on the ground around where they stand
   for (int i=0;i<uLn;i++) { vec2 e=(vUv-uL[i].xy)*vec2(aspect,3.1)/uL[i].w; float f=max(0.,1.-dot(e,e)); c += (raw*1.5+.02)*uLc[i]*f*f*field*uL[i].z; }
@@ -451,12 +446,11 @@ ${NOISE}
 void main(){
   vec2 uv=vUv; vec3 c=texture(uTex,uv).rgb, s=(texture(uTex,uv+vec2(uPx.x,0.)).rgb+texture(uTex,uv-vec2(uPx.x,0.)).rgb+texture(uTex,uv+vec2(0.,uPx.y)).rgb+texture(uTex,uv-vec2(0.,uPx.y)).rgb)*.25;
   vec3 x=c-s; c=max(c+clamp(x,-.12,.12)*.28,0.);
-  c+=texture(uBloom,uv).rgb*.42;
+  c+=texture(uBloom,uv).rgb*.3;
   c+=texture(uRays,uv).rgb*uSun*uRayP;
   c=c*uGain+uLift*(1.-min(c,1.));
   // roll the brightest light off gently, towards white rather than into flat colour
-  float pk=max(c.r,max(c.g,c.b)); if(pk>.72){ float t=.72+.28*(1.-exp(-(pk-.72)/.42)); vec3 h=c*t/pk; c=mix(h, vec3(t), clamp((pk-1.1)*.22,0.,.75)); }
-  c=mix(c, c*c*(3.-2.*c), .3);
+  float pk=max(c.r,max(c.g,c.b)); if(pk>.9){ float t=.9+.1*(1.-exp(-(pk-.9)/.2)); vec3 h=c*t/pk; c=mix(h, vec3(t), clamp((pk-1.1)*.22,0.,.75)); }
   float l=dot(c,vec3(.3,.59,.11)); c=mix(c,vec3(l),uDesat);
   vec2 v=vUv*2.-1.; c*=1.-uVignette*smoothstep(.4,1.7,dot(v,v)*.85);
   c=mix(c,uFlash.rgb,uFlash.a);

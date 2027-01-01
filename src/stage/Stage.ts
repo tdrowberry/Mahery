@@ -471,8 +471,7 @@ export class Stage {
     gl.uniform1f(u.uGrain, (d.px * d.tall) / 640);
     gl.uniform4fv(u.uTint, f.tint);
     gl.uniform3fv(u.uAmbient, L.ambient); gl.uniform3fv(u.uRim, L.rim); gl.uniform3fv(u.uRimB, L.rimBack);
-    gl.uniform3fv(u.uKey, L.key); gl.uniform3fv(u.uKeyAt, L.keyAt); gl.uniform3fv(u.uBounce, L.bounce); gl.uniform1f(u.uSheen, 0.06);
-    gl.uniform2f(u.uRimDir, L.rimDir[0], -L.rimDir[1]);
+        gl.uniform2f(u.uRimDir, L.rimDir[0], -L.rimDir[1]);
     this.setLights(u);
     const rect = (px: number, py: number) => gl.uniform4f(u.uRect, px - s / 2, py - s * d.feet, s, s);
     gl.uniform2f(u.uVel, 0, 0);
@@ -568,7 +567,7 @@ export class Stage {
       this.toScene();
       const u = this.use('backdrop');
       this.tex(this.backdrop, u.uTex, 0); this.tex(this.map, u.uMap, 1); this.tex(this.drift.tex, u.uDrift, 2);
-      gl.uniform1f(u.uHorizon, L.horizon); gl.uniform1f(u.uRise, L.rise ?? 0); gl.uniform1f(u.uSide, L.side ?? 0); gl.uniform1f(u.uDim, L.dim); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
+      gl.uniform1f(u.uHorizon, L.horizon); gl.uniform1f(u.uRise, L.rise ?? 0); gl.uniform1f(u.uSide, L.side ?? 0); gl.uniform3fv(u.uFire, L.fire && !this.calm ? L.fire : [0, 0, 0]); gl.uniform1f(u.uTime, this.time); gl.uniform1f(u.uDim, L.dim); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
       gl.uniform1f(u.uShafts, L.shafts); gl.uniform1f(u.uHush, this.dimNow); gl.uniform1f(u.uWind, this.calm ? 0 : L.wind); gl.uniform1f(u.uSoft, L.soft);
       this.setLights(u, true);
       gl.disable(gl.BLEND); // its alpha is the sky, not something to see through
@@ -589,7 +588,7 @@ export class Stage {
     {
       const u = this.use('front');
       this.tex(this.drift.tex, u.uDrift);
-      gl.uniform1f(u.uBlades, L.blades); gl.uniform3fv(u.uDark, L.dark); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
+      gl.uniform1f(u.uBlades, 0); gl.uniform3fv(u.uDark, L.dark); gl.uniform3fv(u.uSun, L.sun); gl.uniform2fv(u.uSunAt, L.sunAt);
       this.fullRect(u);
     }
     gl.disable(gl.BLEND);
