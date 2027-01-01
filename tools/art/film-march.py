@@ -13,7 +13,7 @@ W, H = 1728, 768
 RIDGE = lambda x: .752 + .62 * (x - .5) ** 2 + .0035 * np.sin(x * 23 + .6) + .002 * np.sin(x * 51)
 
 def hill():
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', MOVIE + 'p15.mp4', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], capture_output=True).stdout
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', MOVIE + '../../../tools/art/footage/before-p15.mp4', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-'], capture_output=True).stdout
     f = np.frombuffer(raw, np.uint8).reshape(-1, 512, 1152, 3)
     # the sky where he stood, and where the old top was higher than the new one: the evening goes on behind it
     x0, x1, y0, y1 = 440, 770, 290, 420; m = f.astype(np.float32).mean(0).astype(np.uint8)[y0:y1, x0:x1]; hole = np.zeros(m.shape[:2], np.uint8)

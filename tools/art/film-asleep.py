@@ -2,7 +2,7 @@
     python3 tools/art/film-asleep.py"""
 import os
 import cv2, numpy as np
-A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/art/movie/'); im = cv2.imread(A + 'p16.webp'); H, W = im.shape[:2]; f = im.astype(np.float32)
+A = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/art/movie/'); im = cv2.imread(A + '../../../tools/art/footage/before-p16.webp'); H, W = im.shape[:2]; f = im.astype(np.float32)
 m = np.full((H, W), cv2.GC_BGD, np.uint8); s = lambda *p: np.array([(int(x * W / 900), int(y * H / 400)) for x, y in p], np.int32)
 cv2.fillPoly(m, [s((195, 290), (225, 180), (300, 100), (345, 100), (400, 130), (440, 100), (600, 85), (670, 130), (840, 140), (830, 210), (690, 240), (600, 300), (480, 355), (430, 300), (400, 365), (230, 340))], cv2.GC_PR_FGD)
 cv2.fillPoly(m, [s((250, 210), (330, 185), (420, 190), (440, 230), (385, 290), (330, 290), (260, 260))], cv2.GC_FGD); cv2.fillPoly(m, [s((440, 130), (590, 120), (620, 200), (520, 250), (450, 190))], cv2.GC_FGD)
