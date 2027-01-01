@@ -5,10 +5,12 @@ import { joint as bones } from './people.js';
 import { fur } from './wolf.js';
 const joint = (...a) => bones(...a)[0];
 export const INK = '#1e1414', rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)], add = (a, b) => [a[0] + b[0], a[1] + b[1]], dir = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), C = (v) => typeof v === 'string' ? v : css(v);
-const P2 = (p, k = .5) => { const q = new Path2D(); shape(q, p, true, k); return q; };
+/** hair and cloaks move: while a sway is set, every point that is drawn goes through it */
+let SW = null; export const sway = (f) => { SW = f; }, swayed = (p) => SW ? p.map((q) => { const [x, y] = SW(q[0], q[1]); return q.length > 2 ? [x, y, q[2]] : [x, y]; }) : p;
+const P2 = (p, k = .5) => { const q = new Path2D(); shape(q, swayed(p), true, k); return q; };
 /** how heavy every line is: 1 in the fights, finer in the films, where a face fills the screen */
 let LK = 1; export const fine = (k) => { LK = k; };
-export const line = (c, p, w = 5, col = INK) => ribbon(c, p, p.map((_, i) => w * LK * (.25 + .85 * Math.sin(Math.PI * clamp(i / (p.length - 1) * .88 + .07)))), C(col));
+export const line = (c, p, w = 5, col = INK) => ribbon(c, swayed(p), p.map((_, i) => w * LK * (.25 + .85 * Math.sin(Math.PI * clamp(i / (p.length - 1) * .88 + .07)))), C(col));
 /** several shapes as one body: one line round all of them, each in its own color, with one shade falling over the whole. parts: [points, light, dark]; shade: shapes */
 export const mass = (c, parts, shade = [], w = 7, k = .55) => {
   const q = parts.map(([p, a, b, kk]) => [P2(p, kk ?? k), a, b ?? css(mix(typeof a === 'string' ? a : '#000000', '#2a1830', .42))]); c.save(); c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = w * LK; for (const [p] of q) c.stroke(p); for (const [p, a] of q) { c.fillStyle = C(a); c.fill(p); }
@@ -62,5 +64,5 @@ export const figure = (c, o, p, t = 0) => {
   o.neck !== null && mass(c, [[[up(-34, -326), up(-26, -372), up(-6, -396), up(44, -392), up(56, -350), up(62, -318), up(10, -300)], o.skin, o.skinD]], [[up(-60, -400), up(20, -400), up(40, -352), up(70, -330), up(20, -290), up(-60, -300)]], 6);
   if (o.beads) for (let i = 0; i <= 10; i++) { const u = i / 10, x = lerp(-34, 78, u), y = -322 + Math.sin(u * Math.PI) * 46; const q = up(x, y); disc(c, q[0], q[1], 10.5, INK); disc(c, q[0], q[1], 7.6, u > .35 ? o.beads : css(mix(o.beads, '#123040', .45))); } if (o.charm) o.charm(c, up);
   c.save(); const hd = up(16, -366); c.translate(hd[0], hd[1]); c.scale(o.big || 1.08, o.big || 1.08); c.rotate(lean * .45 + (p.nod || 0)); globalThis.HEADM = [c.getTransform(), 20, -96, 330]; o.head(c, p.face || {}, t, o); c.restore();
-  arm(0);
+  if (p.between) p.between(c); arm(0);
 };
