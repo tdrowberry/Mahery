@@ -26,7 +26,7 @@ export const sheetOf = (art: ArtId): Sheet => SHEETS[sheetId(art)];
 export interface Mesh { offset: number; nx: number; ny: number }
 /** the second sheet, measured in dots of the first, so that both are drawn the same way */
 export interface More { tex: WebGLTexture; verts: WebGLBuffer; w: number; h: number; run: number; stride: number; poses: number[][]; rest: Mesh[]; mid: Map<number, number>; still: Map<number, number[]> }
-export interface Body { more?: More; sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; /** see `give` in buildVerts */ give: Map<number, number>; turn: (a: number, b: number, c: number) => number }
+export interface Body { more?: More; /** settled once the second sheet is here, or is not coming */ soon?: Promise<unknown>; sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; /** see `give` in buildVerts */ give: Map<number, number>; turn: (a: number, b: number, c: number) => number }
 
 const key = (a: number, b: number) => a * 100 + b;
 

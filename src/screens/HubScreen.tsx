@@ -18,7 +18,7 @@ import { kit } from '../film/kit';
 import { mapShot } from '../film/script/frames';
 
 /** Where the camps sit along each chapter's trail, in hundredths of the map. */
-const TRAIL: [number, number][] = [[13, 74], [29, 58], [47, 72], [66, 52], [86, 40]];
+const TRAIL: [number, number][] = [[16, 74], [30, 58], [47, 72], [66, 52], [86, 40]];
 const SHORT_TRAIL: [number, number][] = [[28, 68], [72, 44]];
 
 /** A road that bends gently through every camp. */
