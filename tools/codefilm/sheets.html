@@ -1,0 +1,9 @@
+<!doctype html><body><canvas id="c" width="2600" height="2200"></canvas><script type="module">
+// draws one drawing of one fighter on nothing and hands it over cut to its edges, with the place it stands on
+import { drawn, namesOf } from './all.js';
+const k = document.getElementById('c'), c = k.getContext('2d', { willReadFrequently: true }), out = document.createElement('canvas');
+window.names = namesOf;
+window.draw = (who, name, K, left, t = 0) => { const X = 1300, Y = 1900; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, k.width, k.height); c.setTransform(left ? -K : K, 0, 0, K, X, Y); drawn(c, who, name, t); c.setTransform(1, 0, 0, 1, 0, 0); const d = new Uint32Array(c.getImageData(0, 0, k.width, k.height).data.buffer), W = k.width, H = k.height; let a = W, b = 0, e = H, f = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[y * W + x] >>> 24 > 8) { if (x < a) a = x; if (x > b) b = x; if (y < e) e = y; if (y > f) f = y; } const w = b - a + 1, h = f - e + 1; out.width = w; out.height = h; out.getContext('2d').drawImage(k, a, e, w, h, 0, 0, w, h); return { png: out.toDataURL('image/png').split(',')[1], w, h, ax: X - a, ay: Y - e }; };
+window.face = (who, name, size, left, bg) => { const M = (c.setTransform(1, 0, 0, 1, 0, 0), c.save(), c.setTransform(1, 0, 0, 1, 1300, 1900), drawn(c, who, name, 0), c.restore(), window.HEADM), [m, hx, hy, span] = M, p = m.transformPoint(new DOMPoint(hx, hy)), s = Math.hypot(m.a, m.b) * span, q = size / s; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, k.width, k.height); c.setTransform(left ? -q : q, 0, 0, q, left ? size / 2 + (p.x - 1300) * q : size / 2 - (p.x - 1300) * q, size / 2 - (p.y - 1900) * q); drawn(c, who, name, 0); out.width = out.height = size; out.getContext('2d').drawImage(k, 0, 0, size, size, 0, 0, size, size); return out.toDataURL('image/png').split(',')[1]; };
+window.ready = true;
+</script>
