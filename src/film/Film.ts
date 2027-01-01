@@ -3,11 +3,12 @@ import { dropTarget, imageTexture, loadBitmap, program, target, type Target } fr
 import { K } from '../stage/particles';
 import { FULL_VS, QUAD_VS } from '../stage/shaders';
 import { clipOf, posterUrl, Projector } from './footage';
-import { LOOKS, PLACES, type Look, type PlaceId } from './looks';
+import { LOOKS, PLACES, type Look, type Place, type PlaceId } from './looks';
 import { bend, blink, chatter, gesture, type Rig, meshesOf, gaitOf, freshen, orderOf, poseAt, PUPPET_FS, PUPPET_VS, rigOf, TENDER, tallOf, type Actor, type Key, type Now } from './puppets';
 import { manFeet, STILL, type Gait, type Man } from './limbs';
-import { Fighter } from '../stage/fighter';
-import { CHIEFS_FIRE, SCENES, type SceneLook } from '../stage/scenes';
+import { Fighter, loadBody, sheetId, type Body } from '../stage/fighter';
+
+import { SCENES, type SceneLook } from '../stage/scenes';
 import type { ArtId } from '../data/types';
 import { FILM_POST_FS, FOOTAGE_FS } from './shaders';
 import { bob, gridOf, level, marchAt, marchGait, marchPics, MAN, ridge, wingAt, type Walker } from './march';
@@ -20,21 +21,18 @@ import type { Act, Cam, RGB, Shot } from './types';
 interface Pic { tex: WebGLTexture; w: number; h: number }
 type Tween = { t: number; ms: number; e: (k: number) => number; fn: (k: number) => void };
 const smooth = (a: number, b: number, v: number) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+const isBeast = (id: string) => /^(bear|moose|boar|elk|platypus|mountainLion|bobcat|buffalo|wolf|eagle|falcon)$/.test(id);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const clipsOf = (shots: Shot[]) => shots.map((s) => s.clip);
 /** every still picture a shot needs: its first frame, whoever stands in front of it, and the country behind it */
 const picsOf = (shots: Shot[]) => shots.flatMap((s) => [s.clip, ...(s.march ? marchPics() : []), ...(s.fore ? [`cast:fore-${s.fore.what}-f`] : []), ...(s.cast ?? []).filter((a) => !a.moves).map((a) => `cast:${a.who}-${rigView(a)}`)]);
 const rigView = (a: Actor) => (a.view && a.view !== 'f' && rigOf(a.who, a.view) !== rigOf(a.who, 'f') ? a.view : 'f');
-/** the light of the fights, for whoever is drawn from their sheets */
-/** the fight's light, dimmed to a colour */
-const lit = (n: number, k: RGB): SceneLook => { const L = SCENES[n], by = (c: readonly number[]) => c.map((v, i) => v * k[i]) as RGB; return { ...L, key: by(L.key), ambient: by(L.ambient), bounce: by(L.bounce), rim: by(L.rim), rimBack: by(L.rimBack) }; };
-/** the fights are lit brighter and whiter than the film: what is drawn from their sheets takes on some of the place's own colour */
-const inLight = ([r, g, b]: RGB): [number, number, number, number] => { const m = (r + g + b) / 3 || 1; return b > r * 1.5 ? [1.06, 1, 0.94, 0.86] : [r / m, g / m, b / m, 0.34]; };
+/** whoever is drawn from the sheets of the fights stands in the same light as the rest of the picture */
+const lightOf = (P: Place): SceneLook => { const by = (c: RGB, k: number) => c.map((v) => v * k) as RGB; return { ...SCENES[1], ambient: by(P.light, 1.12), key: by(P.light, 0.26), keyAt: [P.side * 0.5, 0.6, 0.6], bounce: [0, 0, 0], rim: by(P.rim, 1.1), rimBack: [0, 0, 0] }; };
 /** those who are drawn grey have a colour of their own, close to and far away */
 const SKIN: Record<string, [number, number, number, number]> = Object.fromEntries((['sessik', 'enemy-snake'] as const).map((id) => [id, [0.84, 1.08, 0.82, 0.42]]).concat((['vethra', 'enemy-spider'] as const).map((id) => [id, [0.98, 0.92, 1.12, 0.36]]) as never, [['oldChief', [1.0, 0.95, 0.88, 0.2]]] as never));
-const SNOWNIGHT = lit(4, [0.36, 0.46, 0.74]), DUSK = lit(6, [0.78, 0.7, 0.86]);
-const FIGHT_LIGHT: Record<PlaceId, SceneLook> = { gulch: SCENES[1], cave: lit(2, [0.62, 0.68, 0.7]), wood: lit(2, [0.66, 0.74, 0.74]), sunwood: SCENES[1], river: SCENES[3], swim: SCENES[1], ice: SCENES[4], icenight: SNOWNIGHT, black: SCENES[5], ridge: lit(6, [0.5, 0.48, 0.82]), valley: SCENES[1], morning: SCENES[1], camp: DUSK, gulchfire: CHIEFS_FIRE, icefire: CHIEFS_FIRE, campfire: CHIEFS_FIRE, riverfire: CHIEFS_FIRE, dawn: SCENES[1], grass: SNOWNIGHT, storm: SNOWNIGHT, tree: CHIEFS_FIRE, deep: lit(3, [0.3, 0.55, 0.4]), blackfire: CHIEFS_FIRE };
+const LIGHT = Object.fromEntries(Object.entries(PLACES).map(([id, P]) => [id, lightOf(P)])) as Record<PlaceId, SceneLook>;
 
 export class Film extends Stage {
   private shot: Shot | null = null;
@@ -102,6 +100,14 @@ export class Film extends Stage {
     }
     return p;
   }
+  /** the ones that have arrived: after a cut they are there in the very first frame, without waiting for a promise */
+  private here = new WeakMap<Promise<Body>, Body>();
+  /** who is filmed in the poses of a fight is drawn with the film's pen (tools/art/film-ink.py --fights) */
+  override body(art: ArtId) {
+    const id = `fight-${sheetId(art)}`; let p = this.bodies.get(id);
+    if (!p) { const q = loadBody(this.gl, art, this.shrink, `/art/cast/${id}.webp`); p = q; this.bodies.set(id, p); q.then((b) => this.here.set(q, b), () => undefined); p.catch(() => this.bodies.delete(id)); }
+    return p;
+  }
   private async load(ids: string[]) { await Promise.all([...new Set(ids)].map((id) => this.pic(id))); }
   /** Fetch every first frame, and the first pieces of film; the rest of the film comes in while those play. */
   async loadShots(shots: Shot[]) {
@@ -116,6 +122,8 @@ export class Film extends Stage {
   keepOnly(shots: Shot[]) {
     const all = this.shot ? [...shots, this.shot] : shots, keep = new Set(picsOf(all));
     this.projector.keepOnly(new Set(clipsOf(all)));
+    const bodies = new Set(all.flatMap((s) => (s.cast ?? []).filter((a) => a.moves).map((a) => `fight-${sheetId(a.who as ArtId)}`)));
+    for (const [id, p] of [...this.bodies]) if (!bodies.has(id)) { this.bodies.delete(id); void p.then((b) => { this.gl.deleteTexture(b.tex); this.gl.deleteBuffer(b.verts); }, () => { /* it never came */ }); }
     for (const [id, t] of [...this.got]) if (!keep.has(id)) { this.gl.deleteTexture(t.tex); this.got.delete(id); this.pics.delete(id); }
   }
 
@@ -130,7 +138,7 @@ export class Film extends Stage {
   private whom(shot: Shot, seen: number): number | null {
     const all = (shot.cast ?? []).filter((a) => !/^(fore-|food$|purse$)/.test(a.who) && (a.soft ?? 0) < 0.45 && !a.only).map((a) => ({ a, now: this.nowOf(a) })).filter((c) => c.now.alpha > 0.4);
     if (!all.length) return null;
-    const beast = (id: string) => /^(bear|moose|boar|elk|platypus|mountainLion|bobcat|buffalo|wolf|eagle|falcon)$/.test(id), his = all.find(({ a }) => a.who === this.about || (this.about === 'mate' && beast(a.who)));
+    const beast = isBeast, his = all.find(({ a }) => a.who === this.about || (this.about === 'mate' && beast(a.who)));
     if (his) return his.now.x;
     const xs = all.map((c) => c.now.x), lo = Math.min(...xs), hi = Math.max(...xs); if (hi - lo < seen * 0.55) return (lo + hi) / 2;
     const size = (c: (typeof all)[number]) => c.now.h * (c.a.who.startsWith('mahery') ? 1.4 : beast(c.a.who) ? 0.8 : 1);
@@ -145,13 +153,19 @@ export class Film extends Stage {
     const k = clamp((1.7 - w / tall) / 0.5, 0, 1), who = k > 0 && !this.shot!.at ? this.whom(this.shot!, (w / tall / asp) * v.h) : null;
     if (who === null) this.aim = null; else if (this.aim?.shot !== this.shot) this.aim = { shot: this.shot!, x: who }; else this.aim.x += (who - this.aim.x) * 0.06;
     const x = mix(v.x, this.aim ? this.aim.x : at[0] + (this.shot!.at ? 0 : (v.x - 0.5) * 0.35), k);
-    this.frameMap = this.lay(x, v.y, v.h, asp, tall);
+    // an animal on all fours is wider than a phone: step back from it as far as the picture goes
+    const one = k > 0 ? (this.shot!.cast ?? []).filter((a) => a.moves && !a.face) : [], wide = one.length === 1 && isBeast(one[0].who) && one[0].h > 0.5 ? clamp((this.nowOf(one[0]).h * 1.6) / (w / tall), v.h, 1) : v.h;
+    this.frameMap = this.lay(x, mix(v.y, 0.5, wide > v.h ? (wide - v.h) / Math.max(0.01, 1 - v.h) : 0), mix(v.h, wide, k), asp, tall);
   }
   /** a place in the picture, on the screen, and how large things are there */
   private spot(x: number, y: number): [number, number, number] { const [mx, my, W, H] = this.frameMap; return [mx + x * W, my + y * H, H * 0.5]; }
 
   // ---------- shots ----------
 
+  /** the cuts that are still to come inside this line */
+  private cuts: { at: number; shot: Shot }[] = [];
+  private lineAge = 0;
+  cutTo(list: [number, Shot][]) { this.lineAge = 0; this.cuts = list.map(([at, shot]) => ({ at, shot })); }
   /** Cut, or dissolve, to a new shot. Its first frame must already be loaded. */
   show(shot: Shot) {
     if (shot.via === 'glide' && this.shot?.clip === shot.clip && !this.calm) { this.recast(shot, true); this.shot = shot; this.lk = LOOKS[shot.look]; this.dolly(shot.to, shot.viaMs ?? 1400, 'inOut'); return; }
@@ -180,9 +194,9 @@ export class Film extends Stage {
     this.asked.clear(); this.castAge = 0;
     if (!on) this.doubles.clear();
     for (const a of shot.cast ?? []) if (a.moves && !this.doubles.has(a.who)) {
-      const f = new Fighter(a.who, a.who as ArtId, 'player'); this.doubles.set(a.who, f); f.mood = 'down';
+      const f = new Fighter(a.who, a.who as ArtId, 'player'); this.doubles.set(a.who, f); f.mood = 'down'; f.drawn = true;
       const at = (m: [string, number, number]) => f.anim(m[0]).at + m[1];
-      f.a = f.b = at(a.moves[0]); f.t = 1; void this.attach(f).then(() => { if (a.moves!.length > 1) void f.run(a.moves!.slice(1).map((m) => ({ to: at(m), ms: m[2] }))); });
+      f.a = f.b = at(a.moves[0]); f.t = 1; f.body = this.here.get(this.body(f.art)) ?? null; void this.attach(f).then(() => { if (a.moves!.length > 1) void f.run(a.moves!.slice(1).map((m) => ({ to: at(m), ms: m[2] }))); });
     }
   }
   /** what one of the cast is doing at this moment */
@@ -203,6 +217,7 @@ export class Film extends Stage {
 
   /** Finish whatever is still going on: the next beat may not wait for it. */
   settle() {
+    this.cuts = [];
     for (const q of this.queued) q.run();
     this.queued = [];
     for (const m of this.moves) m.fn(1);
@@ -217,8 +232,21 @@ export class Film extends Stage {
       case 'fade': this.fadeTo(a.v, a.ms, a.color); break;
       case 'cue': cue(a.cue, a.v ?? 1); break;
       case 'pose': { const l = this.asked.get(a.who) ?? []; l.push({ ...a.key, at: this.castAge + (a.key.at ?? 0) }); this.asked.set(a.who, l); break; }
+      case 'dust': { const [x, y, s] = this.spot(a.x, a.y); this.cloud(a, x, y, s * 2); break; }
+      case 'puff': { // out of the mouth, wherever the head is just now
+        const who = this.shot?.cast?.find((c) => c.face && !c.moves && (a.who ? c.who === a.who : isBeast(c.who))), rig = who && rigOf(who.who, rigView(who)), m = rig?.mouth; if (!who || !rig || !m || this.calm) break;
+        const now = this.nowOf(who), flip = who.look && rig.face && who.look !== rig.face ? -1 : 1, ex = rig.eyes.reduce((s, e) => s + e[0], 0) / rig.eyes.length, ey = rig.eyes.reduce((s, e) => s + e[1], 0) / rig.eyes.length, size = now.h / rig.head, [, , mw, mh] = this.frameMap, k = Math.min(20, now.head) * (Math.PI / 180) * 0.8, dx = (Number(m[2]) - ex) * flip, dy = Number(m[3]) - ey, d = who.look ?? 1;
+        const [x, y, s] = this.spot(now.x + ((dx * Math.cos(k) - dy * Math.sin(k) * d) * size * mh) / mw + d * 0.01, now.y + (dy * Math.cos(k) + dx * Math.sin(k) * d) * size); this.cloud({ ...a, dir: d }, x, y, s * 2); break; }
       case 'light': { const [x, y, s] = this.spot(a.x, a.y); this.fx.u = s / 30; this.fx.rise(x, y, s, a.color ?? [1, 0.8, 0.5], a.n ?? 12); break; }
     }
+  }
+
+  /** a cloud, as the pen draws it. It is thrown out fast, slows at once, and hangs there until it wears away. */
+  private cloud(a: Extract<Act, { do: 'dust' | 'puff' }> & { dir?: 1 | -1 }, x: number, y: number, H: number) {
+    const P = PLACES[this.shot?.lit ?? 'gulch'], R = Math.random, s = (a.s ?? (a.do === 'dust' ? 0.1 : 0.03)) * H, p = this.particles; if (this.calm) return;
+    if (a.do === 'puff') { const d = a.dir ?? 1; for (let i = 0; i < 3; i++) p.add({ x: x + d * i * s * 0.5, y: y + i * s * 0.1, vx: d * s * (3.2 - i * 0.7), vy: s * (0.7 - R() * 0.5), size: s * (0.5 + 0.2 * i), grow: s * 0.8, drag: 2.4, kind: K.cloud, life: 0.95 + 0.15 * i, delay: i * 0.05, color: [0.93, 0.93, 0.95], alpha: 0.5, add: false, fadeIn: 0.1, rot: R() * 0.6 }); return; }
+const c = (a.color ?? P.haze.map((v, i) => Math.min(1, (v * 0.25 + 0.62) * P.light[i]))) as RGB, n = a.n ?? 1;
+    for (let i = 0; i < n * 4; i++) { const k = [-1, 1, -0.45, 0.5][i % 4], far = Math.abs(k); p.add({ x: x + k * s * 0.9, y: y - s * 0.25, vx: k * s * (4.5 + R()), vy: -s * (0.35 + (1 - far) * 1.3), gravity: s * 0.35, size: s * (far > 0.9 ? 0.75 : 1.05) * (0.85 + R() * 0.3), stretch: 1.35, grow: s * 0.55, drag: 3.6, kind: K.cloud, life: (far > 0.9 ? 0.95 : 0.7) + R() * 0.25, delay: far > 0.9 ? 0 : 0.03, color: c, alpha: 0.96, add: false, rot: R() * 0.3 }); }
   }
 
   // ---------- time ----------
@@ -229,7 +257,10 @@ export class Film extends Stage {
   protected override step(ms: number) {
     super.step(ms);
     const dt = ms / 1000;
-    this.shotAge += ms; this.castAge += ms;
+    this.shotAge += ms; this.castAge += ms; this.lineAge += ms;
+    while (this.cuts.length && this.lineAge >= this.cuts[0].at) { // what was still to happen happens all the same, over the new picture
+      const wait = this.queued.map((q) => ({ ...q, at: q.at - this.shotAge })); this.show(this.cuts.shift()!.shot); this.queued = wait;
+    }
     for (const f of this.doubles.values()) f.step(dt, this.time);
     if (this.queued.length) { const due = this.queued.filter((q) => q.at <= this.shotAge); if (due.length) { this.queued = this.queued.filter((q) => q.at > this.shotAge); due.forEach((q) => q.run()); } }
     const run = (m: Tween) => { m.t += ms; const k = Math.min(1, m.t / m.ms); m.fn(m.e(k)); return k < 1; };
@@ -293,8 +324,9 @@ export class Film extends Stage {
   }
   private drawDouble(a: Actor, now: Now, shot: Shot) {
     const f = this.doubles.get(a.who); if (!f?.body) return;
-    const [mx, my, mw, mh] = this.frameMap, look = this.look, n = FIGHT_LIGHT[shot.lit ?? 'gulch'];
-    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = (PLACES[shot.lit ?? 'gulch'].key < 1 ? 0.84 : 0.66 * this.flicker(shot)) * (1 - (a.dark ?? 0) * 0.9); f.tint = a.tint ?? SKIN[a.who] ?? inLight(PLACES[shot.lit ?? 'gulch'].light);
+    const [mx, my, mw, mh] = this.frameMap, look = this.look, P = PLACES[shot.lit ?? 'gulch'], n = LIGHT[shot.lit ?? 'gulch'];
+    f.x = mx + now.x * mw; f.y = my + now.y * mh; f.size = (now.h * mh) / f.sheet.height; f.face = a.look ?? 1; f.alpha = now.alpha; f.vx = f.vy = 0; f.dim = this.flicker(shot) * (1 + this.bolt * 0.9) * (1 - now.dark * 0.9); f.tint = a.tint ?? SKIN[a.who] ?? [1, 1, 1, (1 - P.sat) * 0.9];
+    if ((a.shadow ?? 1) > 0) { const s = (a.shadow ?? 1) * 0.5 * now.alpha, half = ((f.sheet.front + f.sheet.back) / 2) * f.size; this.blob(f.x, f.y - f.height * 0.01, half * 1.25, half * 0.2, [0, 0, 0, s]); this.blob(f.x, f.y - f.height * 0.012, half * 0.85, half * 0.1, [0, 0, 0, s]); }
     this.look = n; this.drawFighter(f); this.look = look;
     this.toScene(); this.over();
   }
@@ -353,10 +385,10 @@ export class Film extends Stage {
     gl.uniform3f(u.uLight, light[0] * b, light[1] * b, light[2] * b); gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]); gl.uniform3f(u.uHaze, ...P.haze); gl.uniform1f(u.uSat, P.sat); { // what lights a place is in the middle of it, so whoever is on the left of it is lit from the right, and the other way round
       const side = a.side ?? (P.side && P.key < 1 ? P.side : clamp((0.5 - now.x) * 7, -1, 1)); gl.uniform1f(u.uSide, side * flip); gl.uniform1f(u.uKey, a.who.startsWith('fore-') ? 0 : P.key); gl.uniform1f(u.uMidX, rig.eyes.length ? eye[0] : view === 'b' ? rig.neck[0] : rig.w / 2); gl.uniform1f(u.uSpan, rig.eyes.length && a.face ? rig.head * 0.62 : rig.w * 0.42); gl.uniform1f(u.uMild, a.mild ?? 0); }
      gl.uniform1f(u.uLow, this.low);
-    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, a.dark ?? 0); gl.uniform1f(u.uSoft, a.soft ?? 0); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? SKIN[a.who] ?? [1, 1, 1, 0])); gl.uniform1f(u.uAge, a.age ?? 0);
+    gl.uniform3f(u.uGlow, ...(a.glow ?? [0, 0, 0])); gl.uniform1f(u.uGlowOn, a.glow ? 0.75 + 0.25 * Math.sin(t * 2.1) : 0); gl.uniform1f(u.uDark, now.dark); gl.uniform1f(u.uSoft, now.soft); gl.uniform1f(u.uAlpha, now.alpha); gl.uniform4f(u.uTint, ...(a.tint ?? SKIN[a.who] ?? [1, 1, 1, 0])); gl.uniform1f(u.uAge, a.age ?? 0);
     const eyes = new Float32Array(8); rig.eyes.slice(0, 2).forEach((e, i) => eyes.set(e, i * 4)); gl.uniform4fv(u.uEye, eyes); gl.uniform1i(u.uEyes, Math.min(2, rig.eyes.length));
-    const soft = view === 'q' && now.tender > 0.01 ? TENDER[a.who] : undefined; gl.uniform1i(u.uPulls, soft?.length ?? 0); // the gentle face: one drawing, let down at the mouth and laid back at the ears
-    if (soft) { const v = new Float32Array(12), k = now.tender * rig.head; soft.forEach((p, i) => v.set(i ? [p[0], p[1], -(rig.face || 1) * k * 0.055, k * 0.075] : [p[0], p[1], 0, k * (a.who === 'bear' ? 0.07 : 0.034)], i * 4)); gl.uniform4fv(u.uPull, v); }
+    const soft = view === 'q' && (now.tender > 0.01 || Math.abs(now.ears) > 0.01) ? TENDER[a.who] : undefined; gl.uniform1i(u.uPulls, soft?.length ?? 0); // the gentle face: one drawing, let down at the mouth and laid back at the ears
+    if (soft) { const v = new Float32Array(12), k = now.tender * rig.head, back = (now.tender - now.ears * (now.ears > 0 ? 0.4 : 1)) * rig.head; soft.forEach((p, i) => v.set(i ? [p[0], p[1], -(rig.face || 1) * back * 0.055, back * 0.075] : [p[0], p[1], 0, k * (a.who === 'bear' ? 0.07 : 0.034)], i * 4)); gl.uniform4fv(u.uPull, v); }
     const m = rig.mouth; gl.uniform1i(u.uMouthKind, !m ? 0 : m[4] !== 'h' ? 1 : a.who === 'drevik' ? 3 : 2); if (m) { const l = m[0] as number, r = m[2] as number, k = m[4] === 'h' || l < r; gl.uniform4f(u.uMouth, (k ? l : r), (k ? m[1] : m[3]) as number, (k ? r : l), (k ? m[3] : m[1]) as number); }
     gl.uniform1f(u.uChin, rig.chin); gl.uniform1f(u.uHead, rig.eyes.length ? rig.head : 228); gl.uniform1f(u.uDir, rig.face || 1); gl.uniform1f(u.uBrow, now.brow * (rig.eyes.length === 1 && now.brow > 0 && a.who.startsWith('mahery') ? (a.who === 'mahery-eagle' ? 0.95 : 1.9) : 1)); gl.uniform1f(u.uSmile, now.smile); gl.uniform1f(u.uCalm, a.who === 'oldflat' ? 0 : 1);
     gl.uniform1f(u.uLids, Math.max(now.lids, still ? 0 : blink(t, seed))); gl.uniform1f(u.uJaw, Math.max(now.jaw, talk ? chatter(t + seed) * 0.8 : 0)); gl.uniform2f(u.uGaze, now.gaze[0] * flip, now.gaze[1]);
@@ -383,7 +415,9 @@ export class Film extends Stage {
     let { near, far } = now; const quiet = (v: number[]) => v.every((d) => Math.abs(d) < 0.5);
     // and the hands say it too: one gesture, held a moment, and then perhaps the other hand
     if (say > 0.01 && rig.arms.length && !a.only && !now.walk && quiet(near) && quiet(far)) { const g = gesture(t, say), v = rig.face ? 1 : 0.55; near = g.near.map((d) => d * v); far = g.far.map((d) => d * v); }
-    return { ...now, near, far, lean: now.lean + say * Math.sin(t * 1.15) * 0.9, head: now.head + nod, brow: now.brow + say * stress * 0.24, smile: now.smile + say * (0.16 * Math.sin(t * 6.1) + 0.1 * Math.sin(t * 9.7 + 2)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
+    // an ear turns to something only it can hear
+    const wake = Math.floor(t / 2.7), flick = isBeast(a.who) && at(wake, 9) > 0.1 ? Math.sin(Math.min(1, ((t / 2.7 - wake) * 2.7) / 0.34) * Math.PI) * -0.75 : 0;
+    return { ...now, ears: now.ears + flick, near, far, lean: now.lean + say * Math.sin(t * 1.15) * 0.9, head: now.head + nod, brow: now.brow + say * stress * 0.38, smile: now.smile + say * (0.16 * Math.sin(t * 6.1) + 0.1 * Math.sin(t * 9.7 + 2)), gaze: [now.gaze[0] + dart(1), now.gaze[1] + dart(2) * 0.6] };
   }
   private drawPicture(pic: Pic, [mx, my, mw, mh]: number[], flip?: boolean, blur = 0) {
     const gl = this.gl, L = this.lk, u = this.use('footage'), b = 1 + this.bolt * 0.9;

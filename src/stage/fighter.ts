@@ -73,10 +73,10 @@ export function buildVerts(sheet: Sheet, bend: Int16Array) {
   return { out, links, rest, far, turn, give };
 }
 
-export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: number): Promise<Body> {
+export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: number, file?: string): Promise<Body> {
   const id = sheetId(art), sheet = SHEETS[id];
   const [img, bin] = await Promise.all([
-    loadBitmap(asset(`/art/fighters/${id}.webp`), shrink),
+    loadBitmap(asset(file ?? `/art/fighters/${id}.webp`), shrink),
     fetch(asset(`/art/fighters/${id}.bin`)).then((r) => { if (!r.ok) throw new Error(`${id}.bin: ${r.status}`); return r.arrayBuffer(); }),
   ]);
   const tex = imageTexture(gl, img, true);
@@ -124,6 +124,8 @@ export class Fighter {
   spirit: readonly [number, number, number] | null = null;
   mood: Mood = 'idle';
   hidden = false;
+  /** filmed: one drawing gives way to the next at once, as in a cartoon, and the film lays the shadow */
+  drawn = false;
   /** badly wounded: he stands bent over the wound */
   hurt = false;
   // springs: a push eases back, and does not swing past and back again
@@ -262,9 +264,9 @@ export class Fighter {
     const L = this.body;
     if (!L) return null;
     const ab = L.links.get(key(this.a, this.b)), ba = L.links.get(key(this.b, this.a));
-    const e = this.a === this.b ? 0 : this.bend(), ga = L.give.get(key(this.a, this.b)) ?? 1, gb = L.give.get(key(this.b, this.a)) ?? 1, wide = 0.1 + 0.5 * Math.min(1, ga * 1.4, gb * 1.4), mix = Math.min(1, Math.max(0, (e - 0.5) / wide + 0.5));
+    const e = this.a === this.b ? 0 : this.bend(), ga = L.give.get(key(this.a, this.b)) ?? 1, gb = L.give.get(key(this.b, this.a)) ?? 1, wide = 0.1 + 0.5 * Math.min(1, ga * 1.4, gb * 1.4), mix = this.drawn ? (e < 0.5 ? 0 : 1) : Math.min(1, Math.max(0, (e - 0.5) / wide + 0.5));
     const left = this.left.k > 0 ? L.links.get(key(this.a, this.left.to)) ?? null : null, leftK = Math.min(this.left.k, L.give.get(key(this.a, this.left.to)) ?? 1);
     if (ab && ba) return { a: ab, b: ba, ta: Math.min(e, ga), tb: Math.min(1 - e, gb), mix, left, leftK };
-    return { a: L.rest[this.a], b: L.rest[this.b], ta: 0, tb: 0, mix: Math.min(1, e * 1.6), left, leftK };
+    return { a: L.rest[this.a], b: L.rest[this.b], ta: 0, tb: 0, mix: this.drawn ? (e < 0.5 ? 0 : 1) : Math.min(1, e * 1.6), left, leftK };
   }
 }

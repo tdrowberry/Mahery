@@ -38,6 +38,9 @@ export type ForeId = 'grass' | 'reeds' | 'bare' | 'boughs' | 'rocks' | 'lodge' |
 
 export type Act = { at?: number } & (
   | { do: 'light'; x: number; y: number; n?: number; color?: RGB }
+  /** drawn clouds: dust thrown up where something heavy comes down (x, y on the ground), or breath leaving a mouth; s is its size in the picture, and dir the way it goes */
+  | { do: 'dust'; x: number; y: number; s?: number; n?: number; color?: RGB }
+  | { do: 'puff'; /** out of whose mouth; the animal's if nobody is named */ who?: string; s?: number }
   | { do: 'flash'; v: number; color?: RGB }
   | { do: 'fade'; v: number; ms: number; color?: RGB }
   | { do: 'cue'; cue: CueName; v?: number }
@@ -51,6 +54,8 @@ export interface Direction {
   /** which member of the cast is speaking */
   who?: string;
   shot?: Shot;
+  /** the cuts inside the line: this long after it begins, in ms, the picture changes to this */
+  then?: [number, Shot][];
   acts?: Act[];
   card?: Card;
   /** how long a silent beat lasts, or the least time a spoken one stays, in ms */
