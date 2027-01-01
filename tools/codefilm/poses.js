@@ -7,6 +7,7 @@ export const between = (a, b, k) => { const v = (x, y) => Array.isArray(x) ? x.m
 const roar = { brow: 1, jaw: 1, lids: 1 }, hard = { brow: 1, lids: .8 }, pain = { brow: 1, lids: .25, jaw: .6 };
 const idle = (d, h, t, lids = 1) => P({ hip: [-20 + d, -430 + h], lean: .12 + h * .0016, hands: [[130 + d * .7, -610 + h * 1.3], [250 + d * .8, -715 + h * 1.5]], tail: t, face: { lids } });
 const LOW = { feet: [[-260, 0], [200, 0]], toes: [.18, 0] };
+/** `next`: what must be different in the drawing on the way to the one after it, where a straight path would take a hand across the face */
 export const POSES = {
   idle: [idle(0, 0, 0), idle(3, 6, .05), idle(6, 13, .1, .8), idle(7, 16, .06, .05), idle(4, 9, 0), idle(1, 2, -.04)],
   death: [
@@ -25,8 +26,8 @@ export const POSES = {
     P({ hip: [0, -415], lean: .22, hands: [[130, -610], [240, -690]], face: hard })],
   claw: [
     P({ hip: [-50, -410], lean: 0, hands: [[-40, -560], [240, -660]], grip: ['open', 'fist'], elbows: [1, 1], face: hard }),
-    P({ hip: [-60, -400], lean: -.12, nod: .08, hands: [[-240, -860], [250, -620]], grip: ['open', 'open'], elbows: [1, 1], wrist: [-.5, 0], face: { brow: 1, jaw: .4 } }),
-    P({ hip: [20, -390], lean: .18, nod: -.05, ...LOW, hands: [[140, -930], [160, -560]], grip: ['open', 'fist'], elbows: [1, 1], wrist: [-.35, 0], face: roar }),
+    P({ hip: [-60, -400], lean: -.12, nod: .08, hands: [[-350, -800], [250, -620]], grip: ['open', 'open'], elbows: [-1, 1], wrist: [-.5, 0], face: { brow: 1, jaw: .4 } }),
+    P({ hip: [20, -390], lean: .18, nod: -.05, ...LOW, hands: [[-190, -985], [200, -560]], grip: ['open', 'fist'], elbows: [-1, 1], wrist: [-.35, 0], face: roar, next: { hands: [[330, -760], [60, -540]], elbows: [1, 1] } }),
     P({ hip: [70, -365], lean: .42, nod: -.22, feet: [[-300, 0], [230, 0]], toes: [.35, 0], hands: [[460, -600], [-90, -560]], grip: ['open', 'open'], elbows: [1, 1], wrist: [.35, 0], face: roar, tail: .25 }),
     P({ hip: [70, -355], lean: .55, nod: -.3, feet: [[-300, 0], [230, 0]], toes: [.35, 0], hands: [[330, -310], [-60, -600]], grip: ['open', 'fist'], elbows: [1, 1], face: hard, tail: .15 }),
     P({ hip: [10, -405], lean: .28, hands: [[150, -540], [180, -660]], face: hard })],
@@ -47,8 +48,8 @@ export const POSES = {
   cast: [
     P({ hip: [-30, -420], lean: .2, nod: .2, hands: [[120, -540], [180, -560]], grip: ['open', 'open'], face: { lids: .1, brow: .3 } }),
     P({ hip: [-50, -405], lean: .28, nod: .25, hands: [[60, -500], [130, -500]], grip: ['fist', 'fist'], face: { lids: .05, brow: .6 } }),
-    P({ hip: [-20, -440], lean: -.08, nod: -.25, hands: [[-60, -900], [200, -960]], grip: ['open', 'open'], elbows: [1, 1], face: { lids: .9, brow: .6, jaw: .5 } }),
-    P({ hip: [-10, -450], lean: -.1, nod: -.35, hands: [[170, -1010], [290, -960]], grip: ['open', 'open'], elbows: [1, 1], face: roar, tail: -.25 }),
+    P({ hip: [-20, -440], lean: -.08, nod: -.25, hands: [[-300, -900], [240, -960]], grip: ['open', 'open'], elbows: [-1, 1], face: { lids: .9, brow: .6, jaw: .5 } }),
+    P({ hip: [-10, -450], lean: -.1, nod: -.35, hands: [[-235, -1020], [290, -990]], grip: ['open', 'open'], elbows: [-1, 1], face: roar, tail: -.25, next: { hands: [[215, -715], [330, -900]], elbows: [1, 1] } }),
     P({ hip: [-10, -440], lean: .05, nod: -.1, hands: [[240, -800], [320, -780]], grip: ['open', 'open'], face: { brow: .9, jaw: .2 } }),
     P({ hip: [-20, -430], lean: .12, hands: [[150, -680], [250, -720]], face: hard })],
   hurt: [P({ hip: [-50, -370], lean: .46, nod: -.1, feet: [[-230, 0], [150, 0]], hands: [[60, -450], [260, -560]], grip: ['flat', 'fist'], face: { brow: 1, lids: .55, jaw: .25 }, tail: .35 })],
