@@ -11,6 +11,9 @@ export interface Sheet {
   /** how tall a person is drawn here, and how far any pose reaches from the spot it stands on: up, down, aside */
   unit: number; reach: [number, number, number];
   poses: number[][]; anims: Record<string, Anim>; links: number[][];
+  /** a second, smaller sheet (tools/codefilm/more.mjs): first the drawings of a run, then one drawing half way through each move.
+   * stride: how far a full round of the run carries him; mid: which two drawings each one stands between */
+  more?: { w: number; h: number; scale: number; run: number; stride: number; poses: number[][]; mid: number[][] };
 }
 const SHEETS = atlas as unknown as Record<string, Sheet>;
 
@@ -20,7 +23,9 @@ export const sheetId = (art: ArtId): string => (SHEETS[art] ? art : STAND_IN[art
 export const sheetOf = (art: ArtId): Sheet => SHEETS[sheetId(art)];
 
 export interface Mesh { offset: number; nx: number; ny: number }
-export interface Body { sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; /** see `give` in buildVerts */ give: Map<number, number>; turn: (a: number, b: number, c: number) => number }
+/** the second sheet, measured in dots of the first, so that both are drawn the same way */
+export interface More { tex: WebGLTexture; verts: WebGLBuffer; w: number; h: number; run: number; stride: number; poses: number[][]; rest: Mesh[]; mid: Map<number, number> }
+export interface Body { more?: More; sheet: Sheet; tex: WebGLTexture; verts: WebGLBuffer; links: Map<number, Mesh>; rest: Mesh[]; /** how far the body moves along each link, on average */ far: Map<number, number>; /** see `give` in buildVerts */ give: Map<number, number>; turn: (a: number, b: number, c: number) => number }
 
 const key = (a: number, b: number) => a * 100 + b;
 
@@ -86,6 +91,22 @@ export async function loadBody(gl: WebGL2RenderingContext, art: ArtId, shrink: n
   gl.bindBuffer(gl.ARRAY_BUFFER, verts);
   gl.bufferData(gl.ARRAY_BUFFER, out, gl.STATIC_DRAW);
   return { sheet, tex, verts, links, rest, far, turn, give };
+}
+
+/** The run and the in-between drawings. A fight can start without them: until they are here, one drawing bends into the next. */
+export async function loadMore(gl: WebGL2RenderingContext, art: ArtId, shrink: number): Promise<More | undefined> {
+  const id = sheetId(art), m = SHEETS[id].more, cell = SHEETS[id].cell;
+  if (!m) return undefined;
+  const img = await loadBitmap(asset(`/art/fighters/${id}-more.webp`), shrink), tex = imageTexture(gl, img, true), poses = m.poses.map((p) => p.map((v) => v / m.scale)), rest: Mesh[] = [], data: number[] = [];
+  img.close();
+  for (const [, , w, h, ax, ay] of poses) {
+    const nx = Math.ceil(w / cell) + 1, ny = Math.ceil(h / cell) + 1;
+    rest.push({ offset: data.length * 2, nx, ny });
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) data.push(Math.round((i * cell - ax) * 8), Math.round((j * cell - ay) * 8), 0, 0);
+  }
+  const verts = gl.createBuffer()!;
+  gl.bindBuffer(gl.ARRAY_BUFFER, verts); gl.bufferData(gl.ARRAY_BUFFER, new Int16Array(data), gl.STATIC_DRAW);
+  return { tex, verts, w: m.w / m.scale, h: m.h / m.scale, run: m.run, stride: m.stride, poses, rest, mid: new Map(m.mid.flatMap(([a, b], i) => [[key(a, b), m.run + i], [key(b, a), m.run + i]])) };
 }
 
 export type Sign = 'poison' | 'bleed' | 'regen' | 'blur' | 'guard' | 'rot' | 'marked' | 'strong';
@@ -162,6 +183,7 @@ export class Fighter {
   /** Move through these poses in order; resolves on the last. */
   run(steps: Step[]): Promise<void> {
     this.done?.();
+    this.gait = -1;
     this.queue = steps.slice();
     this.next();
     return new Promise((r) => { this.done = r; });
@@ -214,6 +236,22 @@ export class Fighter {
     else if (m === 'idle') void this.rest();
   }
 
+  /** Run: the drawing follows the ground covered, so a foot that is down stays where it is. Any other move ends it. */
+  private gait = -1;
+  get running() { return this.gait >= 0; }
+  get runs() { return !!this.body?.more; }
+  /** how long it takes to cover this much ground at a run */
+  runMs(dist: number) { return Math.min(560, Math.max(260, (Math.abs(dist) / Math.max(1, (this.body?.more?.stride ?? 600) * this.size)) * 330)); }
+  startRun() { if (this.runs) { this.a = this.b = this.stand; this.queue = []; this.left.k = 0; this.t = 0; this.gait = 0; this.done?.(); this.done = null; } }
+  /** the drawing of the second sheet to show just now, if it is one of those */
+  get extra(): number | null {
+    const m = this.body?.more;
+    if (!m || this.drawn) return null;
+    if (this.gait >= 0) return Math.floor((this.gait % 1) * m.run) % m.run;
+    const i = this.a === this.b ? undefined : m.mid.get(key(this.a, this.b)), e = this.bend();
+    return i !== undefined && e > 0.22 && e < 0.78 ? i : null;
+  }
+
   hitFrom(dir: number, power: number) {
     this.leanV += dir * 2.8 * power; // lean is in screen space: positive tips to the right
     this.pushV += dir * 620 * power;
@@ -247,6 +285,7 @@ export class Fighter {
     // pixels per sixtieth of a second, eased a little so that one long frame does not smear the picture
     const nx = this.cx, ny = this.y + this.lift;
     if (dt > 0) { const s = 1 / 60 / dt, e = Math.min(1, dt * 40); this.vx += ((Number.isNaN(this.px) ? 0 : (nx - this.px) * s) - this.vx) * e; this.vy += ((Number.isNaN(this.px) ? 0 : (ny - this.py) * s) - this.vy) * e; }
+    if (this.gait >= 0 && !Number.isNaN(this.px)) this.gait += Math.abs(nx - this.px) / Math.max(1, this.body!.more!.stride * this.size);
     this.px = nx; this.py = ny;
     this.aside += (this.asideTo - this.aside) * Math.min(1, real * 9);
     this.flash[3] = Math.max(0, this.flash[3] - real * 6);
@@ -266,6 +305,8 @@ export class Fighter {
     const ab = L.links.get(key(this.a, this.b)), ba = L.links.get(key(this.b, this.a));
     const e = this.a === this.b ? 0 : this.bend(), ga = L.give.get(key(this.a, this.b)) ?? 1, gb = L.give.get(key(this.b, this.a)) ?? 1, wide = 0.1 + 0.5 * Math.min(1, ga * 1.4, gb * 1.4), mix = this.drawn ? (e < 0.5 ? 0 : 1) : Math.min(1, Math.max(0, (e - 0.5) / wide + 0.5));
     const left = this.left.k > 0 ? L.links.get(key(this.a, this.left.to)) ?? null : null, leftK = Math.min(this.left.k, L.give.get(key(this.a, this.left.to)) ?? 1);
+    // where there is a drawing for the middle of this move, each one is held and gives way to the next, as in a cartoon
+    if (ab && L.more?.mid.has(key(this.a, this.b)) && !this.drawn) { const at = L.rest[this.a], to = L.rest[this.b]; return { a: at, b: to, ta: 0, tb: 0, mix: e < 0.5 ? 0 : 1, left: null, leftK: 0 }; }
     if (ab && ba) return { a: ab, b: ba, ta: Math.min(e, ga), tb: Math.min(1 - e, gb), mix, left, leftK };
     return { a: L.rest[this.a], b: L.rest[this.b], ta: 0, tb: 0, mix: this.drawn ? (e < 0.5 ? 0 : 1) : Math.min(1, e * 1.6), left, leftK };
   }

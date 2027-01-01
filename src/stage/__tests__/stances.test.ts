@@ -14,6 +14,12 @@ describe('how a fighter stands', () => {
     expect(Math.max(s.w, s.h)).toBeLessThanOrEqual(4096);
     for (const [x, y, w, h] of s.poses) { expect(x + w).toBeLessThanOrEqual(s.w); expect(y + h).toBeLessThanOrEqual(s.h); }
   });
+  it.each(all)('%s has a run, and a drawing in the middle of every blow', (_, s) => {
+    const m = s.more!, has = new Set(m.mid.map(([a, b]) => `${a}>${b}`));
+    expect(Math.max(m.w, m.h)).toBeLessThanOrEqual(4096); expect(m.stride).toBeGreaterThan(100); expect(m.poses.length).toBe(m.run + m.mid.length);
+    for (const [x, y, w, h] of m.poses) { expect(x + w).toBeLessThanOrEqual(m.w); expect(y + h).toBeLessThanOrEqual(m.h); }
+    for (const [n, a] of Object.entries(s.anims)) if (!['idle', 'death', 'hurt', 'guard', 'win'].includes(n)) for (let i = 0; i < 5; i++) expect(has.has(`${a.at + i}>${a.at + i + 1}`)).toBe(true);
+  });
   it('bends over a bad wound, braces behind a guard, and straightens when healed', () => {
     const f = new Fighter('mahery', 'mahery-bear' as ArtId, 'player'), A = f.sheet.anims;
     f.health(80, 100); expect(f.stand).toBe(A.idle.at);
