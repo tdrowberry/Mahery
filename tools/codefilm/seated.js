@@ -1,5 +1,5 @@
 // Mahery from behind, sitting at his fire. Units: he is about 1000 tall as he sits, the ground is at y 0.
-import { shape, fill as flat, ribbon, disc, css, mix, lerp, clamp, noise, TAU } from './engine.js'; import { mass, fur } from './wolf.js';
+import { shape, fill as flat, ribbon, disc, css, mix, lerp, clamp, noise, TAU } from './engine.js'; import { mass } from './wolf.js';
 const INK = '#1e1512', fill = (c, p, col, k = .5) => flat(c, p, col, k), line = (c, p, w, col = INK) => ribbon(c, p, p.map((_, i) => w * (.3 + .8 * Math.sin(Math.PI * clamp(i / (p.length - 1) * .9 + .06)))), col);
 /** a: breath 0..1, head (1 bent to the fire, 0 up), turn 0..1, stick [x,y] its tip, wind, fire flicker */
 export const seated = (c, a, t) => {
@@ -19,15 +19,13 @@ export const seated = (c, a, t) => {
   for (const p of [[[-60, -470], [-86, -410], [-80, -350]], [[120, -500 + sh], [96, -430], [104, -370]], [[-150, -240], [-120, -190], [-140, -130]], [[150, -236], [126, -180], [146, -120]], [[10, -236], [20, -190], [8, -150]]]) line(c, p, 6, css(INK, .6));
   for (let i = 0; i <= 14; i++) { const u = i / 14 * 2 - 1, x = u * 240, y = -40 - u * u * 26; ribbon(c, [[x, y - 8], [x + w(i) * .5, y + 22], [x + w(i), y + 48]], [13, 11, 3], i > 11 ? css(Hl) : Hd); line(c, [[x + 7, y - 6], [x + 7 + w(i) * .5, y + 22], [x + w(i), y + 48]], 4); }
   const belt = (y, q) => [[-216, y], [-110, y + 14], [0, y + 19], [110, y + 14], [214, y]].map((p) => [p[0], p[1] + q]); ribbon(c, belt(-298, 0), [34, 36, 36, 36, 34], INK); ribbon(c, belt(-298, 0), [23, 25, 25, 25, 23], '#a63c2c'); ribbon(c, belt(-298, 7), [7, 8, 8, 8, 7], '#7a2a24'); for (let i = -4; i <= 4; i++) { const x = i * 47, y = -280 - i * i * 1.05; disc(c, x, y, 14, INK); disc(c, x, y, 10, i > 1 ? '#5fd0c2' : '#2f8f89'); }
-  // a collar of fur
-  const col = [...fur([[-236, -612 + sh], [-120, -560 + sh], [0, -540 + sh], [120, -560 + sh], [238, -612 + sh]], 11, 46, 4, -1), [190, -670 + sh], [90, -716 + sh], [-90, -716 + sh], [-190, -670 + sh]]; mass(c, col, '#b9ad9b', '#84796c', [[-400, -800], [60, -800], [100, -640], [60, -500], [-400, -460]], 9);
+  for (let i = -6; i <= 6; i++) { const u = i / 6, x = u * 128, y = -672 - u * u * 26 + sh; disc(c, x, y, 13, INK); disc(c, x, y, 9.5, i > 1 ? '#5fd0c2' : '#2f8f89'); }
   // the head is bent to the fire, comes up when he hears it, and starts to turn
   c.save(); c.translate(0, -690 + sh); c.rotate((1 - up) * .05 - tu * .05); c.translate(tu * 10, lerp(34, 0, up)); const hx = (x, d = 1) => x + tu * 34 * d;
   if (tu > .03) mass(c, [[hx(112, -.2), -210], [hx(122, 1), -150], [hx(118, 1.2), -96], [hx(96, 1), -44], [hx(50, .6), -20], [40, -120]], S, Sd, null, 9);
   fill(c, [[98, -140], [128 - tu * 30, -150], [138 - tu * 40, -112], [118 - tu * 20, -74], [98, -86]], INK); fill(c, [[100, -134], [122 - tu * 30, -142], [130 - tu * 40, -112], [114 - tu * 20, -82], [100, -92]], mix(S, '#e8b083', f * .6));
   const h = [[0, -292], [74, -284], [124, -238], [139, -160], [132, -70], [128 + w(1), 20], [150 + w(2), 130, 1], [104 + w(2), 100], [96 + w(3), 250, 1], [56 + w(3), 196], [22 + w(4), 300, 1], [-14 + w(4), 210], [-58 + w(5), 276, 1], [-84 + w(5), 170], [-138 + w(6), 190, 1], [-126 + w(6), 40], [-134, -70], [-139, -160], [-124, -238], [-74, -284]];
   mass(c, h, '#3a2e29', '#241b19', [[-300, -400], [10, -400], [40, -200], [16, 0], [50, 400], [-300, 400]], 9); c.save(); c.beginPath(); shape(c, h, true, .5); c.clip(); for (const [x, k] of [[-96, 1], [-60, 2], [-20, 3], [24, 4], [62, 5], [96, 6]]) ribbon(c, [[x * .5 + tu * 20, -284], [x + tu * 12, -150], [x * 1.02, 0], [x + w(k), 230]], [1, 6, 6, 1], k > 3 ? '#5a473c' : '#40332c'); ribbon(c, [[112, -262], [134, -160], [126, -40], [132 + w(2), 110]], [2, 17, 15, 2], css(mix('#a8703f', '#d99a58', f))); c.restore();
-  ribbon(c, [[-140, -176], [-70, -160], [0, -154], [70, -160], [140, -176]], [26, 27, 27, 27, 26], INK); ribbon(c, [[-136, -176], [-70, -160], [0, -154], [70, -160], [136, -176]], [16, 17, 17, 17, 16], '#b8432f');
   for (const [r, l, x] of [[2.12, 215, -70], [1.82, 232, -46]]) { c.save(); c.translate(x, -158); c.rotate(r + w(8) * .004); const F = [[0, -5], [34, -23], [l * .7, -27], [l, 0, 1], [l * .72, 25], [36, 22], [0, 5]]; c.beginPath(); shape(c, F, true, .5); c.strokeStyle = INK; c.lineWidth = 8; c.stroke(); fill(c, F, r > 2 ? '#c9bda8' : '#ebe0cb'); fill(c, [[l * .66, -24], [l, -2], [l, 2], [l * .7, 23], [l * .62, 0]], '#3a2c26'); line(c, [[0, 0], [l * .5, -2], [l * .95, 0]], 5); c.restore(); }
   c.restore();
 };

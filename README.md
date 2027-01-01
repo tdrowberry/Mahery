@@ -94,3 +94,12 @@ await __auto('ch3-s5', 'wolf', 3)      // watch it played, at 3x speed
 __scene('ch3.afterBoss', 'elk', 4)     // play a story scene from its fifth line
 __mahery.getState()                    // the store
 ```
+
+## Films made by code
+
+Two tools make film without any drawn or filmed source. Nothing of this is in the game yet.
+
+- `tools/film3d/forest.py` builds a forest in Blender (`pip install bpy`) and films the wolf's run through it. `python forest.py <out> <from> <to> [every] [scale%] [samples]`; `SHOT=fire` and `SHOT=dark` make the still places behind the close shots. The world is painted in brush strokes and has no ink line; only what lives is inked. It also writes `track.json`, where Mahery and his fire belong in every picture. About 12 seconds a picture at 86% and 5 samples on four cores.
+- `tools/codefilm` draws people and animals on a canvas: `face.js` (Mahery close), `seated.js` (Mahery from behind), `wolf.js` (the wolf, front on), `people.js` (whole figures). `FILM=night ART=/run=<dir>,/fire=<dir>,/dark=<dir> node tools/codefilm/render.cjs <out> <from s> <to s> <step s>` writes the pictures, `sound_night.py` the sound.
+
+How it should look: hair-thin lines, one shade with a hard edge and one rim of light, a nose that is hardly there, no lip color, one main color in each scene, people drawn twelve times a second over a camera that moves at twenty-four.

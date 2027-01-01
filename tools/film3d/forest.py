@@ -268,7 +268,7 @@ for f in range(-2, LAST + 3):
 S.frame_start, S.frame_end = 0, LAST
 if SHOT != 'run': # the plates behind the drawn close shots: past his shoulder to the fire, and from the fire into the dark
     cam.animation_data_clear(); cd.animation_data_clear(); [setattr(o, 'hide_render', True) for q in LEGS for o in q]
-    if SHOT == 'fire': [setattr(o, 'hide_render', True) for o in Bd.children_recursive]; cam.location = BOY + Vector((.1, -2.0, .8)); aim = BOY + Vector((.42, 4, 1.15)); cd.lens = 42; cd.dof.focus_distance = 1.5; cd.dof.aperture_fstop = 1.5
+    if SHOT == 'fire': [setattr(o, 'hide_render', True) for o in [*Bd.children_recursive, *[q[0] for q in flames], *emb]]; cam.location = BOY + Vector((.1, -2.0, .8)); aim = BOY + Vector((.42, 4, 1.15)); cd.lens = 42; cd.dof.focus_distance = 1.5; cd.dof.aperture_fstop = 1.5
     else: cam.location = FIRE + Vector((-.1, -1.3, .95)); aim = way(END - 9) + Vector((0, 0, 1.0)); cd.lens = 34; cd.dof.focus_distance = 4.4; cd.dof.aperture_fstop = 1.2
     cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
 
