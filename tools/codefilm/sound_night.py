@@ -1,9 +1,14 @@
-# The second night's sound: python3 tools/codefilm/sound_night.py out.wav
+# The second evening's sound: python3 tools/codefilm/sound_night.py out.wav
 import os; os.environ['LENGTH']='24.35'
 from notes import *
 out+=(band(N,120,620)*env([(0,.5),(1,.4),(1.6,1),(7,1),(8.4,.35),(11,.25),(25,.2)])*(.7+.3*np.sin(T*1.7)))[:,None]*.34
 def pad(g): n_=int(.13*R); t=np.arange(n_)/R; return (band(n_,45,170)*np.exp(-t*30)*1.3+band(n_,1500,7000)*np.exp(-t*22)*.28)*g
 def huff(l,g,lo=500,hi=2600): n_=int(l*R); return band(n_,lo,hi)*np.sin(np.pi*np.linspace(0,1,n_)**.6)**1.5*g
+# birds in the evening trees, quiet while it runs close, and none at all once the wolf is seen
+def chirp(f0,f1,l): n_=int(l*R); u=np.linspace(0,1,n_); return np.sin(2*np.pi*np.cumsum(f0+(f1-f0)*u+180*np.sin(u*40))/R)*np.sin(np.pi*u)**1.4
+for s,p in ((.1,-.6),(.55,.7),(1.7,-.8),(3.2,.6),(5.5,-.7),(7.4,.8),(8.3,-.5),(9.1,.6),(10.9,-.7),(11.8,.7),(20.6,.6),(22,-.6),(22.9,.7)):
+    b0=2600+rng.random()*1700
+    for k in range(rng.integers(2,5)): put(chirp(b0,b0*(1.25 if k%2 else .84),.09),s+k*.13,.045,p)
 # the run: four paws in a roll, then a breath, again and again; nothing while it is in the air
 at=.9; gap=.5
 while at<8.9:
