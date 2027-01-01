@@ -1,0 +1,3 @@
+<!doctype html><body style="margin:0;background:#000"><canvas id="c" width="1728" height="768"></canvas><script type="module">
+import { paint, LENGTH } from './film.js'; const k = document.getElementById('c'), c = k.getContext('2d'); window.LENGTH = LENGTH; window.seek = (t, words, type = 'image/jpeg', q = .93) => { paint(c, t, words); return k.toDataURL(type, q); }; window.ready = true;
+</script>
