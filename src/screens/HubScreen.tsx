@@ -1,6 +1,7 @@
 import { paintId } from '../components/Paint';
 import { useMemo, useState } from 'react';
 import { useGame } from '../state/gameStore';
+import { useAudioSettings } from '../state/audioStore';
 import { CHAPTERS, getChapter, getEncounter } from '../data/encounters';
 import { getAnimal } from '../data/animals';
 import { getEnemy } from '../data/enemies';
@@ -30,6 +31,7 @@ function road(points: [number, number][]) {
 }
 
 export function HubScreen() {
+  const calm = useAudioSettings((v) => v.calmMotion);
   const save = useGame((s) => s.save);
   const startEncounter = useGame((s) => s.startEncounter);
   const goTo = useGame((s) => s.goTo);
@@ -57,7 +59,7 @@ export function HubScreen() {
 
   return (
     <div className="page camp">
-      <Scenery chapter={shown} shade={0.68} />
+      <Scenery chapter={shown} shade={0.28} />
       <div className="hub">
         <section className="map" aria-label={chapter.name}>
           <Reel shots={country} />
@@ -108,7 +110,7 @@ export function HubScreen() {
 
         <aside className="leaf hero-card">
           <div className="hero-figures">
-            <img src={asset(`/art/camp/${save.animalId}.webp`)} alt={`Mahery and the ${animal.name.toLowerCase()} beside their fire`} draggable={false} />
+            <video key={save.animalId} src={asset(`/art/camp/${save.animalId}.mp4`)} poster={asset(`/art/camp/${save.animalId}.webp`)} aria-label={`Mahery and the ${animal.name.toLowerCase()} beside their fire`} autoPlay={!calm} muted loop playsInline disablePictureInPicture />
           </div>
           <h2>Mahery</h2>
           <p className="sub">Level {m.level} · {animal.name}-bonded</p>

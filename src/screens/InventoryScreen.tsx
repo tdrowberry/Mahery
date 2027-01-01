@@ -5,7 +5,7 @@ import { MenuStrip } from '../components/MenuStrip';
 import { Scenery } from '../components/Scenery';
 import { asset } from '../lib/asset';
 
-/** Where the five settings are on necklace-band.webp (tools/art/necklace.py prints this), and how far a stone leans in each. */
+/** Where the five settings are on necklace-band.webp (tools/codefilm/things.html), and how far a stone leans in each. */
 const NECKLACE_SOCKETS: { xPct: number; yPct: number; rotateDeg: number }[] = [
   { xPct: 11.2, yPct: 41.8, rotateDeg: 27 },
   { xPct: 28.5, yPct: 71.3, rotateDeg: 12 },
@@ -30,7 +30,7 @@ export function InventoryScreen() {
 
   return (
     <div className="page camp">
-      <Scenery chapter={save.story.chapter} shade={0.72} />
+      <Scenery chapter={save.story.chapter} shade={0.3} />
       <div className="gear">
         <section className="leaf">
           <header className="leaf-head"><div><h1>Necklace</h1><p>Five stones, always worn into a fight.</p></div></header>

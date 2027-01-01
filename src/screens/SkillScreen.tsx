@@ -69,7 +69,7 @@ export function SkillScreen() {
 
   return (
     <div className="page camp">
-      <Scenery chapter={save.story.chapter} shade={0.74} />
+      <Scenery chapter={save.story.chapter} shade={0.32} />
       <div className="abilities">
       {pendingPassive && (
         <div className="leaf passive-picker">
