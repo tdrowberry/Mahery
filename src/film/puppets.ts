@@ -57,6 +57,7 @@ export interface Actor extends Pose {
   who: CastId; view?: ViewId;
   /** he is not standing and talking but fighting, falling or lying there: poses from the fight's own sheets, as [clip, frame, ms to reach it] */
   moves?: [string, number, number][];
+  /** while his place in the picture changes (keys with an x), he runs there, in the drawings of a run */ runs?: boolean;
   /** standing: his neck is above x, his feet are on y, and h is how tall he is. A `face` is placed by the middle of the eyes instead, and h is the length of the head */
   x: number; y: number; h: number; face?: boolean;
   /** 1 looks to the right, -1 to the left */

@@ -111,6 +111,11 @@ export function kit(a: AnimalDef) {
     const { h = 0.4, y = 0.95, x = 0.26, far = 0.26, ...rest } = o, ms = 7600, fly = [0, 1, 2, 3, 4, 5].flatMap((n): [string, number, number][] => [['special', 0, n * 1240 + 1], ['special', 1, n * 1240 + 420], ['special', 3, n * 1240 + 800]]), to = (from: number) => [{ x: from + far, walk: 1, at: 0, ms }];
     return at(clip, lit, [bird ? double(a.id, x + 0.15, h * tall * 1.2, fly, { look: 1, y: y - h * 0.8, shadow: 0, keys: [{ x: x + 0.17 + far, at: 0, ms }] }) : stand(a.id, x + 0.17, h * tall, { view: 's', look: 1, y: Math.min(y - 0.02, 1 + h * tall * 0.42), keys: to(x + 0.17) }), meAt(x, h, { look: 1, y, keys: to(x) })], { ms: ms + 600, ...rest });
   };
+  /** the two of them at full speed, side by side, in at the left and out at the right */
+  const race = (clip: string, lit: PlaceId, o: FilmExtra & { h?: number; y?: number } = {}): Shot => {
+    const { h = 0.54, y = 0.96, ...rest } = o, ms = 3900, runner = (x: number, at: number) => ({ look: 1 as const, runs: true, keys: [{ x: x + 1.55, at, ms }] });
+    return at(clip, lit, [does(-0.1, h * 0.9, [['stand', 1]], { y: y - 0.05, ...runner(-0.1, 0) }), meDoes(-0.26, h, [['idle', 0, 1]], { y, ...runner(-0.26, 0) })], { ms: ms + 300, ...rest });
+  };
   /** nearer, while the two of them walk: cut at the knee, so that it is all shoulders, heads and weight */
   const stride = (clip: string, lit: PlaceId, o: FilmExtra = {}): Shot => travel(clip, lit, { h: antlers ? 0.8 : 0.95, y: antlers ? 1.24 : 1.42, x: 0.16, far: 0.24, from: [0.42, 0.52, 0.94], end: [0.5, 0.5, 0.94], ms: 5200, ...o });
   /** the animal large and dark at our shoulder, and him beyond it */
@@ -156,7 +161,7 @@ export function kit(a: AnimalDef) {
   const facing = (place: PlaceId, other: CastId, him: Part = {}, o: FilmExtra & { size?: Size } = {}): Shot => { const { size = 'near', ...rest } = o, hot = tipped(him); return on(place, [me(rigOf(other, 'b') === rigOf(other, 'f') ? 0.44 : 0.36, size, him), ...(rigOf(other, 'b') === rigOf(other, 'f') ? [] : [face(other, 0.92, 'close', { view: 'b', look: -1, soft: 0.7, dark: 0.45 })])], { ...hot, ...rest }); };
   /** the animal's own voice */
   const call = (at = 0, v = 1): Act => ({ do: 'cue', cue: `call:${a.id}`, at, v });
-  return { a, ME, antlers, call, mind, mah, me, mate, meAt, meDoes, does, foot, talk, spent, bird, big, kneels, beside, fallen, lying, travel, stride, away, cross, alone, kind, loom, close2, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };
+  return { a, ME, antlers, call, mind, mah, me, mate, meAt, meDoes, does, foot, talk, spent, race, bird, big, kneels, beside, fallen, lying, travel, stride, away, cross, alone, kind, loom, close2, heard, myHand, two, nape, past, facing, tall, low: a.name.toLowerCase() };
 }
 export type Kit = ReturnType<typeof kit>;
 export type { ViewId };
